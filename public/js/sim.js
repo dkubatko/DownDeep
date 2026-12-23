@@ -1,0 +1,376 @@
+// The ground, the shots and the rules. Pure and deterministic: no drawing, no sound, no clock of its own.
+// One turn: aim -> fly (what flies depends on the gun) -> settle (acid, tremor) -> act (the ground's own turn) -> rise -> aim. The slug goes back to aim between its lobs.
+import { bodyOf, touchShape, wells, bend, nearest, heart, START, TURN, feed, reached } from './bosses.js';
+import { COLS, CELL, ROWS, X0, X1, RIG, ZONES, UNDER, zoneAt, depthAt, GUNS, ABIL, BOSSES, FACTS, CENTRE, ROOM, HP, hpAt, heatHp } from './data.js';
+
+export class Rng {
+  constructor(s) { this.s = s >>> 0; }
+  next() { let t = this.s = this.s + 0x6D2B79F5 >>> 0; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; }
+  int(n) { return Math.floor(this.next() * n); }
+  range(a, b) { return a + (b - a) * this.next(); }
+  pick(a) { return a[this.int(a.length)]; }
+}
+export const DT = 1 / 120;
+const G = 1.5, RR = 7, clamp = (v, a, b) => v < a ? a : v > b ? b : v, TAU = Math.PI * 2, key = (c, r) => r * COLS + c;
+// how each layer likes to break: [cells wide, cells tall, weight]
+const SHAPES = {
+  soil: [[1, 1, 4], [2, 1, 3], [1, 2, 2], [2, 2, 1]], lime: [[2, 1, 4], [3, 1, 3], [1, 1, 2], [4, 1, 1]], granite: [[2, 2, 3], [1, 1, 3], [2, 1, 2], [3, 2, 1], [1, 2, 2]],
+  upper: [[1, 1, 4], [1, 2, 2], [2, 1, 2], [2, 2, 1]], lower: [[1, 2, 4], [1, 3, 2], [1, 1, 3], [2, 2, 1], [2, 1, 1]], outer: [[1, 1, 3], [2, 1, 4], [3, 1, 1]], inner: [[2, 2, 2], [3, 1, 2], [1, 3, 2], [1, 1, 3], [3, 2, 1]],
+};
+const FILL = { soil: .54, lime: .6, granite: .66, upper: .64, lower: .66, outer: .54, inner: .68 };
+
+export class World {
+  // stats: see run.js. heat: 0..5. from: a saved world to carry on with.
+  constructor({ gun, stats, seed = 1, heat = 0, from, first = false, map }) {
+    this.gun = GUNS[gun]; this.s = stats; this.heat = heat; this.events = []; this.rocks = new Map(); this.grid = new Map(); this.items = []; this.shots = []; this.queue = [];
+    this.rng = new Rng(seed); this.luck = new Rng(seed ^ 0x5bd1e995);
+    this.state = 'aim'; this.t = 0; this.rise = 0; this.top = -4; this.next = 0; this.id = 1; this.turn = 0; this.boss = null; this.starts = [{ row: 0, zone: 0 }]; this.gen = { zone: 0, k: 0, boss: false }; this.marks = []; this.hull = stats.hull; this.deep = 0; this.tally = null; this.hits = 0; this.used = false; this.hurtBoss = false; this.by = {}; this.log = []; this.left = 0; this.ray = null; this.first = first; this.q = { blast: 0, arc: 0 }; this.tally = { hits: 0, broke: 0, fell: 0, dmg: 0 };
+    if (map) { map(this); return; } if (from) this.load(from); else { this.ground(); this.rng.next(); }
+  }
+  emit(type, o = {}) { if (this.mute) return; o.type = type; this.events.push(o); }
+  drain() { const e = this.events; this.events = []; return e; }
+
+  // ------------------------------------------------------------ saving: only ever between turns
+  dump() { const { top, next, id, turn, boss, starts, gen, marks, hull, deep, hits, used, hurtBoss, items, arenaAt, dry, by, log, left, q } = this; return JSON.parse(JSON.stringify({ top, next, id, turn, boss, starts, gen, marks, hull, deep, hits, used, hurtBoss, items, arenaAt, dry, by, log, left, q, rocks: [...this.rocks.values()], a: this.rng.s, b: this.luck.s })); }
+  load(d) { const { rocks, a, b, ...o } = JSON.parse(JSON.stringify(d)); Object.assign(this, o); this.rng.s = a; this.luck.s = b; for (const r of rocks) { this.rocks.set(r.id, r); for (const [c, y] of r.cells) this.grid.set(key(c, y), r); } this.poles = [...this.rocks.values()].filter(r => r.kind === 'pole'); this.by ||= {}; this.log ||= []; this.left ||= 0; this.q ||= { blast: 0, arc: 0 }; const b0 = this.boss; if (b0) { if (!START[b0.id] || !b0.v) { const k = b0.hp / b0.max; this.meet(); this.boss.hp = Math.max(1, Math.round(this.boss.max * k)); if (this.boss.seg) this.boss.seg = this.boss.seg.map(h => h * k); this.drain(); } else this.body = bodyOf(b0); } }
+
+  // ------------------------------------------------------------ the ground
+  at(c, r) { return c < 0 || c >= COLS ? undefined : this.grid.get(key(c, r)); }
+  y(r) { return (r - this.top) * CELL + this.rise; }
+  zoneOf(row) { let z = 0; for (const s of this.starts) if (row >= s.row) z = s.zone; return z; }
+  add(cells, o) {
+    const r = { id: this.id++, cells, kind: 'rock', deep: false, tri: 0, hp: 1, zone: 0, flash: 0, kx: 0, ky: 0, ox: 0, age: 0, soak: 0, ...o }; r.hp = r.max = Math.max(1, Math.round(r.hp)); this.rocks.set(r.id, r); for (const [c, y] of cells) this.grid.set(key(c, y), r); return r;
+  }
+  // rows are made in slabs of four, a little beyond the bottom of the view
+  ground() {
+    while (this.next < this.top + ROWS + 6) {
+      const g = this.gen, i = g.zone, z = zoneAt(i); if (this.first && !this.next) { this.lesson(); this.next = g.k = 6; continue; }
+      if (g.boss) { this.arena(this.next, 2); this.next += 2; continue; }
+      const n = Math.min(4, z.rows - g.k); this.slab(this.next, n, i, g.k / z.rows); this.next += n; g.k += n;
+      for (const [m, s] of FACTS) { if (i > 6) break; for (let r = 0; r < n; r++) if (m >= depthAt(i, (g.k - n + r) / z.rows) && m < depthAt(i, (g.k - n + r + 1) / z.rows)) this.marks.push({ row: this.next - n + r, m, s }); }
+      if (g.k >= z.rows) { g.boss = true; this.arenaAt = this.next; }
+    }
+    for (const [k, r] of this.rocks) if (r.cells.every(c => c[1] < this.top - 2)) this.remove(r);
+    this.items = this.items.filter(q => q.r >= this.top - 1); this.marks = this.marks.filter(m => m.row >= this.top - 3); while (this.starts.length > 1 && this.starts[1].row < this.top - 4) this.starts.shift();
+  }
+  // the first six rows anyone ever sees: two small knots, then one dark rock with everything hanging from it
+  lesson() {
+    const M = ['.aa.bb.', '.A...B.', '.......', 'ccDee..', 'c.D.eff', '..gggf.'], P = {}; M.forEach((l, r) => [...l].forEach((q, c) => { if (q !== '.') (P[q] ||= []).push([c, r]); })); const H = { a: 3, b: 3, A: 4, B: 4, D: 9, c: 6, e: 6, f: 5, g: 6 }; for (const k in P) this.add(P[k], { hp: H[k], deep: k < 'a' }); this.items.push({ id: this.id++, kind: 'ball', c: 3, r: 2 }, { id: this.id++, kind: 'ore', c: 0, r: 2 });
+  }
+  slab(r0, n, i, k) {
+    const z = zoneAt(i), R = this.rng, S = SHAPES[z.id], sum = S.reduce((a, s) => a + s[2], 0), made = [], base = hpAt(i, k) * heatHp(this.heat), lap = i > 6 ? 1 : 0;
+    const early = i === 0 ? clamp(.5 + k * .9, .5, 1) : 1, fill = FILL[z.id] * (i === 0 && r0 < 4 ? .72 : 1);
+    for (let r = r0; r < r0 + n; r++) for (let c = 0; c < COLS; c++) {
+      if (this.at(c, r) || R.next() > fill) continue;
+      let w = 1, h = 1, q = R.next() * sum; for (const s of S) { q -= s[2]; if (q < 0) { [w, h] = s; break; } }
+      while (w > 1 && c + w > COLS) w--; while (h > 1 && r + h > r0 + n) h--;
+      const cells = []; for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (!this.at(c + x, r + y)) cells.push([c + x, r + y]); if (cells.length !== w * h) { cells.length = 0; cells.push([c, r]); }
+      if (cells.length === 4 && w === 2 && R.next() < .45) cells.splice(R.int(4), 1);                                                   // bite a corner out of some squares
+      const m = cells.length, tri = m === 1 && R.next() < (z.id === 'upper' ? .5 : .24) ? 1 + R.int(4) : 0;
+      made.push(this.add(cells, { zone: i, tri, hp: base * early * (.55 + .45 * m) * R.range(.78, 1.22) }));
+    }
+    // who holds whom: every connected clump gets at least one anchor, usually deep in it
+    if (z.id === 'outer') for (const r of made) { r.deep = false; r.kind = 'float'; r.dir = R.next() < .5 ? -1 : 1; }
+    else {
+      const share = z.id === 'inner' ? .3 : .2; for (const r of made) if (R.next() < share + (this.heat >= 4 ? .1 : 0)) r.deep = true;
+      const seen = new Set(); for (const r of made) { if (seen.has(r)) continue; const clump = this.clump(r, seen); if (!clump.some(q => q.deep)) { const b = clump.sort((a, b) => b.cells[0][1] - a.cells[0][1])[0]; b.deep = true; } }
+      for (const r of made) if (r.deep) { r.hp = r.max = Math.max(1, Math.round(r.hp * 1.3)); r.tri = 0; }
+    }
+    const loose = made.filter(r => !r.deep), one = r => r.cells.length === 1 && !r.tri, take = (f, kind, o = {}) => { const l = loose.filter(r => r.kind === (z.id === 'outer' ? 'float' : 'rock') && f(r)); if (!l.length) return; const r = R.pick(l); r.kind = kind; Object.assign(r, o); if (o.k) { r.hp = r.max = Math.max(1, Math.round(r.hp * o.k)); delete r.k; } return r; };
+    for (let twice = this.heat >= 8 ? 2 : 1; twice--;) {
+    if (i >= 1 && R.next() < .6) take(one, 'gas', { k: .7 });
+    if (z.id === 'granite') { take(r => !r.tri, 'slab'); take(r => !r.tri, 'slab'); } if (z.id === 'inner' && R.next() < .8) take(r => !r.tri, 'slab');
+    if (z.id === 'upper') { take(r => !r.tri, 'grow', { k: .75 }); if (R.next() < .5) take(r => !r.tri, 'grow', { k: .75 }); }
+    if (z.id === 'lower' && R.next() < .75 || z.id === 'inner' && R.next() < .5) take(r => !r.tri, 'vent', { pips: 4, k: 1.1 });
+    if (z.id === 'outer' && R.next() < .8 || z.id === 'inner' && R.next() < .35) take(one, 'pole', { k: 1.4 });
+    }
+    if (i > 0 && R.next() < (this.dry = (this.dry || 0) + .05)) { const g = take(r => r.cells.length <= 2 && !r.tri, 'geode', { k: 2.6 }); if (g) this.dry = 0; }
+    // things left lying in the gaps
+    const free = []; for (let r = r0; r < r0 + n; r++) for (let c = 0; c < COLS; c++) if (!this.at(c, r)) free.push([c, r]);
+    const put = kind => { if (free.length) { const [c, r] = free.splice(R.int(free.length), 1)[0]; this.items.push({ id: this.id++, kind, c, r }); } };
+    put('ore'); if (R.next() < .65) put('ore'); if (R.next() < (this.lack = (this.lack || 0) + .03)) { put('ball'); this.lack = 0; } if (lap) put('ore');
+  }
+  clump(r, seen = new Set()) { const out = [r]; seen.add(r); for (let i = 0; i < out.length; i++) for (const [c, y] of out[i].cells) for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const q = this.at(c + a, y + b); if (q && !seen.has(q)) { seen.add(q); out.push(q); } } return out; }
+  arena(r0, n) {
+    const i = this.gen.zone; for (let r = r0; r < r0 + n; r++) for (const c of [0, 1, 5, 6]) if (this.rng.next() < .2) this.add([[c, r]], { zone: i, deep: true, hp: this.base() * .9 }); if (this.rng.next() < .4) this.items.push({ id: this.id++, kind: 'ore', c: this.rng.int(COLS), r: r0 });
+  }
+  base(k = 1) { return hpAt(this.gen.zone, k) * heatHp(this.heat); }
+  remove(r) { this.rocks.delete(r.id); for (const [c, y] of r.cells) if (this.grid.get(key(c, y)) === r) this.grid.delete(key(c, y)); }
+  mid(r) { let x = 0, y = 0; for (const [c, q] of r.cells) { x += c; y += q; } const n = r.cells.length; return [X0 + (x / n + .5) * CELL, this.y(y / n) + CELL / 2]; }
+  seen(r) { return r.cells.some(c => c[1] >= this.top && c[1] < this.top + ROWS); }
+
+  // ------------------------------------------------------------ hurting things
+  hurt(r, dmg, o = {}) {
+    if (!this.rocks.has(r.id) || dmg <= 0) return; const s = this.s, [mx, my] = this.mid(r); if (s.key && r.deep) dmg *= 1 + s.key;
+    dmg = Math.max(.1, dmg); const how = o.how || 'shot'; if (s.key && r.deep) { this.proc('key'); this.credit('key', Math.min(dmg, r.hp) * s.key / (1 + s.key)); } this.credit(o.src || how, Math.min(dmg, r.hp)); if (how !== 'shot' && how !== 'burn') this.proc(how); r.hp -= dmg; r.flash = 1; if (o.nx !== undefined) { r.kx = -o.nx; r.ky = -o.ny; } this.emit('hit', { r, dmg, x: o.x ?? mx, y: o.y ?? my, nx: o.nx || 0, ny: o.ny || 0, crit: o.crit, how: o.how || 'shot', n: this.tally?.hits || 0 });
+    if (r.hp > 0 && s.frac && r.hp < r.max * s.frac) { this.credit('frac', r.hp); this.proc('frac'); r.hp = 0; r.shat = true; this.emit('shatter', { r, x: mx, y: my }); }
+    if (r.hp <= .001) this.smash(r, o.how || 'shot');
+  }
+  // who did what: for the icons at the foot of the screen, and for the reckoning at the end
+  credit(id, n) { this.by[id] = (this.by[id] || 0) + n; }
+  proc(id) { this.emit('proc', { id }); }
+  smash(r, how) {
+    if (!this.rocks.has(r.id)) return; const [x, y] = this.mid(r), s = this.s, base = Math.max(1, r.max); this.remove(r); this.loose = true; const T = this.tally; if (T) { T.broke++; if (how === 'fall') T.fell++; }
+    this.emit('smash', { r, x, y, how, n: T?.broke || 0 }); this.xp(r.cells.length + (r.deep ? 1 : 0) + (r.kind === 'geode' ? 3 : 0));
+    if (r.kind === 'geode') this.emit('geode', { x, y });
+    if (r.kind === 'gas') this.queue.push({ t: .07, f: () => this.burst(x, y, 82, Math.max(base * 1.3, this.base(0) * .7), 'gas') });
+    if (r.shat && s.chain) this.queue.push({ t: .06, f: () => this.burst(x, y, 62, base * .3, 'chain') });
+    if (how !== 'fall' || r.shat) { const n = s.vitriol ? 4 : s.shard; if (n && this.shots.length < 130) for (let i = 0; i < n; i++) { const a = (i + this.luck.next()) / n * TAU; this.shots.push({ x, y, vx: Math.cos(a), vy: Math.sin(a), r: 3.2, dmg: this.power(), sp: 520, age: 0, shard: true, wear: 1, thru: r, acid: s.vitriol, hits: 0, bank: 0, pierce: 0 }); } }
+  }
+  power() { return this.s.dmg; }                                         // what abilities go by, the same for every gun
+  bite() { return this.gun.dmg * this.s.gd * this.s.dmg; }              // what one shot of this gun does
+  burst(x, y, R, dmg, how) {
+    this.emit('burst', { x, y, R, how }); if (this.s.tempest && how === 'blast') this.leap(x, y, null, 3); for (const r of [...this.rocks.values()]) { let d = 1e9; for (const [c, q] of r.cells) { const l = X0 + c * CELL, t = this.y(q); d = Math.min(d, Math.hypot(x - clamp(x, l, l + CELL), y - clamp(y, t, t + CELL))); } if (d < R && this.seen(r)) this.hurt(r, dmg * (d < R * .5 ? 1 : .7), { how }); }
+    if (this.boss) { const [q, d] = nearest(this.body, x, y); if (d < R) this.hurtBossBy(dmg * .7, x, y, how, false, q); }
+  }
+  xp(n) { this.emit('xp', { n }); }
+  // everything no longer tied to an anchor comes down
+  // what would come down if this one went
+  hung(x) { const held = new Set([x]); for (const r of this.rocks.values()) if (r !== x && !held.has(r) && this.fixed(r)) this.clump(r, held); return [...this.rocks.values()].filter(r => !held.has(r)); }
+  fixed(r) { const z = zoneAt(r.zone).id === 'outer'; return r.deep || r.kind === 'float' || z || r.held || r.cells.some(c => c[1] >= this.next - 1); }
+  collapse() {
+    this.loose = false; const held = new Set(); for (const r of this.rocks.values()) if (this.fixed(r)) if (!held.has(r)) this.clump(r, held);
+    const down = [...this.rocks.values()].filter(r => !held.has(r)); if (!down.length) return; down.sort((a, b) => b.cells[0][1] - a.cells[0][1]);
+    down.forEach((r, i) => { r.held = true; r.shake = true; this.queue.push({ t: .16 + Math.min(i, 10) * .05, f: () => this.fall(r) }); }); this.emit('loose', { n: down.length });
+  }
+  fall(r) {
+    if (!this.rocks.has(r.id)) return; const s = this.s, [x, y] = this.mid(r); this.emit('fall', { r, x, y });
+    if (s.cave) { const hit = new Set(); for (const c of new Set(r.cells.map(q => q[0]))) { const bot = Math.max(...r.cells.filter(q => q[0] === c).map(q => q[1])); for (let y = bot + 1; y < this.top + ROWS; y++) { const q = this.at(c, y); if (q && q !== r) { if (!q.shake) hit.add(q); break; } } } this.credit('fall', r.hp); this.smash(r, 'fall'); const d = r.max * s.cave; for (const q of hit) { const [a, b] = this.mid(q); s.slide ? this.queue.push({ t: .14, f: () => this.burst(a, b, 58, d, 'slide') }) : this.queue.push({ t: .14, f: () => this.hurt(q, d, { how: 'cave' }) }); } }
+    else { this.credit('fall', r.hp); this.smash(r, 'fall'); }
+  }
+
+  // ------------------------------------------------------------ firing
+  // f: 0..1, how far the finger is from the gun. Only the scatter cares
+  fire(a, { f = .5 } = {}) {
+    if (this.state !== 'aim') return false; a = clamp(a, .12, Math.PI - .12); const g = this.gun, s = this.s, again = this.left > 0, m = s.m; this.state = 'fly'; this.t = 0; this.hold = 0; if (!again) { this.turn++; this.tally = { hits: 0, broke: 0, fell: 0, dmg: 0 }; this.left = s.lobs; this.backs = s.back; } this.fired = 0; this.aim = a; this.veers = s.turns;
+    const list = []; let t = 0; if (s.drill && !again) { list.push({ t: 0, drill: true, a }); t = .2; } if (g.light) { this.ray = { left: s.burn, all: s.burn, on: true, a, want: a, tick: 0, hot: 0 }; this.mag = list; this.ammo = 0; this.emit('fire', { a, again }); return true; }
+    const n = s.n, fan = g.fan ? g.fan[0] + (g.fan[1] - g.fan[0]) * clamp(f, 0, 1) : 0, mul = m.choke ? 1 + .7 * f : 1, volley = (n, at, o) => { for (let i = 0; i < n; i++) list.push({ t: at + i * g.gap, a: fan ? a + (n > 1 ? (i / (n - 1) - .5) * fan : 0) : a, gun: true, mul, ...o }); return at + n * g.gap; };
+    const t1 = volley(n, t); if (s.giant) Object.assign(list[list.length - 1], { giant: true, t: t1 + .1 }); if (m.twin) if (g.gain) volley(1, t, { a: Math.PI - a, mul: .6, twin: true }); else for (const q of list.filter(q => q.gun && !q.giant)) list.push({ ...q, dx: 9, mul: .5, small: true }); if (m.barrel) volley(Math.round(n / 2), t + .3);
+    if (s.echo) { if (g.heavy || g.gain) volley(1, t1 + .22, { echo: true, mul: s.echo }); else volley(Math.max(1, Math.round(n * s.echo)), t1 + .3, { echo: true }); } if (m.muzzle) this.queue.push({ t: t + .02, f: () => { this.emit('muzzle', {}); for (const r of [...this.rocks.values()]) if (r.cells.some(c => c[1] >= this.top && c[1] < this.top + 3)) this.hurt(r, this.bite() * 3, { how: 'muzzle' }); } });
+    this.mag = list.sort((a, b) => a.t - b.t); if (s.lode) this.proc('lode'); this.ammo = n; this.emit('fire', { a, n, again, f }); return true;
+  }
+  shoot(m) {
+    const g = this.gun, s = this.s, p = this.bite() * (m.mul || 1); this.emit('shot', { a: m.a, drill: m.drill, giant: m.giant }); if (m.gun && !m.echo) this.ammo--; if (m.echo) this.proc('echo');
+    if (m.drill) { this.shots.push({ x: RIG.x, y: RIG.y, vx: Math.cos(m.a), vy: Math.sin(m.a), sp: 900, r: s.auger ? 52 : 10, dmg: this.power() * s.drill, age: 0, drill: true, hits: 0, bank: 0, pierce: 0, met: new Set() }); return; }
+    const o = m.dx || 0; this.shots.push({ x: RIG.x - Math.sin(m.a) * o, y: RIG.y + Math.cos(m.a) * o, vx: Math.cos(m.a), vy: Math.sin(m.a), sp: g.speed, r: m.giant ? 15 : g.r * s.size * (m.small ? .72 : 1), dmg: p * (m.giant ? s.giantMul : 1), age: 0, dist: 0, hits: 0, bank: 0, pierce: (g.pierce || 0) + s.pierce + (s.m.reach ? 2 : 0) + (s.m.flech ? 1 : 0), wear: g.wear ? g.wear + (s.m.rubber ? 4 : 0) + (s.m.spring ? 8 : 0) : 0, giant: m.giant, twin: m.twin, split: s.split || s.cluster, back: (s.perpetual ? 1 : 0) + (s.m.orbit ? 1 : 0), turned: 0, gun: true, src: m.giant ? 'gun' : m.echo ? 'echo' : 'gun' });
+  }
+  // the comet: turned in flight toward a point. The light: pointed somewhere else, put out, lit again
+  veer(x, y) { if (this.state !== 'fly' || this.veers <= 0) return false; const l = this.shots.filter(b => b.gun && !b.drill && !b.gone && this.gun.gain); if (!l.length) return false; this.veers--; for (const b of l) { const X = b.twin ? X0 + X1 - x : x, dx = X - b.x, dy = y - b.y, d = Math.hypot(dx, dy) || 1; b.vx = dx / d; b.vy = dy / d; b.thru = null; b.age = Math.min(b.age, 1.5); this.emit('veer', { x: b.x, y: b.y, a: Math.atan2(dy, dx) }); if (this.s.m.flare) this.burst(b.x, b.y, 74, this.bite() * 2.4, 'flare'); } return true; }
+  steer(a) { if (this.ray) this.ray.want = clamp(a, .12, Math.PI - .12); }
+  burn(on) { if (this.ray) this.ray.on = on; }
+  // the light: where it goes, what it touches. Walls and rock each count as a corner
+  beam(a, x = RIG.x, y = RIG.y, corners = this.gun.corners + (this.s.m.mirror ? 3 : 0), skip = null) {
+    let vx = Math.cos(a), vy = Math.sin(a), n = corners, left = 1300, thru = skip; const pts = [[x, y]], met = [], F = ROWS * CELL, R = this.gun.r, W = [...(this.boss ? wells(this.boss) : []), ...(this.poles || []).filter(r => this.rocks.has(r.id)).map(r => { const [x, y] = this.mid(r); return { x, y, k: .8, far: 120 }; })];
+    while (left > 0) {
+      if (W.length) { [vx, vy] = bend(W, x, y, vx, vy, 5); const q = Math.hypot(vx, vy); vx /= q; vy /= q; if (left % 25 === 0) pts.push([x, y]); } x += vx * 5; y += vy * 5; left -= 5; let nx = 0, ny = 0, wall = 1; if (x < X0 + R) { x = X0 + R; nx = 1; } else if (x > X1 - R) { x = X1 - R; nx = -1; } if (y > F - R) { y = F - R; ny = -1; } if (y < RIG.y) break;
+      if (thru && !this.over(x, y, R, thru)) thru = null; const h = this.touch(x, y, R, thru); if (h) { nx = h.nx; ny = h.ny; x += nx * h.o; y += ny * h.o; wall = 0; } if (!nx && !ny) continue;
+      pts.push([x, y]); met.push({ x: x - nx * R, y: y - ny * R, nx, ny, r: h?.r, boss: h?.boss, s: h?.s, wall, vx, vy }); if (n-- <= 0) return { pts, met }; const d = vx * nx + vy * ny; if (d < 0) { vx -= 2 * d * nx; vy -= 2 * d * ny; }
+    }
+    pts.push([x, y]); return { pts, met };
+  }
+  // side beams, for the Fork
+  forks(B) { if (!this.s.m.fork) return []; const q = B.met.find(m => !m.wall); if (!q) return []; const d = q.vx * q.nx + q.vy * q.ny, a = Math.atan2(q.vy - 2 * d * q.ny, q.vx - 2 * d * q.nx); return [-.75, .75].map(o => this.beam(a + o, q.x + q.nx * 5, q.y + q.ny * 5, 1)); }
+  scorch(dt) {
+    const q = this.ray, s = this.s, m = s.m; if (q.on) { q.left -= dt; q.tick += dt; const d = q.want - q.a, v = 5.5 * dt; q.a += clamp(d, -v, v); } if (q.left <= 0) { this.ray = null; this.emit('dark', {}); return; }
+    while (q.tick >= .05) { q.tick -= .05; const B = this.beam(q.a), k0 = B.met.find(h => h.r)?.r, T = .05; q.hot = k0 && q.k === k0.id ? q.hot + T : 0; q.k = k0?.id; const base = this.bite() * T; let bank = 1; const go = (l, f) => { let i = 0; for (const h of l) { if (h.wall) { if (s.bank) { bank += s.bank; this.proc('bank'); } i++; continue; } let d = base * f * Math.pow(.82, i++) * bank, crit = s.facet && this.luck.next() < s.facet; if (m.point && h.r === k0) d *= 1 + 1.5 * Math.min(1, q.hot / .8); if (crit) { this.credit('facet', d * 2); this.proc('facet'); d *= 3; } this.hits++; this.tally.hits++; if (h.boss) { if (h.s.mul) this.hurtBossBy(d, h.x, h.y, 'burn', crit, h.s, 'gun'); if (!this.ray) return; } else if (this.rocks.has(h.r.id)) { const slab = h.r.kind === 'slab' && h.ny < -.6; if (slab) d *= .15; if (s.acid) h.r.soak = 1; if (m.glow) h.r.glow = (h.r.glow || 0) + d; if (m.wide) for (const n of this.around(h.r)) { if (m.glow) n.glow = (n.glow || 0) + d * .45; this.hurt(n, d * .45, { how: 'burn', src: 'gun' }); } this.hurt(h.r, d, { x: h.x, y: h.y, nx: h.nx, ny: h.ny, crit, how: 'burn', src: 'gun' }); } } }; go(B.met, 1); for (const f of this.ray ? this.forks(B) : []) if (this.ray) go(f.met, .5); if (!this.ray) return; const f = B.met.find(h => !h.wall); if (f) this.charge(this.gun.w * T, f.x, f.y, f.r); if (!this.ray) return; }
+  }
+  around(r) { const o = new Set(); for (const [c, y] of r.cells) for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const q = this.at(c + a, y + b); if (q && q !== r) o.add(q); } return o; }
+
+  // ------------------------------------------------------------ touching: rounded squares, joined where cells are joined; wedges; circles
+  touchCell(x, y, R, c, r, k) {
+    const l = X0 + c * CELL, t = this.y(r), j = (a, b) => this.at(c + a, r + b) === k;
+    if (k.tri) return this.touchTri(x, y, R, l, t, k.tri);
+    const L = j(-1, 0), Q = j(1, 0), T = j(0, -1), B = j(0, 1), x0 = l + (L ? 0 : G + RR), x1 = l + CELL - (Q ? 0 : G + RR), y0 = t + (T ? 0 : G + RR), y1 = t + CELL - (B ? 0 : G + RR), px = clamp(x, x0, x1), py = clamp(y, y0, y1); let dx = x - px, dy = y - py, d = Math.hypot(dx, dy);
+    if (d > 1e-6) { if (L && x < l || Q && x > l + CELL || T && y < t || B && y > t + CELL) { if (L && x < l || Q && x > l + CELL) dx = 0; if (T && y < t || B && y > t + CELL) dy = 0; d = Math.hypot(dx, dy); if (d < 1e-6) return null; } const o = R + RR - d; return o > 0 ? { o, nx: dx / d, ny: dy / d } : null; }
+    let m = 1e9, nx = 0, ny = -1; if (!L && x - l < m) { m = x - l; nx = -1; ny = 0; } if (!Q && l + CELL - x < m) { m = l + CELL - x; nx = 1; ny = 0; } if (!T && y - t < m) { m = y - t; nx = 0; ny = -1; } if (!B && t + CELL - y < m) { m = t + CELL - y; nx = 0; ny = 1; } return { o: m + R, nx, ny };
+  }
+  touchTri(x, y, R, l, t, k) {
+    const a = l + 6, b = l + CELL - 6, c = t + 6, d = t + CELL - 6, P = k === 1 ? [[a, d], [a, c], [b, d]] : k === 2 ? [[a, d], [b, c], [b, d]] : k === 3 ? [[a, c], [b, c], [a, d]] : [[a, c], [b, c], [b, d]];
+    let best = 1e9, bx = 0, by = 0, inside = true; const cx = (P[0][0] + P[1][0] + P[2][0]) / 3, cy = (P[0][1] + P[1][1] + P[2][1]) / 3;
+    for (let i = 0; i < 3; i++) { const p = P[i], q = P[(i + 1) % 3], ex = q[0] - p[0], ey = q[1] - p[1], u = clamp(((x - p[0]) * ex + (y - p[1]) * ey) / (ex * ex + ey * ey), 0, 1), px = p[0] + ex * u, py = p[1] + ey * u, D = Math.hypot(x - px, y - py); if (D < best) { best = D; bx = px; by = py; } if ((ex * (y - p[1]) - ey * (x - p[0])) * (ex * (cy - p[1]) - ey * (cx - p[0])) < 0) inside = false; }
+    const D = best || 1e-6; if (inside) return { o: R + 4.5 + best, nx: (bx - x) / D, ny: (by - y) / D }; const o = R + 4.5 - best; return o > 0 ? { o, nx: (x - bx) / D, ny: (y - by) / D } : null;
+  }
+  // the deepest thing a circle is touching
+  touch(x, y, R, skip) {
+    let best = null; const c0 = Math.floor((x - R - X0) / CELL), c1 = Math.floor((x + R - X0) / CELL), r0 = Math.floor((y - R - this.rise) / CELL) + this.top, r1 = Math.floor((y + R - this.rise) / CELL) + this.top;
+    for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) { const k = this.at(c, r); if (!k || k === skip || skip?.has?.(k)) continue; const h = this.touchCell(x, y, R, c, r, k); if (h && (!best || h.o > best.o)) { best = h; h.r = k; h.c = c; } }
+    const b = this.boss; if (b && b.hp > 0) { for (const s of this.body) { const h = touchShape(s, x, y, R); if (h && (!best || h.o > best.o)) { best = h; h.boss = b; h.s = s; } } }
+    return best;
+  }
+
+  // where a shot fired this way would go; used for the aiming line. Same collisions, no consequences.
+  trace(a, bounces, far = 900) {
+    a = clamp(a, .12, Math.PI - .12); const g = this.gun; if (g.light) { const B = this.beam(a, undefined, undefined, Math.min(bounces, g.corners)); return { pts: B.pts, hit: B.met.find(m => !m.wall)?.r || B.met.find(m => m.boss)?.boss || null }; }
+    let x = RIG.x, y = RIG.y, vx = Math.cos(a), vy = Math.sin(a), left = far, R = g.r * this.s.size, n = g.heavy ? 0 : bounces, sp = g.speed, W = this.boss ? wells(this.boss) : [], pierce = (g.pierce || 0) + this.s.pierce + (this.s.m.reach ? 2 : 0) + (this.s.m.flech ? 1 : 0), thru = null; const pts = [[x, y]]; let hit = null, F = ROWS * CELL;
+    while (left > 0) {
+      if (W.length && !g.heavy) { [vx, vy] = bend(W, x, y, vx, vy, 4); const s = Math.hypot(vx, vy); vx /= s; vy /= s; if (left % 20 === 0) pts.push([x, y]); } if (g.heavy) { const dt = 4 / sp; vx *= sp; vy = vy * sp + g.fall * dt; sp = Math.hypot(vx, vy); vx /= sp; vy /= sp; if (left % 24 === 0) pts.push([x, y]); } x += vx * 4; y += vy * 4; left -= 4;
+      let nx = 0, ny = 0; if (x < X0 + R) { x = X0 + R; nx = 1; } else if (x > X1 - R) { x = X1 - R; nx = -1; } if (y > F - R) { y = F - R; ny = -1; if (g.heavy || g.lodge) break; } if (y < RIG.y && vy < 0) break; if (nx && g.heavy) { vx = -vx * .7; continue; }
+      if (thru && !this.over(x, y, R, thru)) thru = null; const h = this.touch(x, y, R, thru); if (h) { hit ||= h.r || h.boss; if (pierce > 0 && h.r) { pierce--; thru = h.r; continue; } if (g.lodge) break; nx = h.nx; ny = h.ny; x += nx * h.o; y += ny * h.o; }
+      if (nx || ny) { pts.push([x, y]); if (n-- <= 0) return { pts, hit }; const d = vx * nx + vy * ny; if (d < 0) { vx -= 2 * d * nx; vy -= 2 * d * ny; } }
+    }
+    pts.push([x, y]); return { pts, hit };
+  }
+  over(x, y, R, k) { for (const [c, r] of k.cells) if (this.touchCell(x, y, R, c, r, k)) return true; return false; }
+
+  // ------------------------------------------------------------ time
+  step(dt = DT) {
+    this.t += dt; for (const q of this.queue) q.t -= dt; if (this.queue.length) { const due = this.queue.filter(q => q.t <= 0); if (due.length) { this.queue = this.queue.filter(q => q.t > 0); for (const q of due) q.f(); } }
+    if (this.loose) this.collapse();
+    switch (this.state) {
+      case 'fly': while (this.mag.length && this.mag[0].t <= this.t) this.shoot(this.mag.shift()); if (this.ray) this.scorch(dt); for (const b of this.shots) this.move(b, dt); this.shots = this.shots.filter(b => !b.gone); if (this.ray || this.mag.length || this.queue.length || this.loose) break;
+        if (this.shots.length) { if (this.gun.lodge && this.shots.every(b => b.stuck)) { this.hold += dt; if (this.hold > .16) this.recall(); } break; }
+        if (--this.left > 0 && this.hull > 0 && !(this.boss && this.boss.hp <= 0) && (this.boss || [...this.rocks.values()].some(r => this.seen(r)))) { this.state = 'aim'; this.t = 0; this.emit('again'); break; } this.left = 0; this.state = 'settle'; this.t = 0; this.settled = 0; break;
+      case 'settle': if (!this.settled && this.t > .1) { this.settled = 1; this.t = 0; this.settle(); } else if (this.settled && !this.queue.length && !this.loose && !this.shots.length && this.t > (this.wait || .12)) { this.state = 'act'; this.t = 0; this.wait = this.boss && this.boss.hp <= 0 ? 0 : this.act(); } for (const b of this.shots) this.move(b, dt); this.shots = this.shots.filter(b => !b.gone); break;
+      case 'act': if (this.t >= this.wait && !this.queue.length && !this.loose) this.lift(); for (const b of this.shots) this.move(b, dt); this.shots = this.shots.filter(b => !b.gone); break;
+      case 'rise': { const k = clamp(this.t / this.lasts, 0, 1), e = k < .5 ? 4 * k * k * k : 1 - (-2 * k + 2) ** 3 / 2; this.rise = this.dist * (1 - e); if (k >= 1) { this.rise = 0; this.state = 'land'; this.land(); } break; }
+    }
+  }
+  home(b) {
+    if (b.gun && !b.drill && (b.back > 0 || this.backs > 0)) { if (b.back > 0) b.back--; else this.backs--; b.src = 'back'; this.proc('back'); b.vy = Math.abs(b.vy) || .5; b.y = -6; b.age = Math.min(b.age, 1); b.met = null; b.pierce = Math.max(b.pierce, this.s.pierce); if (this.gun.wear) b.wear = Math.max(b.wear, 4); this.emit('back', { x: b.x, y: 0 }); return; }
+    b.gone = true; if (b.gun) this.emit('home', { x: b.x });
+  }
+  move(b, dt) {
+    if (b.gone) return; const s = this.s, g = this.gun, F = ROWS * CELL; b.age += dt; if (b.stuck) return; if (b.ret) { this.pull(b, dt); return; } if (g.heavy && b.gun && !b.drill) { this.drop1(b, dt); return; } let vx = b.vx, vy = b.vy; const tired = g.gain ? 5 : 3.2;
+    if (b.age > tired && !b.shard && !b.drill) vy -= (b.age - tired) * .34 * dt;                                                          // homesick: nothing bounces for ever
+    if (s.lode && b.gun && !b.drill) { const q = this.near(b); if (q) { const d = Math.hypot(q[0] - b.x, q[1] - b.y) || 1, k = s.lode * 2.6 * dt * clamp(1.2 - b.age * .12, 0, 1); vx += (q[0] - b.x) / d * k; vy += (q[1] - b.y) / d * k; } }
+    for (const r of this.poles || (this.poles = [])) if (this.rocks.has(r.id) && !b.drill) { const [px, py] = this.mid(r), d = Math.hypot(px - b.x, py - b.y); if (d < 120 && d > 8) { const k = 5.5 * dt * (1 - d / 130); vx += (px - b.x) / d * k; vy += (py - b.y) / d * k; } }
+    if (this.boss && b.gun && !b.drill) { const W = wells(this.boss); if (W.length) [vx, vy] = bend(W, b.x, b.y, vx, vy, b.sp * dt); }
+    const n = Math.hypot(vx, vy) || 1; vx /= n; vy /= n; const dist = b.sp * dt; b.dist = (b.dist || 0) + dist; const parts = Math.ceil(dist / Math.min(6, Math.max(3, b.r))); b.vx = vx; b.vy = vy;
+    for (let i = 0; i < parts && !b.gone; i++) {
+      b.x += b.vx * dist / parts; b.y += b.vy * dist / parts;
+      if (b.age > (g.gain ? 12 : 9) && !b.drill) { b.vx = 0; b.vy = -1; if (b.y < -20) { b.gone = true; } continue; }
+      const R = b.drill ? 4 : b.r; let wall = false; if (b.x < X0 + R) { b.x = X0 + R; b.vx = Math.abs(b.vx); wall = true; } else if (b.x > X1 - R) { b.x = X1 - R; b.vx = -Math.abs(b.vx); wall = true; }
+      if (b.y > F - R) { if (b.drill) { b.gone = true; break; } b.y = F - R; b.vy = -Math.abs(b.vy); wall = true; if (s.m.floor && b.gun && !b.lifted) { b.lifted = 1; b.dmg *= 2; this.emit('lift', { x: b.x, y: b.y }); } if (g.lodge && b.gun) { this.lodge(b); break; } } if (b.y < RIG.y - 4 && b.vy < 0) { this.home(b); break; }
+      if (wall) { if (g.lodge && b.gun && b.turned++) { this.lodge(b); break; } if (s.m.walls && b.gun) { b.dmg += this.bite() * g.gain * .6; b.heat = (b.heat || 0) + 1; } if (Math.abs(b.vy) < .06) { b.vy = b.vy < 0 ? -.12 : .12; } if (s.bank && b.bank < 3.5) { b.bank = Math.min(3.5, b.bank + s.bank); this.proc('bank'); } this.emit('wall', { x: b.x, y: b.y, b }); if (this.worn(b)) break; }
+      for (const q of this.items) if (!q.got && Math.hypot(X0 + (q.c + .5) * CELL - b.x, this.y(q.r) + CELL / 2 - b.y) < b.r + (s.m.magnet ? 78 : 14)) { q.got = true; this.emit('item', { kind: q.kind, x: X0 + (q.c + .5) * CELL, y: this.y(q.r) + CELL / 2 }); this.items = this.items.filter(z => z !== q); }
+      if (b.drill) { this.bore(b); continue; }
+      if (b.thru && !this.over(b.x, b.y, b.r, b.thru)) b.thru = null;
+      const h = this.touch(b.x, b.y, b.r, b.thru); if (h) this.strike(b, h);
+    }
+  }
+  // needles: they stay where they stop, then all come back at once, through everything
+  lodge(b) { b.stuck = true; b.y = Math.min(b.y, ROWS * CELL - 3); this.emit('lodge', { x: b.x, y: b.y, b }); }
+  recall() {
+    const l = this.shots.filter(b => b.stuck), m = this.s.m, p = this.bite(); this.hold = 0; this.emit('recall', { n: l.length }); if (m.wire) for (let i = 1; i < l.length; i++) { const a = l[i - 1], b = l[i], d = Math.hypot(b.x - a.x, b.y - a.y), hit = new Set(); if (d < 8) continue; for (let q = 0; q <= d; q += 9) { const r = this.at(Math.floor((a.x + (b.x - a.x) * q / d - X0) / CELL), Math.floor((a.y + (b.y - a.y) * q / d) / CELL) + this.top); if (r) hit.add(r); } this.emit('wire', { x: a.x, y: a.y, x1: b.x, y1: b.y }); for (const r of hit) this.hurt(r, p * 1.6, { how: 'wire' }); if (this.boss && this.boss.hp > 0) { const X = (a.x + b.x) / 2, Y = (a.y + b.y) / 2; if (nearest(this.body, X, Y)[1] < 8) this.hurtBossBy(p, X, Y, 'wire'); } }
+    for (const b of l) { b.stuck = false; b.ret = true; b.met = new Set(); const d = Math.hypot(RIG.x - b.x, RIG.y - b.y) || 1; b.vx = (RIG.x - b.x) / d; b.vy = (RIG.y - b.y) / d; b.sp = 1050; if (m.fuse) this.burst(b.x, b.y, 54, p * .9, 'fuse'); }
+  }
+  pull(b, dt) {
+    const dist = b.sp * dt, n = Math.ceil(dist / 6); for (let i = 0; i < n; i++) { b.x += b.vx * dist / n; b.y += b.vy * dist / n; if (b.y <= RIG.y + 8) { b.gone = true; this.emit('home', { x: b.x }); return; }
+      const k = this.at(Math.floor((b.x - X0) / CELL), Math.floor((b.y - this.rise) / CELL) + this.top); if (k && !b.met.has(k) && this.touchCell(b.x, b.y, b.r, Math.floor((b.x - X0) / CELL), Math.floor((b.y - this.rise) / CELL) + this.top, k)) { b.met.add(k); this.land1(b, k, b.x, b.y, -b.vx, -b.vy, this.s.m.barbs ? 2 : 1); }
+      if (this.boss && this.boss.hp > 0) for (const q of this.body) { const id = q.part + (q.i ?? q.q ?? '') + (q.j ?? ''); if (q.mul && !b.met.has(id) && touchShape(q, b.x, b.y, 3)) { b.met.add(id); this.hurtBossBy(b.dmg * (this.s.m.barbs ? 2 : 1), b.x, b.y, 'shot', false, q, 'gun'); if (b.gone) return; } } }
+  }
+  // a slug: it has weight. Speed is what hurts, and it keeps little of it
+  drop1(b, dt) {
+    const g = this.gun, s = this.s, F = ROWS * CELL; let vx = b.vx * b.sp, vy = b.vy * b.sp + g.fall * dt; for (const q of this.boss ? wells(this.boss) : []) { const dx = q.x - b.x, dy = q.y - b.y, d = Math.hypot(dx, dy) || 1; if (d < q.far) { vx += dx / d * q.k * 900 * dt; vy += dy / d * q.k * 900 * dt; } } b.sp = Math.min(1500, Math.hypot(vx, vy)) || 1; b.vx = vx / b.sp; b.vy = vy / b.sp; const dist = b.sp * dt, n = Math.ceil(dist / 6);
+    for (let i = 0; i < n && !b.gone; i++) {
+      b.x += b.vx * dist / n; b.y += b.vy * dist / n; if (b.x < X0 + b.r || b.x > X1 - b.r) { b.x = clamp(b.x, X0 + b.r, X1 - b.r); b.vx = b.x < 180 ? Math.abs(b.vx) * .7 : -Math.abs(b.vx) * .7; this.emit('wall', { x: b.x, y: b.y, b }); } if (b.y > F - b.r) { this.rest(b, true); return; }
+      for (const q of this.items) if (!q.got && Math.hypot(X0 + (q.c + .5) * CELL - b.x, this.y(q.r) + CELL / 2 - b.y) < b.r + 14) { q.got = true; this.emit('item', { kind: q.kind, x: X0 + (q.c + .5) * CELL, y: this.y(q.r) + CELL / 2 }); this.items = this.items.filter(z => z !== q); }
+      const h = this.touch(b.x, b.y, b.r); if (!h) continue; const into = -(b.vx * h.nx + b.vy * h.ny) * b.sp; b.x += h.nx * h.o; b.y += h.ny * h.o; if (into <= 0) continue; const F1 = clamp(.4 + into / 1000, .5, 1.7); let dead = false;
+      if (into > 110) { this.thump(b, h, F1); dead = h.r ? !this.rocks.has(h.r.id) : false; if (b.gone) return; } if (dead) { b.sp *= .84; if (s.m.crush) { b.dmg *= 1.33; b.r = Math.min(24, b.r + 1.2); } continue; }
+      const e = s.m.spring ? .78 : .3; let X = b.vx * b.sp, Y = b.vy * b.sp; X += h.nx * into * (1 + e); Y += h.ny * into * (1 + e); X *= .93; b.sp = Math.hypot(X, Y) || 1; b.vx = X / b.sp; b.vy = Y / b.sp; if (this.worn(b)) return; if (b.sp < 75 || b.age > 6) { this.rest(b); return; }
+    }
+  }
+  thump(b, h, F) {
+    const x = b.x - h.nx * b.r, y = b.y - h.ny * b.r, first = b.hits === 0, m = this.s.m; if (h.boss) { b.hits++; this.hits++; this.tally.hits++; if (h.s.mul) this.hurtBossBy(b.dmg * F, x, y, 'shot', false, h.s, b.src); else this.emit('clang', { x, y }); } else this.land1(b, h.r, x, y, h.nx, h.ny, F); if (b.gone) return;
+    if (F > .72) { this.emit('thump', { x, y, F, R: m.shock ? 104 : 66 }); const R = m.shock ? 104 : 66, d = b.dmg * F * (m.shock ? .65 : .35); for (const r of [...this.rocks.values()]) { if (r === h.r || !this.seen(r)) continue; const [a, c] = this.closest(r, x, y); if (Math.hypot(a - x, c - y) < R) this.hurt(r, d, { how: 'shock' }); } }
+    if (first && b.split) { this.proc('split'); const k = this.s.cluster ? 2 : 1; for (let i = 0; i < k; i++) this.shots.push({ ...b, vx: (i ? -1 : 1) * (b.vx < 0 ? -1 : 1) * .75, vy: -.65, sp: 330, dmg: b.dmg * (this.s.cluster ? .8 : b.split), split: 0, hits: 1, src: 'split', r: b.r * .85 }); if (this.s.cluster) this.burst(x, y, 56, this.power() * 4, 'blast'); }
+  }
+  closest(r, x, y) { let D = 1e9, o = [x, y]; for (const [c, q] of r.cells) { const l = X0 + c * CELL, t = this.y(q), a = clamp(x, l, l + CELL), b = clamp(y, t, t + CELL), d = Math.hypot(a - x, b - y); if (d < D) { D = d; o = [a, b]; } } return o; }
+  rest(b, floor) { b.gone = true; if (this.s.m.depth) this.burst(b.x, Math.min(b.y, ROWS * CELL - 4), 92, b.dmg * .9, 'depth'); this.emit('rest', { x: b.x, y: b.y, floor, b }); }
+  worn(b) { if (b.wear && --b.wear <= 0) { b.gone = true; this.emit('spent', { x: b.x, y: b.y, b }); return true; } return false; }
+  near(b) { if (b.seek && b.seekT > b.age && this.rocks.has(b.seek.id)) return this.mid(b.seek); let d = 1e9, best = null; for (const r of this.rocks.values()) { if (!this.seen(r)) continue; const [x, y] = this.mid(r), q = Math.hypot(x - b.x, y - b.y); if (q < d) { d = q; best = r; } } b.seek = best; b.seekT = b.age + .12; if (this.boss) { const p = heart(this.boss); if (!best || Math.hypot(p[0] - b.x, p[1] - b.y) < d + 60) { b.seek = null; return p; } } return best && this.mid(best); }
+  bore(b) {
+    const hit = new Set(), w = b.r; for (let x = b.x - w; x <= b.x + w; x += Math.min(24, w)) { const c = Math.floor((x - X0) / CELL), r = Math.floor((b.y - this.rise) / CELL) + this.top, k = this.at(c, r); if (k && !b.met.has(k)) hit.add(k); } for (const k of hit) { b.met.add(k); this.hurt(k, b.dmg, { x: b.x, y: b.y, nx: -b.vx, ny: -b.vy, how: 'drill' }); if (this.s.auger) for (const q of this.clump(k)) if (q !== k && Math.abs(q.cells[0][1] - k.cells[0][1]) < 2) this.hurt(q, this.power() * 2, { how: 'quake' }); }
+    if (this.boss) for (const q of this.body) { const id = q.part + (q.i ?? q.q ?? '') + (q.j ?? ''); if (!b.met.has(id) && touchShape(q, b.x, b.y, 6)) { b.met.add(id); this.hurtBossBy(b.dmg, b.x, b.y, 'drill', false, q); break; } }
+  }
+  // one shot does its damage to one rock. Every gun but the light comes through here
+  land1(b, k, x, y, nx, ny, mul = 1) {
+    const s = this.s, m = s.m, g = this.gun; b.hits++; this.hits++; this.tally.hits++; let dmg = b.dmg * (1 + b.bank) * mul, crit = !b.shard && (s.diamond && b.pierce > 0 || s.facet && this.luck.next() < s.facet); const src = b.shard ? 'shard' : b.src || 'gun';
+    if (g.reach && b.gun) dmg *= m.long ? 1.15 : clamp(1.65 - b.dist / 270, .3, 1.65); if (m.drum && b.gun) { if (k.beatT !== this.turn) { k.beatT = this.turn; k.beat = 0; } dmg *= 1 + .08 * Math.min(20, k.beat++); } if (k.deep && b.gun && (m.dead || m.core)) dmg *= m.dead ? 2 : 2.5; if (crit) { this.credit('facet', dmg * 2); this.proc('facet'); dmg *= 3; } if (b.bank) this.credit('bank', b.dmg * b.bank); if (g.gain && b.gun) { b.dmg += this.bite() * g.gain; b.heat = (b.heat || 0) + 1; }
+    if (k.kind === 'slab' && ny < -.6 && !b.giant && !b.ret) { this.emit('clang', { x, y, r: k }); this.hurt(k, dmg * (g.heavy ? .4 : .15), { x, y, nx, ny, how: 'clang', src }); } else { if (s.acid || b.acid) k.soak = 1; this.hurt(k, dmg, { x, y, nx, ny, crit, how: b.shard ? 'shard' : 'shot', src }); } if (!b.shard) this.charge(g.w, x, y, k); return !this.rocks.has(k.id);
+  }
+  strike(b, h) {
+    const s = this.s, g = this.gun, dot = b.vx * h.nx + b.vy * h.ny, first = b.hits === 0; if (dot > .02 && h.o < b.r) { b.x += h.nx * h.o; b.y += h.ny * h.o; return; }
+    const x = b.x - h.nx * b.r, y = b.y - h.ny * b.r, k = h.r; let through = false;
+    if (h.boss) { b.hits++; this.hits++; this.tally.hits++; let dmg = b.dmg * (1 + b.bank), crit = !b.shard && s.facet && this.luck.next() < s.facet; if (crit) { this.credit('facet', dmg * 2); this.proc('facet'); dmg *= 3; } if (g.reach && b.gun) dmg *= s.m.long ? 1.15 : clamp(1.65 - b.dist / 270, .3, 1.65); if (b.bank) this.credit('bank', b.dmg * b.bank); if (g.gain && b.gun) { b.dmg += this.bite() * g.gain; b.heat = (b.heat || 0) + 1; } if (!h.s.mul) this.emit('clang', { x, y }); else this.hurtBossBy(dmg, x, y, b.shard ? 'shard' : 'shot', crit, h.s, b.shard ? 'shard' : b.src || 'gun'); if (!b.shard) this.charge(g.w, x, y, null); if (g.lodge && b.gun) { this.lodge(b); return; } }
+    else { const dead = this.land1(b, k, x, y, h.nx, h.ny); through = b.pierce > 0 || dead && b.gun && (b.giant || s.m.burn || s.m.clean); if (through && !dead) b.thru = k; if (b.pierce > 0 && !(dead && s.m.clean)) { b.pierce--; if (s.pierce) this.proc('pierce'); } if (!through && g.lodge && b.gun) { this.lodge(b); return; } }
+    if (!b.shard && first && b.split) this.cleave(b, x, y, k);
+    if (!through) { b.x += h.nx * h.o; b.y += h.ny * h.o; const d = b.vx * h.nx + b.vy * h.ny; if (d < 0) { b.vx -= 2 * d * h.nx; b.vy -= 2 * d * h.ny; } if (Math.abs(b.vy) < .05) b.vy = b.vy < 0 ? -.08 : .08; }
+    if (b.shard) { b.gone = true; } else this.worn(b);
+  }
+  cleave(b, x, y, k) { const s = this.s; this.proc('split'); if (this.shots.length < 130) for (let i = 0; i < (s.cluster ? 2 : 1); i++) { const a = Math.atan2(b.vy, b.vx) + (i ? -1 : 1) * this.luck.range(.35, .8); this.shots.push({ ...b, vx: Math.cos(a), vy: Math.sin(a), dmg: b.dmg * (s.cluster ? .8 : b.split), split: 0, back: 0, thru: k && this.rocks.has(k.id) ? k : null, seek: null, giant: false, r: this.gun.r * s.size * .85, hits: 1, src: 'split' }); } if (s.cluster) this.burst(x, y, 56, this.power() * (this.gun.w > 2 ? 4 : 1.6), 'blast'); }
+  // "every so many hits": a heavy hit counts for more
+  charge(n, x, y, k) { const s = this.s, q = this.q, p = this.power(); if (s.blast) { q.blast += n; while (q.blast >= s.blast) { q.blast -= s.blast; this.burst(x, y, 64, p * 2.4, 'blast'); } } if (s.arc) { q.arc += n; while (q.arc >= s.arc) { q.arc -= s.arc; this.leap(x, y, k, s.storm ? 6 : 3); } } }
+  leap(x, y, k, n) { const p = this.power() * this.s.arcs, l = [...this.rocks.values()].filter(r => r !== k && this.seen(r)).map(r => [r, ...this.mid(r)]).sort((a, b) => Math.hypot(a[1] - x, a[2] - y) - Math.hypot(b[1] - x, b[2] - y)).slice(0, n); if (l.length) this.emit('arc', { x, y, to: l.map(q => [q[1], q[2]]) }); for (const q of l) this.hurt(q[0], p, { how: 'arc' }); if (this.boss && this.boss.hp > 0 && l.length < 3) { const [a, c] = heart(this.boss); this.emit('arc', { x, y, to: [[a, c]] }); this.hurtBossBy(p, a, c, 'arc'); } }
+
+  // ------------------------------------------------------------ between shots
+  settle() {
+    const s = this.s, p = this.power(), T = this.tally; this.wait = .12; this.emit('turn', T); const live = () => [...this.rocks.values()].filter(r => this.seen(r));
+    if (s.acid) { const wet = live().filter(r => r.soak); if (wet.length) { this.emit('acid', { n: wet.length }); this.wait = .3; const more = new Set(wet); if (s.vitriol) for (const r of wet) for (const [c, y] of r.cells) for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const q = this.at(c + a, y + b); if (q) more.add(q); } for (const r of more) { r.soak = 0; this.hurt(r, p * s.acid, { how: 'acid' }); } } if (this.boss && this.boss.hp > 0 && this.tally.hits) this.hurtBossBy(p * s.acid * .7, ...heart(this.boss), 'acid'); }
+    if (s.m.glow) { const lit = live().filter(r => r.glow); if (lit.length) { this.emit('glow', { l: lit }); this.wait = Math.max(this.wait, .3); for (const r of lit) { const d = r.glow / 3; r.glow = 0; this.hurt(r, d, { how: 'glow' }); } } }
+    if (s.quake) { this.queue.push({ t: .12, f: () => { this.emit('quake'); for (const r of live()) this.hurt(r, p * s.quake, { how: 'quake' }); if (this.boss && this.boss.hp > 0) this.hurtBossBy(p * s.quake, ...heart(this.boss), 'quake'); } }); this.wait = .4; }
+  }
+  // the ground's own turn, then it comes up
+  lift() {
+    if (this.boss && this.boss.hp <= 0) { this.pass(); return; }
+    const held = this.s.brake && this.turn % this.s.brake === 0;
+    let n = held ? 0 : 1; if (held) { this.emit('brake'); this.proc('brake'); } const rows = [...this.rocks.values()].map(r => Math.min(...r.cells.map(c => c[1]))), high = Math.min(...rows, 1e9), room = ROOM[Math.min(this.gen.zone, 6)];
+    if (!this.boss) { while (n < 6 && high - (this.top + n) > room) n++; const g = this.arenaAt; if (g !== undefined && this.top + n >= g - 3) { n = Math.max(n, g - 3 - this.top); } }
+    this.go(n);
+  }
+  go(n) { this.top += n; this.dist = n * CELL; this.rise = this.dist; this.lasts = n ? .26 + n * .06 : .1; this.state = 'rise'; this.t = 0; this.ground(); this.emit('rise', { n }); }
+  land() {
+    // anything over the line breaks against you
+    const over = [...this.rocks.values()].filter(r => r.cells.some(c => c[1] < this.top)); if (over.length) { this.ouch(1, 'rock'); for (const r of over) { r.hp = 0; this.smash(r, 'crush'); } }
+    const z = this.gen, i = this.here(); if (z.boss && !this.boss && this.top >= this.arenaAt - 3 && ![...this.rocks.values()].some(r => r.cells.some(c => c[1] < this.arenaAt))) this.meet(); else if (z.boss && !this.boss && this.top >= this.arenaAt) this.meet();
+    const B = this.boss; if (B && B.hp > 0 && reached(B, this.body)) { this.ouch(1, 'boss'); this.body = bodyOf(B); this.clearBoss(); }
+    this.poles = [...this.rocks.values()].filter(r => r.kind === 'pole');
+    { const q = this.diary(), low = Math.min(...[...this.rocks.values()].map(r => Math.min(...r.cells.map(c => c[1])) - this.top), 9); if (this.boss) q.b++; else { q.t++; if (low <= 1) q.close++; q.low += Math.min(low, 6); } }
+    const d = this.depth(); if (d > this.deep) this.deep = d; this.state = this.hull > 0 ? 'aim' : 'dead'; this.t = 0; if (this.loose) this.collapse(); this.emit(this.hull > 0 ? 'ready' : 'dead');
+  }
+  diary() { const z = this.gen.zone; let q = this.log[this.log.length - 1]; if (!q || q.z !== z) this.log.push(q = { z, t: 0, b: 0, close: 0, low: 0, hurt: [] }); return q; }
+  here() { return this.zoneOf(this.top + 1); }
+  depth() { const s = [...this.starts].reverse().find(s => this.top + 1 >= s.row) || this.starts[0]; return depthAt(s.zone, clamp((this.top + 1 - s.row) / zoneAt(s.zone).rows, 0, this.boss ? .995 : 1)); }
+  ouch(n, how) {
+    this.diary().hurt.push(how);    this.hull -= n; if (this.boss) this.hurtBoss = true; if (this.hull <= 0 && this.s.wind && !this.used) { this.used = true; this.hull = 1; this.emit('wind'); for (const r of [...this.rocks.values()]) if (this.seen(r)) this.smash(r, 'fall'); if (this.boss) this.hurtBossBy(this.boss.max * .15, ...heart(this.boss), 'wind'); }
+    this.emit('ouch', { how, hull: this.hull });
+  }
+  // the ground's own turn, one thing after another so that each can be seen. Returns how long it takes.
+  act() {
+    const R = this.luck, live = [...this.rocks.values()].filter(r => this.seen(r)), then = (d, f) => { this.queue.push({ t, f }); t += d; }; let t = .05;
+    const green = live.filter(r => r.kind === 'grow'); if (green.length) then(.42, () => { for (const r of green) if (this.rocks.has(r.id)) {
+      const was = r.hp; r.hp = Math.min(r.max * 2, r.hp + r.max * .18); this.emit('grow', { r, n: r.hp - was }); if (this.turn % 3 !== r.id % 3) continue; const free = []; for (const [c, y] of r.cells) for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (c + a >= 0 && c + a < COLS && y + b > this.top + 1 && !this.at(c + a, y + b) && !this.items.some(q => q.c === c + a && q.r === y + b) && !this.inBoss(c + a, y + b)) free.push([c + a, y + b]); if (free.length) { const q = this.add([R.pick(free)], { zone: r.zone, hp: r.max * .45 }); this.emit('sprout', { r: q, by: r }); } } });
+    const vents = live.filter(r => r.kind === 'vent'), hot = vents.filter(r => r.pips <= 1); if (vents.length) then(.2, () => { for (const r of vents) if (!hot.includes(r) && this.rocks.has(r.id)) { r.pips--; this.emit('tick', { r }); } }); for (const r of hot) then(.85, () => { if (!this.rocks.has(r.id)) return; r.pips = 4; const [x, y] = this.mid(r); this.emit('erupt', { x, y, r }); this.ouch(1, 'vent'); });
+    const drift = live.filter(r => r.kind === 'float' || r.dir); if (drift.length) then(.24, () => { drift.sort((a, b) => (a.dir > 0 ? -1 : 1) * a.cells[0][0] - (b.dir > 0 ? -1 : 1) * b.cells[0][0]); for (const r of drift) { if (!this.rocks.has(r.id)) continue; const can = d => r.cells.every(([c, y]) => c + d >= 0 && c + d < COLS && (!this.at(c + d, y) || this.at(c + d, y) === r) && !this.inBoss(c + d, y)); if (!can(r.dir)) r.dir *= -1; else this.slide(r, r.dir); } });
+    if (this.boss) { then(this.heat >= 10 && this.turn % 3 === 0 ? .7 : 0, () => this.bossTurn()); if (this.heat >= 10 && this.turn % 3 === 0) then(0, () => this.bossTurn()); } return t > .06 ? t : 0;
+  }
+  slide(r, d) { for (const [c, y] of r.cells) this.grid.delete(key(c, y)); for (const q of r.cells) q[0] += d; for (const [c, y] of r.cells) this.grid.set(key(c, y), r); r.slid = d; this.emit('slide', { r, d }); }
+  inBoss(c, r) { if (!this.boss || !this.body) return false; const x = X0 + (c + .5) * CELL, y = (r - this.top + .5) * CELL; return this.body.some(s => touchShape(s, x, y, 23)); }
+
+  // ------------------------------------------------------------ guardians
+  meet() {
+    const n = this.gen.zone % 14, d = BOSSES[n < 7 ? n : 13 - n], hp = Math.round(this.base() * HP.boss * d.hp * (this.heat >= 7 ? 1.25 : 1)); const b = this.boss = { v: 2, id: d.id, name: d.name, hp, max: hp, x: 180, y: 330, r: d.r, a: Math.PI / 2, spin: 0, turn: 0, phase: 0, dir: this.luck.next() < .5 ? -1 : 1 }; this.hurtBoss = false; START[d.id](b, this); this.body = bodyOf(b);
+    this.emit('boss', { b }); this.clearBoss(); if (d.id === 'garnet') { feed(b, this); this.settleBoss(); }
+  }
+  // whatever rock it moves into is crushed. Below the Fault there is only the Fault
+  clearBoss() { const b = this.boss; for (const r of [...this.rocks.values()]) if (r.cells.some(([c, y]) => this.inBoss(c, y))) b.id === 'fault' && r.cells.every(([, y]) => (y - this.top) * CELL > b.y - 30) ? this.remove(r) : this.smash(r, 'fall'); this.items = this.items.filter(q => !this.inBoss(q.c, q.r)); }
+  settleBoss() { const b = this.boss; if (b.id === 'garnet') b.fed = [...this.rocks.values()].filter(r => r.kind === 'grow' && this.seen(r)).length; this.body = bodyOf(b); }
+  hurtBossBy(d, x, y, how, crit, part, src) {
+    const b = this.boss; if (!b || b.hp <= 0) return; const direct = how === 'shot' || how === 'shard' || how === 'burn'; if (b.id === 'garnet') this.settleBoss(); part ||= nearest(this.body, x, y)[0]; let mul = part.mul; if (!direct && b.id !== 'levi') mul = Math.max(mul, .5);
+    if (b.gap && direct) { let a = Math.atan2(y - b.y, x - b.x) - b.a; a = Math.atan2(Math.sin(a), Math.cos(a)); mul = Math.abs(a) > b.gap / 2 ? .3 : 2.2; } d *= mul; const weak = mul < .6;
+    if (part.part === 'root') { const h = b.roots[part.i].hp; if (h[part.j] === undefined) return; h[part.j] -= d; this.credit(src || how, Math.min(d, b.cut)); this.emit('bosshit', { x, y, dmg: d, how, b, part }); if (h[part.j] > 0) return; const n = h.length - part.j; this.emit('cut', { b, i: part.i, j: part.j, n, x, y }); h.length = part.j; d = b.max * .05; }
+    else if (part.part === 'seg') { const i = part.i; if (b.seg[i] === undefined) return; d = Math.min(d, b.seg[i]); b.seg[i] -= d; if (b.seg[i] <= .001) { const [X, Y] = [part.x, part.y]; b.seg.splice(i, 1); b.full.splice(i, 1); b.shed++; this.emit('snap', { b, x: X, y: Y, i }); } }
+    b.hp -= d; if (b.took !== undefined) b.took += d; this.credit(src || how, d); if (!direct) this.proc(how); this.emit(weak && direct ? 'clang' : 'bosshit', { x, y, dmg: d, crit, how, b, part, weak }); if (this.tally) this.tally.dmg += d; if (part.part === 'root' || part.part === 'seg') this.body = bodyOf(b);
+    if (b.hp <= .001 || b.seg && !b.seg.length) { b.hp = 0; this.emit('bossdown', { b, body: this.body, clean: !this.hurtBoss }); for (const s of this.shots) if (s.gun) { if (s.stuck || this.gun.heavy) s.gone = true; else s.age = Math.max(s.age, this.gun.gain ? 8 : 6); } this.mag = []; this.ray = null; this.left = 0; }
+    else if (b.id === 'centre') { const f = b.hp / b.max, ph = f < .34 ? 2 : f < .67 ? 1 : 0; if (ph > b.phase) { b.phase = ph; if (ph === 1) { b.gap = 0; b.pips = 4; b.took = 0; b.need = b.max * .12; } else { b.gap = 0; delete b.pips; delete b.took; b.plates = 4; b.pull = 1; } this.body = bodyOf(b); this.emit('phase', { b }); } }
+  }
+  drop(c, r, o) { if (c < 0 || c >= COLS || r <= this.top || this.at(c, r) || this.inBoss(c, r)) return null; const q = this.add([[c, r]], { zone: this.gen.zone, hp: this.base() * .8, ...o }); this.emit('sprout', { r: q, boss: true }); return q; }
+  bossTurn() { const b = this.boss; if (b.hp <= 0) return; b.turn++; const t = TURN[b.id](b, this); this.settleBoss(); this.clearBoss(); this.settleBoss(); this.queue.push({ t, f() {} }); }
+  // a guardian is down: fall through to the next layer
+  pass() {
+    const i = this.gen.zone; this.boss = null; for (const r of [...this.rocks.values()]) this.smash(r, 'fall'); this.queue.length = 0; this.items = []; this.rocks.clear(); this.grid.clear(); this.loose = false; this.shots = this.shots.filter(b => !b.shard);
+    const row = this.top + UNDER + 3; this.gen = { zone: i + 1, k: 0, boss: false }; this.arenaAt = undefined; this.starts.push({ row, zone: i + 1 }); this.next = row; if (this.s.mend) this.mend(1); this.emit('layer', { zone: i + 1, clean: !this.hurtBoss, last: i % 14 === 6 }); this.go(UNDER + 1);
+  }
+  mend(n) { const was = this.hull; this.hull = Math.min(this.s.hull, this.hull + n); if (this.hull > was) this.emit('mended', { n: this.hull - was }); }
+  refit(s) { const more = s.hull - this.s.hull; this.s = s; if (more > 0) this.hull += more; }
+}

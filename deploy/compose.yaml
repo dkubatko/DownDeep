@@ -1,0 +1,38 @@
+# Down Deep on Tower. Lives in /mnt/cache/appdata/down-deep with .env (see .env.example), icon.svg and data/ next to it,
+# registered as the "Down Deep" stack in Unraid's Compose Manager (projects/down_deep points there).
+#   docker compose up -d        start, or apply changes to this file or .env
+# :latest is the newest release, and this stack's own Watchtower pulls it. To roll back, pin an earlier :<version> here.
+name: down_deep
+services:
+  down-deep:
+    image: ghcr.io/dkubatko/downdeep:latest
+    container_name: down-deep
+    environment:
+      TZ: America/New_York
+    env_file: .env                       # PUBLIC_URL and the Telegram values. Never in git
+    user: "99:100"                       # Unraid's nobody:users, so appdata stays editable
+    volumes:
+      - ./data:/data                     # the balance log, and players' saves
+    ports:
+      - "18460:8460"                     # Nginx Proxy Manager forwards downdeep.3rdplacelounge.com here
+    mem_limit: 256m
+    labels:
+      - com.centurylinklabs.watchtower.enable=true
+      - com.centurylinklabs.watchtower.scope=down-deep
+      - net.unraid.docker.managed=composeman
+      - net.unraid.docker.icon=/mnt/cache/appdata/down-deep/icon.svg
+      - net.unraid.docker.webui=https://downdeep.3rdplacelounge.com/
+    restart: unless-stopped
+
+  # this stack's own updater. The scope keeps it away from every other app's containers, and theirs away from this one
+  watchtower:
+    image: nickfedor/watchtower:latest
+    container_name: down-deep-watchtower
+    command: --label-enable --scope down-deep --interval 60 --cleanup
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    labels:
+      - com.centurylinklabs.watchtower.scope=down-deep
+      - net.unraid.docker.managed=composeman
+      - net.unraid.docker.icon=/mnt/cache/appdata/down-deep/icon.svg
+    restart: unless-stopped

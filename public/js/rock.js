@@ -1,0 +1,54 @@
+// Rock. Each piece is painted once, with its light, shade, hatching, bolts and cracks, then stamped every frame.
+import { CELL } from './data.js';
+import { TAU, alpha, light, shade, h2 } from './pen.js';
+export const PAD = 11;
+// the outline of a rock: rounded cells, run together where they touch
+export function outline(cells, tri, r = 10, g = 1.5) {
+  const p = new Path2D(), has = (c, y) => cells.some(q => q[0] === c && q[1] === y);
+  if (tri) { const a = g + 1, b = CELL - g - 1, P = tri === 1 ? [[a, b], [a, a], [b, b]] : tri === 2 ? [[a, b], [b, a], [b, b]] : tri === 3 ? [[a, a], [b, a], [a, b]] : [[a, a], [b, a], [b, b]], n = P.length; p.moveTo((P[0][0] + P[2][0]) / 2, (P[0][1] + P[2][1]) / 2); for (let i = 0; i < n; i++) p.arcTo(P[i][0], P[i][1], P[(i + 1) % n][0], P[(i + 1) % n][1], 5.5); p.closePath(); return p; }
+  const n = cells.length; if (n === 1) { p.roundRect(g, g, CELL - 2 * g, CELL - 2 * g, r); return p; }
+  const E = new Map(); for (const [c, y] of cells) { const x0 = c, x1 = c + 1, y0 = y, y1 = y + 1; if (!has(c, y - 1)) E.set(x0 + ',' + y0 + ',0', [x0, y0, x1, y0, 0]); if (!has(c + 1, y)) E.set(x1 + ',' + y0 + ',1', [x1, y0, x1, y1, 1]); if (!has(c, y + 1)) E.set(x1 + ',' + y1 + ',2', [x1, y1, x0, y1, 2]); if (!has(c - 1, y)) E.set(x0 + ',' + y1 + ',3', [x0, y1, x0, y0, 3]); }
+  let e = E.values().next().value; const first = e, V = []; do { let nx = null; for (const t of [1, 0, 3]) { const d = (e[4] + t) % 4; if ((nx = E.get(e[2] + ',' + e[3] + ',' + d))) break; } if (nx[4] !== e[4]) V.push([e[2], e[3], e[4], nx[4]]); e = nx; } while (e !== first);
+  const D = [[0, 1], [-1, 0], [0, -1], [1, 0]], P = V.map(([x, y, a, b]) => [x * CELL + (D[a][0] + D[b][0]) * g, y * CELL + (D[a][1] + D[b][1]) * g]), m = P.length; p.moveTo((P[m - 1][0] + P[0][0]) / 2, (P[m - 1][1] + P[0][1]) / 2); for (let i = 0; i < m; i++) p.arcTo(P[i][0], P[i][1], P[(i + 1) % m][0], P[(i + 1) % m][1], r); p.closePath(); return p;
+}
+const shift = (p, x, y) => { const q = new Path2D(); q.addPath(p, new DOMMatrix([1, 0, 0, 1, x, y])); return q; }, round = (c, x, y, r) => { c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill(); };
+// everything but a rim on one side: used for the lit and the shaded edge
+const rim = (c, p, dx, dy, w, h) => { const q = new Path2D(); q.rect(-40, -40, w + 80, h + 80); q.addPath(shift(p, dx, dy)); c.fill(q, 'evenodd'); };
+
+export function bolt(c, x, y, r = 2.4, col = '#8d97a8') { c.fillStyle = shade(col, .75); round(c, x, y + .7, r + .7); c.fillStyle = light(col, .35); round(c, x, y, r); }
+export function crystal(c, x, y, h, w, a, col) { c.save(); c.translate(x, y); c.rotate(a); c.fillStyle = col; c.beginPath(); c.moveTo(-w, 0); c.lineTo(-w, -h * .68); c.lineTo(0, -h); c.lineTo(w, -h * .68); c.lineTo(w, 0); c.fill(); c.fillStyle = shade(col, .32); c.beginPath(); c.moveTo(w, 0); c.lineTo(w, -h * .68); c.lineTo(0, -h); c.lineTo(w * .15, 0); c.fill(); c.restore(); }
+
+// what each layer's rock is like inside. All of it a shade or two from the stone itself.
+function grain(c, z, w, h, col, R) {
+  const D = shade(col, .2), L = light(col, .2), n = Math.ceil(h / 30); c.lineCap = 'round';
+  if (z === 'soil' || z === 'lime' || z === 'lower') { c.fillStyle = alpha(D, .34); for (let j = 0; j < n; j++) { const y = j * 31 + 9 + R(j) * 13, t = 5 + R(j + 9) * 8, q = R(j + 5) * 6; c.beginPath(); c.moveTo(-4, y); for (let x = -4; x <= w + 4; x += 8) c.lineTo(x, y + Math.sin(x * .035 + q) * 3.4); for (let x = w + 4; x >= -4; x -= 8) c.lineTo(x, y + t + Math.sin(x * .03 + q + .8) * 3); c.fill(); } }
+  const N = Math.round(w * h / 620);
+  if (z === 'soil') for (let i = 0; i < N * .7; i++) { c.fillStyle = alpha(i % 2 ? D : L, .55); c.beginPath(); c.ellipse(R(i + 20) * w, R(i + 60) * h, 1.6 + R(i) * 1.4, 1 + R(i + 4), R(i) * 3, 0, TAU); c.fill(); }
+  if (z === 'lime' && w * h > 4000 && R(77) < .45) { const x = 12 + R(5) * (w - 24), y = 12 + R(6) * (h - 24); if (Math.hypot(x - w / 2, y - h / 2) > 26) { c.strokeStyle = alpha(shade(col, .4), .42); c.lineWidth = 1.2; c.beginPath(); for (let a = 0; a < 15; a += .3) c.lineTo(x + Math.cos(a) * a * .55, y + Math.sin(a) * a * .55); c.stroke(); } }
+  if (z === 'granite') for (let i = 0; i < N * 2.4; i++) { const r = .8 + R(i + 90) * 1.5; c.fillStyle = alpha([D, L, shade(col, .45)][i % 3], .5); c.beginPath(); c.arc(R(i + 20) * w, R(i + 60) * h, r, 0, TAU); c.fill(); }
+  if (z === 'upper' || z === 'inner') { const st = z === 'upper' ? 34 : 24; for (let x = -h + R(1) * st, i = 0; x < w; x += st * (.6 + R(i + 2) * .8), i++) { c.fillStyle = alpha(i % 2 ? D : L, .3); c.beginPath(); c.moveTo(x, h); c.lineTo(x + h * .55, 0); c.lineTo(x + h * .55 + 5 + R(i) * 10, 0); c.lineTo(x + 5 + R(i) * 10, h); c.fill(); } }
+  if (z === 'lower') { c.strokeStyle = alpha(light(col, .55), .55); c.lineWidth = 1.1; c.beginPath(); for (let i = 0; i < Math.max(1, N * .35); i++) { let x = R(i + 20) * w, y = R(i + 60) * h; c.moveTo(x, y); for (let j = 0; j < 3; j++) { x += (R(i * 7 + j) - .5) * 18; y += 6 + R(i * 5 + j + 40) * 7; c.lineTo(x, y); } } c.stroke(); }
+  if (z === 'outer') { c.strokeStyle = alpha(L, .5); c.lineWidth = 1.4; c.beginPath(); for (let j = 0; j < n * 2; j++) { const y = j * 15 + 8 + R(j) * 7, x = R(j + 7) * w * .5; c.moveTo(x, y); c.quadraticCurveTo(x + w * .2, y - 3, x + w * (.2 + R(j) * .3), y + 1); } c.stroke(); }
+}
+const cache = new Map(); let scale = 0; export const fresh = () => cache.clear();
+export const hueOf = (r, Z) => Z.hues[Math.floor(h2(r.id, 3) * 3)];
+export const worn = r => { const k = r.hp / r.max; return k > .72 ? 0 : k > .4 ? 1 : 2; };
+export function sprite(r, Z, px) {
+  if (px !== scale) { cache.clear(); scale = px; } const c0 = Math.min(...r.cells.map(c => c[0])), r0 = Math.min(...r.cells.map(c => c[1])), cells = r.cells.map(([c, y]) => [c - c0, y - r0]), K = r.kind, seed = r.id % 6, wear = worn(r), col = r.col = K === 'geode' || K === 'vent' || K === 'gas' ? shade(Z.deep, .3) : K === 'pole' ? '#8b94a6' : r.deep && K !== 'grow' ? Z.deep : hueOf(r, Z), k = cells.join(';') + Z.id + K + (r.deep ? 1 : 0) + r.tri + col + seed + wear; let s = cache.get(k); if (s) return s;
+  const R = i => h2(seed * 31 + i, i * 7 + 3), w = (Math.max(...cells.map(c => c[0])) + 1) * CELL, h = (Math.max(...cells.map(c => c[1])) + 1) * CELL, cv = document.createElement('canvas'); cv.width = Math.ceil((w + PAD * 2) * px); cv.height = Math.ceil((h + PAD * 2) * px); const c = cv.getContext('2d'); c.scale(px, px); c.translate(PAD, PAD);
+  const path = outline(cells, r.tri, K === 'float' ? 15 : K === 'gas' ? 22 : 5.5);
+  // where the figure goes: dead centre if there is rock there, else the cell nearest the middle
+  const mx = cells.reduce((a, q) => a + q[0] + .5, 0) / cells.length, my = cells.reduce((a, q) => a + q[1] + .5, 0) / cells.length, solid = cells.length === w * h / CELL / CELL; let tx = mx * CELL, ty = my * CELL; if (!solid) { const o = cells.map(q => [Math.hypot(q[0] + .5 - mx, q[1] + .5 - my), q]).sort((a, b) => a[0] - b[0])[0][1]; tx = (o[0] + .5) * CELL; ty = (o[1] + .5) * CELL; } if (r.tri) { tx = CELL * (r.tri % 2 ? .34 : .66); ty = CELL * (r.tri < 3 ? .67 : .33); }
+  if (K === 'grow') for (const [i, a, q] of [[0, -.3, .24], [1, .12, .4], [2, .3, .8]]) crystal(c, w * q, 6, 11 + R(i) * 4, 3, a, light(col, .25));
+  c.save(); c.shadowColor = Z.light ? 'rgba(90,60,30,.28)' : 'rgba(8,3,10,.42)'; c.shadowBlur = 8 * px; c.shadowOffsetY = 4 * px; c.fillStyle = col; c.fill(path); c.restore();
+  c.save(); c.clip(path); const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, light(col, .1)); g.addColorStop(1, shade(col, .14)); c.fillStyle = g; c.fillRect(-2, -2, w + 4, h + 4); if (K !== 'gas') grain(c, Z.id, w, h, col, R);
+  if (K === 'geode') { c.fillStyle = shade(Z.deep, .85); const P = []; for (let i = 0; i < 12; i++) { const a = i / 12 * TAU + .1, q = i % 2 ? .82 : .95; P.push([w / 2 + Math.cos(a) * (w / 2 - 6) * q, h / 2 + Math.sin(a) * (h / 2 - 6) * q]); } c.beginPath(); P.forEach(q => c.lineTo(...q)); c.fill(); for (let i = 0; i < 12; i++) { const [x, y] = P[i]; crystal(c, x, y, 5.5 + R(i) * (cells.length > 1 ? 7 : 3.5), 2.6, Math.atan2(h / 2 - y, w / 2 - x) + TAU / 4, ['#a394cf', '#c3b7e4', '#8b7bbd'][i % 3]); } }
+  if (K === 'gas') { const q = c.createRadialGradient(w / 2, h / 2, 2, w / 2, h / 2, 19); q.addColorStop(0, '#f6c98a'); q.addColorStop(.6, '#dd8a4c'); q.addColorStop(1, '#9c4a30'); c.fillStyle = q; round(c, w / 2, h / 2, 17.5); }
+  if (K === 'pole') { c.fillStyle = shade(col, .5); c.fillRect(0, 0, 7, h); c.fillRect(w - 7, 0, 7, h); }
+  c.fillStyle = shade(col, .3); rim(c, path, 0, -2.2, w, h); c.fillStyle = alpha(light(col, .6), r.deep ? .4 : .75); rim(c, path, .25, 1.1, w, h);
+  if (K === 'slab') for (const [x, y] of cells) if (!cells.some(q => q[0] === x && q[1] === y - 1)) { const X = x * CELL, Y = y * CELL; c.fillStyle = '#4e5768'; c.fillRect(X, Y, CELL, 9.5); c.fillStyle = '#a3adbd'; c.fillRect(X, Y, CELL, 8); c.fillStyle = '#d5dbe4'; c.fillRect(X, Y, CELL, 2.6); }
+  if (wear) { const n = wear * (1 + cells.length * .7); c.lineCap = c.lineJoin = 'round'; c.strokeStyle = r.deep || Z.light ? 'rgba(12,5,12,.55)' : alpha(Z.ink, .5); c.lineWidth = 1.2; c.beginPath(); for (let i = 0; i < n; i++) { const q = cells[i % cells.length], side = R(i + 40) * 4 | 0; let x = q[0] * CELL + (side === 0 ? 2 : side === 1 ? CELL - 2 : 8 + R(i + 41) * 32), y = q[1] * CELL + (side === 2 ? 2 : side === 3 ? CELL - 2 : 8 + R(i + 42) * 32), a = Math.atan2((q[1] + .5) * CELL - y, (q[0] + .5) * CELL - x); c.moveTo(x, y); for (let j = 0; j < 2 + wear; j++) { a += (R(i * 9 + j + 50) - .5) * 1.5; x += Math.cos(a) * 6; y += Math.sin(a) * 6; c.lineTo(x, y); if (j === 1) { c.lineTo(x + Math.cos(a + .9) * 5, y + Math.sin(a + .9) * 5); c.moveTo(x, y); } } } c.stroke(); }
+  c.restore();
+  if (r.deep && !r.tri && K !== 'slab') { const has = (x, y) => cells.some(q => q[0] === x && q[1] === y); for (const [x, y] of cells) for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) if (!has(x + a, y) && !has(x, y + b)) bolt(c, (x + .5) * CELL + a * 16.5, (y + .5) * CELL + b * 16.5, 1.9, Z.deep); }
+  s = { cv, w, h, W: w + PAD * 2, H: h + PAD * 2, path, tx, ty, base: col, bits: [col, light(col, .25), shade(col, .3)], ink: K === 'gas' ? '#3d150b' : K === 'geode' || K === 'vent' || r.deep || Z.light ? '#f7ecd8' : K === 'pole' ? '#1f2530' : Z.ink }; cache.set(k, s); if (cache.size > 300) cache.delete(cache.keys().next().value); return s;
+}

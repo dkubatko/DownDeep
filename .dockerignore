@@ -1,0 +1,11 @@
+logs
+server.log
+tools
+docs
+brand
+deploy
+.git
+.github
+*.md
+!CHANGELOG.md
+.env*

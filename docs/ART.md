@@ -1,0 +1,23 @@
+# Down Deep: art direction
+
+A quiet, lit world underground. Mature and elegant: the atmosphere of Alto's Odyssey, the discipline of Mini Metro. Neither flat and bland nor glossy and sweet. When in doubt, take something away.
+
+## Rules
+1. **One hue family per layer.** Haze, rock and anchor are values of it. Colour changes as you descend, not within a screen.
+2. **Depth comes from light.** One lamp, on the line. What is near it is lit, what is far sinks into the haze. Scenery is layered silhouettes, low in contrast.
+3. **Stone is matte.** One hairline of light on top, a slightly darker foot, faint bedding. No gloss, no thick rims, no outlines round letters.
+4. **Pale rock is loose, dark rock with pins is fixed.** Steel edge deflects. Anything else special has one quiet mark of its own.
+5. **No faces, no characters, no hearts, no sparkles, no confetti.** You are an instrument on a line. Guardians are formations or remains: old, large, precise. Each has a silhouette of its own; only the Centre is a sphere. (A fossil skull is a fossil, not a face.)
+6. **One accent at a time.** Cream is you. Pale teal is ore. Red only when something is about to hurt you.
+7. **Movement is weight.** Things settle, sink and crumble. Nothing bounces for attention.
+8. **Words last, and plainly set.** If a shape or movement can say it, no label.
+9. **Everything that acts is seen to act.** Every ability has a colour, a flash and an icon that lights up. The ground takes its turn one thing after another. A guardian shows its next move while you aim.
+
+Colours live in `data.js` (ZONES) and `demos.js` (TINT).
+
+## Added in the third version
+10. **The gun is the calmest place on screen.** Nothing is drawn round it but what is left to fire. Progress is the bar at the foot, over the abilities it leads to.
+11. **A card picture explains one thing.** The gun you hold fires, the shot lands, and what the card does happens there. Each scene is drawn by hand for its card, never a slice of random play.
+12. **What looks like a button is one.** Anything with an icon in a box can be tapped.
+13. **Say it plainly.** Hints and cards name the thing they are about and what it does. No "this", no riddles.
+14. **One screen, one figure, one next step.** Everything else is behind a tap.

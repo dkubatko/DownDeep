@@ -1,0 +1,66 @@
+# Only releases go live. Every push to main builds the image and checks it, and publishes nothing.
+# A release is a version tag (v1.2.0) on a commit whose CHANGELOG.md has 1.2.0 as its newest numbered heading: it is
+# built and checked the same way, then published as :1.2.0 and :latest. Watchtower on the server pulls the new :latest.
+name: Docker image
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  workflow_dispatch:
+permissions:
+  contents: read
+  packages: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - name: Build (not published yet)
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          load: true
+          platforms: linux/amd64
+          build-args: GIT_COMMIT=${{ github.sha }}
+          tags: downdeep:check
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      - name: Check the image starts, serves this commit, and has the game in it
+        run: |
+          docker run -d --name dd -p 8460:8460 downdeep:check
+          for i in $(seq 1 30); do curl -fsS http://127.0.0.1:8460/api/health > health.json 2>/dev/null && break; sleep 0.5; done
+          cat health.json || { docker logs dd; exit 1; }
+          grep -q '"commit":"${{ github.sha }}"' health.json || { echo "wrong commit"; docker logs dd; exit 1; }
+          curl -fsS http://127.0.0.1:8460/ | grep -q 'js/main.js'
+          for f in public/js/*.js public/static/*; do curl -fsS -o /dev/null "http://127.0.0.1:8460/${f#public/}" || { echo "missing $f"; exit 1; }; done
+          curl -fsS http://127.0.0.1:8460/api/me | grep -q '"user":null'
+      - name: Check the tag matches the changelog
+        id: version
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          grep -q "\"version\":\"${GITHUB_REF_NAME#v}\"" health.json || { echo "tag $GITHUB_REF_NAME is not the newest version in CHANGELOG.md"; exit 1; }
+          echo "number=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
+      - name: Play a few whole runs
+        run: timeout 300 node tools/bot.js 6 shot new
+      - name: Stop the check container
+        if: always()
+        run: docker rm -f dd || true
+      - uses: docker/login-action@v3
+        if: startsWith(github.ref, 'refs/tags/v')
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Publish the release (same build, from the cache)
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          platforms: linux/amd64
+          build-args: GIT_COMMIT=${{ github.sha }}
+          tags: |
+            ghcr.io/dkubatko/downdeep:latest
+            ghcr.io/dkubatko/downdeep:${{ steps.version.outputs.number }}
+          cache-from: type=gha
