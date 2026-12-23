@@ -1,6 +1,6 @@
 // The loop, one finger, and what follows from what.
 import { RIG, ZONES, zoneAt, KINDS, ALLOYS, BOSSES, MODS, HEATS } from './data.js';
-import { newRun, draft, take, makeWorld, stats, learn, known, fittings } from './run.js';
+import { newRun, migrate, draft, take, makeWorld, stats, learn, known, fittings, due, chose } from './run.js';
 import { DT } from './sim.js';
 import { save, store, newGoals, note, flush } from './save.js';
 import { View } from './view.js';
@@ -14,15 +14,15 @@ const app = { g, au, view };
 app.buzz = p => { if (save.set.buzz && !haptic(p)) try { navigator.vibrate?.(p); } catch {} };
 app.refresh = () => { au.levels(); au.wake(); view.calm = !save.set.shake; view.nums = save.set.nums; };
 app.busy = () => !title.on || !!title.go; app.changed = () => { app.refresh(); if (title.on && !ui.open()) ui.home(); else if (ui.open()) ui.again?.(); };
-app.home = () => { title.show(save); document.querySelector('#home').classList.remove('off'); au.go('home', 0); au.slow(false); };
-app.leave = () => { g.playing = false; g.world = null; g.run = null; g.hint = null; ending = null; };
+app.home = () => { if (title.show(save)) store(); document.body.classList.remove('off'); au.go('home', 0); au.slow(false); };
+app.leave = () => { g.playing = false; view.says.hidden = true; g.world = null; g.run = null; g.hint = null; ending = null; };
 app.shut = () => { if (g.playing) { ui.paint(zoneAt(g.world.here())); ui.bar(); ui.strip(g.run); au.slow(false); } };
-app.ledgeOre = () => Math.round((24 + 12 * g.world.gen.zone) * g.world.s.ore); app.ledgeMend = () => g.run.heat >= 5 ? 1 : 2;
+app.ledgeOre = () => Math.round((24 + 12 * g.world.gen.zone) * g.world.s.ore); app.ledgeMend = () => g.run.heat >= 5 ? 1 : 2; const FITMEND = 1;
 
 // ------------------------------------------------------------ beginning and ending
 const saveRun = () => { save.run = { run: g.run, world: g.world.dump(), passed }; store(); };
 function begin(run, from, was) { g.run = run; g.world = makeWorld(run, from); g.playing = true; g.hint = null; passed = was ?? null; ending = null; view.reset(); view.shown = undefined; view.dead = 0; title.on = false; document.querySelector('#home').hidden = true; acc = 0; ui.hide(); mood(); if (!from) saveRun(); next(); }
-app.dive = () => { if (title.go) return; title.go = .001; document.querySelector('#home').classList.add('off'); au.play('dive'); app.buzz(18); title.then = () => { const r = save.run; if (r) { try { begin(r.run, r.world, r.passed); return; } catch (e) { console.error(e); save.run = null; store(); } } fresh(); }; };
+app.dive = () => { if (title.go) return; title.go = .001; document.body.classList.add('off'); au.play('dive'); app.buzz(18); title.then = () => { const r = save.run; if (r) { try { begin(migrate(r.run), r.world, r.passed); return; } catch (e) { console.error(e); save.run = null; store(); } } fresh(); }; };
 const fresh = () => begin(newRun({ gun: save.gun, shop: save.shop, benches: save.bench, pool: known(save), seed: Math.random() * 4294967296 >>> 0, heat: save.heat[save.gun] || 0, alloys: save.bestZone >= 2, first: save.stats.runs === 0 }));
 app.again = () => { au.play('dive'); fresh(); };
 const mood = () => { const w = g.world; au.go(zoneAt(w.here()).id, w.boss ? 1 : 0); };
@@ -32,19 +32,21 @@ app.finish = by => {
 };
 const WHY = { rock: 'Rock reached the line.', vent: 'A vent erupted.', plume: 'The Plume erupted.' };
 
-// ------------------------------------------------------------ between turns: a part, then the ledge, then cards, then the hint worth giving
+// ------------------------------------------------------------ between turns: at most one choice, then the hint worth giving
+// Past a guardian it is a part or the ledge, never both, and nothing on the ledge opens another choice. An ability waits until it has been a while (run.js: due)
 function next() {
   const run = g.run, w = g.world; if (!g.playing || w.state !== 'aim') return;
-  if (run.fits > 0) { const l = run.offer ||= fittings(run); if (l.length) { au.slow(true); ui.fit(l, id => { run.fits--; run.offer = null; run.mods.push(id); w.refit(stats(run)); ui.hide(); saveRun(); next(); }); return; } run.fits = 0; run.offer = null; }
-  if (passed !== null) { const z = passed; ui.ledge(z, k => { passed = null; if (k === 0) { w.mend(app.ledgeMend()); au.play('mend'); view.hullPop = 1; } if (k === 1) run.owed++; if (k === 2) run.ore += app.ledgeOre(); ui.hide(); saveRun(); next(); }); return; }
-  if (run.owed > 0) { au.slow(true); const ids = run.hand?.length ? run.hand : run.hand = draft(run); if (!ids.length) { run.owed = 0; run.hand = null; } else { deal(ids); return; } }
+  const on = () => { chose(run); w.refit(stats(run)); ui.hide(); saveRun(); hint(); }, z = passed;
+  if (run.fits > 0) { const l = run.offer ||= fittings(run); if (l.length) { au.slow(true); ui.fit(l, z, id => { run.fits--; run.offer = null; passed = null; run.mods.push(id); if (z !== null) w.mend(FITMEND); on(); }); return; } run.fits = 0; run.offer = null; }
+  if (z !== null) { ui.ledge(z, k => { passed = null; if (k === 0) { w.mend(app.ledgeMend()); au.play('mend'); view.hullPop = 1; } if (k === 1) take(run, 'dense'); if (k === 2) run.ore += app.ledgeOre(); on(); }); return; }
+  if (due(run, w)) { au.slow(true); const ids = run.hand?.length ? run.hand : run.hand = draft(run); if (!ids.length) { run.owed = 0; run.hand = null; } else { deal(ids); return; } }
   saveRun(); hint();
 }
 // a line in the game's own log on the server it came from, so balance can be judged by real runs. Nothing about you, only the run
 const born = Date.now(); function report(what, by) { try { const run = g.run, w = g.world, S = save.stats; note({ v: 2, what, by, at: new Date().toISOString(), mins: Math.round((Date.now() - born) / 6e3) / 10, run: run && { id: run.seed, gun: run.gun, bench: run.bench, heat: run.heat, level: run.level, turns: run.n.turns, rocks: run.n.rocks, ore: Math.floor(run.ore), secs: Math.round(run.secs || 0), picks: run.picks, offers: run.offers, abil: run.abil, alloys: run.alloys, parts: run.parts, mods: run.mods, loads: run.loads, won: run.won }, world: w && { zone: w.gen.zone, boss: w.boss?.id, hp: w.boss && Math.round(w.boss.hp / w.boss.max * 100), hull: w.hull, deep: Math.round(w.deep), log: w.log, dmg: Object.fromEntries(Object.entries(w.by).map(([k, v]) => [k, Math.round(v)])) }, save: { shop: save.shop, bench: save.bench, goals: save.goals.length, runs: S.runs, wins: S.wins, turns: S.turns, best: Math.round(save.best), ore: save.ore } }); } catch {} }
 function deal(ids) {
-  const run = g.run, geode = run.geode > 0, first = run.n.turns === 0; ui.draft(ids, { title: first ? 'Your first ability' : geode ? 'Inside the geode' : 'Choose one', done: id => {
-    run.offers.push(ids.join(' ')); run.hand = null; if (id === null) { deal(run.hand = draft(run)); return; } run.owed--; if (geode && !first) run.geode--; run.picks.push([run.n.turns, id]); const made = take(run, id); g.world.refit(stats(run)); const on = () => { ui.hide(); next(); }; made ? ui.alloyed(made, on) : on();
+  const run = g.run; ui.draft(ids, { title: run.n.turns === 0 ? 'Your first ability' : 'Choose one', done: id => {
+    run.offers.push(ids.join(' ')); run.hand = null; if (id === null) { deal(run.hand = draft(run)); return; } run.owed--; chose(run); run.picks.push([run.n.turns, id]); const made = take(run, id); g.world.refit(stats(run)); const on = () => { ui.hide(); saveRun(); hint(); }; made ? ui.alloyed(made, on) : on();
   } });
 }
 // what is worth saying, said once, when it is true
@@ -60,7 +62,7 @@ function hint() {
 }
 
 // ------------------------------------------------------------ what just happened
-const SND = { cut: 'crack', snap: 'geode', jump: 'arc', shift: 'quake', swim: 'rise', calm: 'mend', phase: 'boss', shot: 'shot', wall: 'wall', clang: 'clang', burst: 'burst', arc: 'arc', back: 'back', quake: 'quake', erupt: 'erupt', shatter: 'crack', loose: 'crack', home: 'home', boss: 'boss', mended: 'mend', thump: 'thump', lodge: 'lodge', recall: 'recall', wire: 'arc', veer: 'veer', lift: 'back', muzzle: 'burst', dark: 'dark' };
+const SND = { cut: 'crack', snap: 'geode', jump: 'arc', shift: 'quake', swim: 'rise', calm: 'mend', phase: 'boss', shot: 'shot', wall: 'wall', clang: 'clang', burst: 'burst', arc: 'arc', back: 'back', quake: 'quake', erupt: 'erupt', shatter: 'crack', loose: 'crack', home: 'home', boss: 'boss', mended: 'mend', thump: 'thump', lodge: 'lodge', recall: 'recall', wire: 'arc', echo: 'thump', fed: 'back', veer: 'veer', lift: 'back', muzzle: 'burst', dark: 'dark' };
 function feel(e) {
   const run = g.run, w = g.world, r = learn(run, w, e); view.hear(e, w, run); if (e.type === 'layer' || e.type === 'boss') report('layer'); if (r === 'level') { view.hear({ type: 'level' }, w, run); au.play('level'); app.buzz(14); } if (r === 'ore') { au.play('ore'); app.buzz(5); } if (r === 'ball') { au.play('ball'); w.refit(stats(run)); app.buzz(8); } if (r === 'geode') au.play('geode');
   switch (e.type) {
@@ -85,7 +87,8 @@ cv.addEventListener('pointermove', e => { if (!e.isPrimary) return; if (g.aim.on
 const up = e => { hold = 0; if (!e.isPrimary) return; const A = g.aim, w = g.world; if (A.lit) { A.lit = false; w?.burn(false); return; } if (!A.on) return; A.on = false; if (e.type === 'pointerup' && A.ok && g.playing && !ui.open() && !w.gun.light) w.fire(A.a, { f: A.f }); }; cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
 for (const t of ['touchmove', 'gesturestart', 'dblclick', 'contextmenu']) document.addEventListener(t, e => { if (t !== 'touchmove' || !e.target.closest?.('.pane')) e.preventDefault(); }, { passive: false });
 document.addEventListener('visibilitychange', () => { if (document.hidden) { au.sleep(); hold = 0; g.aim.on = g.aim.lit = false; g.world?.burn(false); } else { last = 0; flush(); } });
-addEventListener('resize', () => { view.size(); if (g.playing && !ui.open()) { ui.bar(); ui.strip(g.run); } });
+// whatever changes the room there is, and however late the page hears of it: measure again, and draw at once so that nothing blinks
+const refit = () => { if (view.size()) title.on ? title.render(0) : g.world && view.render(g, 0); }; addEventListener('resize', refit); new ResizeObserver(refit).observe(cv);
 
 // ------------------------------------------------------------ the loop
 function tickWorld(dt) {

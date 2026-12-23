@@ -11,7 +11,7 @@ const poly = (f, ...P) => { c.fillStyle = ghost || f; c.beginPath(); P.forEach(q
 const glass = (x, y, r, lit) => { if (ghost) return; c.fillStyle = D[2]; c.beginPath(); c.arc(x, y, r + 1.2, 0, TAU); c.fill(); c.fillStyle = mix('#d99a50', '#ffe9b8', lit); c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill(); c.fillStyle = mix('#f3c987', '#ffffff', lit); c.beginPath(); c.arc(x, y, r, 2.4, 5.5); c.fill(); };
 const RIGS = {
   // a plumb bob, bored through
-  shot(k) { cap(); turned([[-15, 8], [-12.5, 9.5], [1, 10.5], [4, 9]], S); turned([[-9, 10.3], [-6.5, 10.4]], B); turned([[4, 8.6], [9, 6.4], [17, 3.2], [20 + k, 2.6]], B); seam(4, 8.6); glass(0, -1.4, 3.5, k); },
+  shot(k) { cap(); turned([[-15, 9.8], [-12.5, 11.8], [1, 13], [4, 11.4]], S); turned([[-9.5, 12.7], [-7, 12.8]], B); turned([[4, 10.8], [8.5, 8], [15.5, 4], [18 + k, 3.2]], B); seam(4, 10.8); glass(0, -1.6, 4, k); },
   // short and heavy, a mortar
   slug(k) { cap(); turned([[-15, 6.5], [-12, 12.5], [8 + k, 13.5], [11 + k, 12]], S); turned([[-7, 13], [-3.5, 13.2]], B); turned([[4 + k, 13.6], [7.5 + k, 13.7]], B); turned([[11 + k, 10], [16 + k, 9]], D); glass(0, 0, 3.1, k); },
   // a bell mouth

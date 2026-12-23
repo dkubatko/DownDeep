@@ -26,10 +26,14 @@ Community estimates put a first escape in Hades at about 10 runs for hardcore pl
 ## Targets, checked with `tools/campaign.js`
 - First run ends in the Soil or just after it, in 3-6 minutes.
 - Taproot falls on run 2-4. Something new to use or buy after almost every early run.
-- Centre first reached around run 25-40 by the skilled bot, with about half of the workshop bought.
-- With everything bought, steel shot wins about half its runs. Then Pressure starts.
-- An ability choice about every 90 seconds or slower, never two in a row without a turn between.
-- A run to the centre has some 14 abilities and 3 parts. Every one should be felt.
+- Centre first reached around run 20-30 by the middling bot (skill 1).
+- With everything bought, every gun gets to the centre fight, and a good player wins about half. Then Pressure starts.
+- A choice about every ten turns. At least `REST` turns between any two, none during a guardian or on the way to one, and one choice after a guardian, whatever is owed (`next()` in main.js).
+- A run to the centre has some 13 abilities and 3 parts. Every one should be felt.
+- A layer takes 20-30 turns before its guardian.
+
+## The ground
+Difficulty comes from how hard rock is (`HP`), never from how much of it there is. Rock covers 42-49% of the shaft (`GROUND`), in clumps of 3 to 10 cells, each hung from its own anchor with open ground round it. Over .55 the clumps run together, everything holds everything, and dropping rock stops mattering. Check with `tools/bot.js`: about a third of all rock should be dropped, not broken.
 
 ## Guns: what your finger does
 | gun | the act | grows by (a "load") |
@@ -39,10 +43,16 @@ Community estimates put a first escape in Hades at about 10 runs for hardcore pl
 | Scatter | drag near for wide, far for tight. Strong up close, feeble far off | three pellets |
 | Needles | go through, lodge, and are pulled back through everything | one needle |
 | Light | hold to burn, steer while it burns, lift to save it | burning time |
-| Comet | one ball, hotter with every hit. Tap to turn it in flight | heat it starts with |
+| Comet | one ball, hotter with every hit. Tap to turn it in flight | one hit's heat to start with |
 
 A load is worth about a fifth of what the gun starts with, whichever gun it is. That is what makes the same upgrade fair on all of them.
 Abilities do their damage from your **power**, never from the gun's own, and "every so many hits" counts heavy hits for more. An ability that makes no sense on a gun is not offered for it (`not` in data.js).
+
+## Rules for abilities and parts
+1. **Two names, two things.** If two cards can be described in the same words, one of them goes. An ability must not be a gun's part under another name either.
+2. **Nothing is switched on.** Abilities and parts always work. The text says when.
+3. **It has to be worth a slot at the start and at the end.** What works by hits grows with the gun. What does a fixed amount a turn grows with depth (`heft`), and its card shows the number as it is now.
+4. **Text is a promise.** `tools/check.js` stages a scene for every card and measures it. `tools/worth.js` says how much each is worth, and finds what does nothing and what does everything.
 
 ## Upgrades between runs
 - **Workshop**: about you. Shields, slots, sight, second looks. Little raw damage.

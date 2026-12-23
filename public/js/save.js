@@ -3,7 +3,7 @@
 import { SHOP, GOALS, GUNS, ALLOYS, ABIL, PARTS, BENCH, BENCHCOST, HEATS } from './data.js';
 import { guns } from './run.js';
 const GUEST = 'downdeep.v2', WHO = 'downdeep.who', num = (v, d = 0) => Number.isFinite(v) ? v : d, NUMS = ['runs', 'wins', 'rocks', 'geodes', 'slabs', 'fallTurn', 'hitTurn', 'clean', 'ore', 'turns', 'press'];
-const blank = () => ({ v: 2, ore: 0, shop: {}, bench: {}, goals: [], fresh: [], gun: 'shot', heat: {}, heatMax: {}, best: 0, bestZone: 0, told: [], run: null, seenAb: [], seenGun: ['shot'], alloys: [], kinds: [], set: { sound: true, music: true, buzz: true, shake: true, nums: true, point: true }, stats: { ...Object.fromEntries(NUMS.map(k => [k, 0])), gunWon: [] } });
+const blank = () => ({ v: 2, ore: 0, shop: {}, bench: {}, goals: [], fresh: [], gun: 'shot', heat: {}, heatMax: {}, best: 0, bestZone: 0, seenBest: 0, seenWare: [], told: [], run: null, seenAb: [], seenGun: ['shot'], alloys: [], kinds: [], set: { sound: true, music: true, buzz: true, shake: true, nums: true, point: true }, stats: { ...Object.fromEntries(NUMS.map(k => [k, 0])), gunWon: [] } });
 const read = k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
 let who = (w => w && /^\d+$/.test(w.id) ? w : null)(read(WHO)); const keyOf = w => w ? `${GUEST}.${w.id}` : GUEST; let KEY = keyOf(who);
 export function load(key = KEY) { const b = blank(), d = read(key); if (d && typeof d === 'object') return clean(d); const old = read('downdeep.v1')?.set; if (old) for (const k in b.set) if (typeof old[k] === 'boolean') b.set[k] = old[k]; return b; }
@@ -11,7 +11,7 @@ export function load(key = KEY) { const b = blank(), d = read(key); if (d && typ
 function clean(d) {
   const b = blank();
   for (const k of ['ore', 'best', 'bestZone']) b[k] = Math.max(0, num(d[k])); for (const id in SHOP) if (num(d.shop?.[id])) b.shop[id] = Math.min(SHOP[id].cost.length, Math.max(0, d.shop[id] | 0)); for (const g in GUNS) { if (num(d.bench?.[g])) b.bench[g] = Math.min(BENCH.length, Math.max(0, d.bench[g] | 0)); b.heatMax[g] = Math.min(HEATS, Math.max(0, num(d.heatMax?.[g]) | 0)); b.heat[g] = Math.min(b.heatMax[g], Math.max(0, num(d.heat?.[g]) | 0)); }
-  const list = (a, ok) => Array.isArray(a) ? [...new Set(a.filter(x => typeof x === 'string' && ok(x)))] : []; b.goals = list(d.goals, x => GOALS.some(f => f.id === x)); b.fresh = list(d.fresh, x => b.goals.includes(x)); b.alloys = list(d.alloys, x => !!ALLOYS[x]); b.seenAb = list(d.seenAb, x => !!(ABIL[x] || PARTS[x])); b.kinds = list(d.kinds, () => true); b.told = list(d.told, () => true); b.seenGun = list(d.seenGun, x => !!GUNS[x]); if (guns(b).includes(d.gun)) b.gun = d.gun;
+  const list = (a, ok) => Array.isArray(a) ? [...new Set(a.filter(x => typeof x === 'string' && ok(x)))] : []; b.goals = list(d.goals, x => GOALS.some(f => f.id === x)); b.fresh = list(d.fresh, x => b.goals.includes(x)); b.alloys = list(d.alloys, x => !!ALLOYS[x]); b.seenAb = list(d.seenAb, x => !!(ABIL[x] || PARTS[x])); b.kinds = list(d.kinds, () => true); b.told = list(d.told, () => true); b.seenBest = Math.min(b.best, num(d.seenBest, b.best)); b.seenWare = Array.isArray(d.seenWare) ? list(d.seenWare, x => !!SHOP[x]) : b.best > 0 ? Object.keys(SHOP).filter(x => b.bestZone >= SHOP[x].tier) : []; b.seenGun = list(d.seenGun, x => !!GUNS[x]); if (guns(b).includes(d.gun)) b.gun = d.gun;
   for (const k in b.set) if (typeof d.set?.[k] === 'boolean') b.set[k] = d.set[k]; for (const k of NUMS) b.stats[k] = Math.max(0, num(d.stats?.[k])); b.stats.gunWon = list(d.stats?.gunWon, x => !!GUNS[x]); b.bestZone = Math.min(b.bestZone | 0, 6);
   if (d.run?.run?.v === 2 && d.run.world && GUNS[d.run.run.gun] && Array.isArray(d.run.world.rocks)) b.run = d.run; return b;
 }
@@ -44,7 +44,10 @@ export function newGoals() { const got = GOALS.filter(f => !save.goals.includes(
 // ------------------------------------------------------------ the workshop, and each gun's bench
 export const level = id => save.shop[id] || 0, price = id => SHOP[id].cost[level(id)], forSale = id => save.bestZone >= SHOP[id].tier;
 export const benchOf = g => save.bench[g] || 0, benchPrice = g => BENCHCOST[benchOf(g)];
-export const affordable = () => Object.keys(SHOP).some(id => forSale(id) && price(id) !== undefined && price(id) <= save.ore), benchReady = () => guns(save).some(g => benchPrice(g) <= save.ore);
+// what is new since you last looked. That is all a red dot ever means: never that something could be bought
+const newWares = () => Object.keys(SHOP).filter(id => forSale(id) && !save.seenWare.includes(id));
+export const news = () => ({ guns: guns(save).some(g => !save.seenGun.includes(g)), shop: newWares().length > 0, goals: save.fresh.length > 0 });
+export function seeWares() { const l = newWares(); if (l.length) { save.seenWare.push(...l); store(); } return l; }
 export function buy(id) { const p = price(id); if (p === undefined || p > save.ore || !forSale(id)) return false; save.ore -= p; save.shop[id] = level(id) + 1; store(); return true; }
 export function work(g) { const p = benchPrice(g); if (p === undefined || p > save.ore) return false; save.ore -= p; save.bench[g] = benchOf(g) + 1; store(); return true; }
 // ------------------------------------------------------------ the run log. Kept here until the server says it has it, so nothing is lost to a bad line

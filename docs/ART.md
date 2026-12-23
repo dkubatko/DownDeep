@@ -21,3 +21,7 @@ Colours live in `data.js` (ZONES) and `demos.js` (TINT).
 12. **What looks like a button is one.** Anything with an icon in a box can be tapped.
 13. **Say it plainly.** Hints and cards name the thing they are about and what it does. No "this", no riddles.
 14. **One screen, one figure, one next step.** Everything else is behind a tap.
+15. **Natural proportions.** A single block is square, and so is the canvas under it: never size the shaft from anything but the canvas's own box. Icons fill their square, as wide as they are tall unless the thing itself is not.
+16. **Nothing moves between screens unless it means something.** What two screens share is one element in one place.
+17. **A red dot is news.** New and not yet seen, never "you could buy this".
+18. **One list of layers.** What lies over what is set once, by the `--z-` variables in `style.css`.
