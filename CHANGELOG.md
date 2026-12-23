@@ -5,6 +5,8 @@ reads it, and only tagged releases go live (README, Releasing).
 
 ## Unreleased
 
+- Fixed: a tap meant for the next shot could pick a card as a choice opened, or a button as a run ended. A press now counts only once the screen has settled.
+
 ## 1.1.4 (2026-12-23)
 
 - Needles are pulled straight back to the gun, whatever path you drew, and cut whatever lies on the way.
