@@ -1,7 +1,7 @@
 // The loop, one finger, and what follows from what.
-import { RIG, ZONES, zoneAt, KINDS, ALLOYS, BOSSES, MODS, HEATS } from './data.js';
+import { RIG, X0, X1, ZONES, zoneAt, KINDS, ALLOYS, BOSSES, MODS, HEATS } from './data.js';
 import { newRun, migrate, draft, take, makeWorld, stats, learn, known, fittings, due, chose } from './run.js';
-import { DT } from './sim.js';
+import { DT, World } from './sim.js';
 import { save, store, newGoals, note, flush } from './save.js';
 import { View } from './view.js';
 import { Home } from './home.js';
@@ -51,7 +51,7 @@ function deal(ids) {
 }
 // what is worth saying, said once, when it is true
 const say = (s, o = {}) => { g.hint = { s, ...o }; }, told = k => save.told.includes(k), once = (k, s, o) => { if (told(k)) return false; save.told.push(k); store(); say(s, o); return true; };
-const HOW = { shot: ['Drag to aim, release to fire.', 'drag'], slug: ['You get two lobs per turn. Aim each one.', 'drag'], scatter: ['Drag farther to tighten the spread.', 'far'], needle: ['Needles come back along the same path and cut again.', 'drag'], prism: ['Hold to fire the beam, move to steer it.', 'sweep'], comet: ['Fire, then tap to turn the comet.', 'tap'] }, LOOSE = { shot: 'an extra ball', scatter: 'extra pellets', needle: 'an extra needle' };
+const HOW = { shot: ['Drag to aim, release to fire.', 'drag'], slug: ['You get two lobs per turn. Aim each one.', 'drag'], scatter: ['Drag farther to tighten the spread.', 'far'], needle: ['Touch where the needles should strike. Drag to bend their path.', 'thread'], prism: ['Hold to fire the beam, move to steer it.', 'sweep'], comet: ['Fire, then tap to turn the comet.', 'tap'] }, LOOSE = { shot: 'an extra ball', scatter: 'extra pellets', needle: 'an extra needle' };
 function hint() {
   const w = g.world, run = g.run; g.hint = null; if (!told('gun-' + run.gun)) { say(HOW[run.gun][0], { drag: HOW[run.gun][1] }); return; }
   const near = !w.boss && [...w.rocks.values()].some(r => r.cells.some(c => c[1] <= w.top + 1)); if (run.n.turns >= 1 && once('rise', 'The ground rises one row every turn.')) return; if (near && told('rise') && once('line', 'Rock that reaches the line breaks a shield.', { line: 1 })) return;
@@ -78,13 +78,13 @@ function win() { const run = g.run, S = save.stats, G = run.gun, first = (save.h
 
 // ------------------------------------------------------------ one finger. Most guns: drag, let go. The light burns while you hold; the comet turns where you tap
 let from = null, tick = 0, downAt = 0;
-const point = e => { const [x, y] = view.at(e.clientX, e.clientY), A = g.aim; let dx, dy, q; if (save.set.point) { dx = x - RIG.x; dy = y - RIG.y; q = Math.hypot(dx, dy); A.ok = dy > 16; A.f = Math.min(1, Math.max(0, (q - 95) / 235)); } else { dx = from[0] - x; dy = from[1] - y; q = Math.hypot(dx, dy); dy = Math.abs(dy) < 1e-3 ? 1e-3 : dy; if (dy < 0) { dx = -dx; dy = -dy; } A.ok = q > 14; A.f = Math.min(1, Math.max(0, (q - 40) / 130)); } const a = Math.min(Math.PI - .13, Math.max(.13, Math.atan2(dy, dx))), n = Math.round(a * 24); if (n !== tick && A.ok) { tick = n; if (!g.world.ray) au.play('aim'); } A.a = a; };
+const point = e => { const [x, y] = view.at(e.clientX, e.clientY), A = g.aim; let dx, dy, q; if (g.world?.gun.lodge) { Object.assign(A, World.draw(from, [Math.max(X0, Math.min(X1, x)), y])); A.ok = y > 16; const n = Math.round(A.a * 24) + Math.round(A.h / 14) * 100; if (n !== tick && A.ok) { tick = n; au.play('aim'); } return; } if (save.set.point) { dx = x - RIG.x; dy = y - RIG.y; q = Math.hypot(dx, dy); A.ok = dy > 16; A.f = Math.min(1, Math.max(0, (q - 95) / 235)); } else { dx = from[0] - x; dy = from[1] - y; q = Math.hypot(dx, dy); dy = Math.abs(dy) < 1e-3 ? 1e-3 : dy; if (dy < 0) { dx = -dx; dy = -dy; } A.ok = q > 14; A.f = Math.min(1, Math.max(0, (q - 40) / 130)); } const a = Math.min(Math.PI - .13, Math.max(.13, Math.atan2(dy, dx))), n = Math.round(a * 24); if (n !== tick && A.ok) { tick = n; if (!g.world.ray) au.play('aim'); } A.a = a; };
 cv.addEventListener('pointerdown', e => {
   au.wake(); if (!g.playing || ui.open() || !e.isPrimary || ending) return; try { cv.setPointerCapture(e.pointerId); } catch {} const w = g.world; if (w.state === 'aim' && e.clientY > view.dock) return; from = view.at(e.clientX, e.clientY); downAt = performance.now();
   if (w.state === 'aim') { g.aim.on = true; point(e); } else if (w.ray) { g.aim.lit = true; point(e); w.steer(g.aim.a); w.burn(true); } else { if (w.gun.turns && w.veer(from[0], from[1])) app.buzz(8); hold = downAt; }
 });
 cv.addEventListener('pointermove', e => { if (!e.isPrimary) return; if (g.aim.on) point(e); else if (g.aim.lit && g.world?.ray) { point(e); g.world.steer(g.aim.a); } });
-const up = e => { hold = 0; if (!e.isPrimary) return; const A = g.aim, w = g.world; if (A.lit) { A.lit = false; w?.burn(false); return; } if (!A.on) return; A.on = false; if (e.type === 'pointerup' && A.ok && g.playing && !ui.open() && !w.gun.light) w.fire(A.a, { f: A.f }); }; cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+const up = e => { hold = 0; if (!e.isPrimary) return; const A = g.aim, w = g.world; if (A.lit) { A.lit = false; w?.burn(false); return; } if (!A.on) return; A.on = false; if (e.type === 'pointerup' && A.ok && g.playing && !ui.open() && !w.gun.light) w.fire(A.a, A); }; cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
 for (const t of ['touchmove', 'gesturestart', 'dblclick', 'contextmenu']) document.addEventListener(t, e => { if (t !== 'touchmove' || !e.target.closest?.('.pane')) e.preventDefault(); }, { passive: false });
 document.addEventListener('visibilitychange', () => { if (document.hidden) { au.sleep(); hold = 0; g.aim.on = g.aim.lit = false; g.world?.burn(false); } else { last = 0; flush(); } });
 // whatever changes the room there is, and however late the page hears of it: measure again, and draw at once so that nothing blinks

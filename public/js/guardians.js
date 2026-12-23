@@ -84,7 +84,7 @@ function levi(c, b, m) {
   { const [x, y, a] = at(0), open = m.still ? .16 : .1 + .1 * (sin(m.t * 1.1) * .5 + .5) + m.hurt * .1; c.save(); c.translate(x, y); c.rotate(a); if (Math.cos(a) < -.001) c.scale(1, -1);
     c.save(); c.rotate(open); c.fillStyle = BONE[2]; c.beginPath(); c.moveTo(-18, 9); c.lineTo(10, 14); c.lineTo(43, 7); c.lineTo(42, 11); c.lineTo(12, 21); c.lineTo(-14, 19); c.fill(); c.fillStyle = BONE[0]; for (let i = 0; i < 7; i++) tri(c, 13 + i * 4, 13 - i * .8, 16 + i * 4, 12.4 - i * .8, 14.6 + i * 4, 7.6 - i * .6, BONE[0]); c.restore();
     fill(c, K.skull, BONE[2]); c.save(); c.translate(-.6, -1.2); fill(c, K.skull, BONE[1]); c.restore(); fill(c, K.lit, BONE[0]); for (let i = 0; i < 8; i++) tri(c, 14 + i * 3.8, 7 - i * .55, 17 + i * 3.8, 6.4 - i * .55, 15.4 + i * 3.8, 11.5 - i * .6, BONE[0]);
-    disc(c, 2, -5, 7.6, BONE[3]); c.strokeStyle = BONE[0]; c.lineWidth = 2; c.beginPath(); for (let i = 0; i < 12; i++) { const q = i / 12 * TAU; c.moveTo(2 + cos(q) * 4.8, -5 + sin(q) * 4.8); c.lineTo(2 + cos(q) * 7, -5 + sin(q) * 7); } c.stroke(); disc(c, 2, -5, 4.4, INKB); oval(c, 27, -2.5, 3.2, 1.3, BONE[3], .15); c.restore(); }
+    disc(c, 13, -4, 6.8, BONE[3]); c.strokeStyle = BONE[0]; c.lineWidth = 1.8; c.beginPath(); for (let i = 0; i < 12; i++) { const q = i / 12 * TAU; c.moveTo(13 + cos(q) * 4.3, -4 + sin(q) * 4.3); c.lineTo(13 + cos(q) * 6.2, -4 + sin(q) * 6.2); } c.stroke(); disc(c, 13, -4, 3.9, INKB); oval(c, 30, -2, 3.2, 1.2, BONE[3], .15); c.restore(); }
   c.restore();
 }
 
@@ -133,7 +133,10 @@ function dynamo(c, b, m) {
   for (const q of [-1, 1]) { const x = 180 + q * 118, on = q === b.live, k = on ? 1 : 0; if (on && !m.still) for (let i = 0; i < 3; i++) { const r = (T * .7 + i / 3) % 1; c.globalAlpha = (1 - r) * .5; c.strokeStyle = '#fff0cc'; c.lineWidth = 2; c.beginPath(); c.ellipse(x, y, 40 + r * 60, 66 + r * 60, 0, 0, TAU); c.stroke(); } c.globalAlpha = 1;
     c.save(); c.translate(x, y + (on ? m.hurt * 1.5 : 0)); if (on) disc(c, 0, 0, 100, radial(c, 'dyG', 0, 0, 20, 100, [0, 'rgba(255,214,140,.55)'], [1, 'rgba(255,200,120,0)'])); fill(c, T0, IRON[3]); c.fillStyle = IRON[6]; c.fillRect(-30, -52, 60, 134);
     for (let j = 0; j < 8; j++) { const Y = -34 + j * 14; for (let i = 0; i < 8; i++) { const a = -PI / 2 + (i + .5) / 8 * PI; c.fillStyle = tone(COPPER, cos(a + .55) * .9 - .35 + (on ? .45 + .12 * sin(T * 9 - j) : -.25)); c.fillRect(sin(a - PI / 16) * 34, Y, (sin(a + PI / 16) - sin(a - PI / 16)) * 34 + .5, 11); } }
-    c.fillStyle = IRON[12]; c.fillRect(-36, -47, 72, 9); c.fillStyle = IRON[17]; c.fillRect(-36, -47, 72, 2); c.fillStyle = IRON[10]; c.fillRect(-36, 76, 72, 8); disc(c, 0, -58, 15, IRON[5]); disc(c, 0, -58, 13, on ? '#fff3d2' : IRON[11]); disc(c, -3.5, -62, 5, on ? '#ffffff' : IRON[17]); if (m.bad) crack(c, line([[-28, -20], [-16, -10], [-20, 6]], [[26, 30], [14, 40], [18, 54]]), '#1a0f0a', '#f7dda0', 2); c.restore(); }
+    c.fillStyle = IRON[12]; c.fillRect(-36, -47, 72, 9); c.fillStyle = IRON[17]; c.fillRect(-36, -47, 72, 2); c.fillStyle = IRON[10]; c.fillRect(-36, 76, 72, 8);
+    // the maker's plate, riveted across the windings
+    c.fillStyle = 'rgba(20,10,8,.4)'; c.beginPath(); c.roundRect(-32, 2.5, 64, 30, 4); c.fill(); c.fillStyle = IRON[on ? 9 : 7]; c.beginPath(); c.roundRect(-32, 0, 64, 30, 4); c.fill(); c.fillStyle = IRON[on ? 4 : 3]; c.beginPath(); c.roundRect(-30.4, 1.6, 60.8, 26.8, 3); c.fill(); for (const u of [-26.6, 26.6]) for (const v of [5.4, 24.6]) disc(c, u, v, 1.4, IRON[on ? 14 : 9]);
+    disc(c, 0, -58, 15, IRON[5]); disc(c, 0, -58, 13, on ? '#fff3d2' : IRON[11]); disc(c, -3.5, -62, 5, on ? '#ffffff' : IRON[17]); if (m.bad) crack(c, line([[-28, -20], [-16, -10], [-20, 6]], [[26, 30], [14, 40], [18, 54]]), '#1a0f0a', '#f7dda0', 2); c.restore(); }
 }
 const POLES = { 1: ['#e9f4f5', '#88bada', '#506ca8', '#cde6ed'], '-1': ['#fadbe0', '#e36a93', '#8d306c', '#f0a6bd'], 0: ['#f6e9bf', '#e0b251', '#9e6430', '#ecd490'] };
 export function plate(c, sign, t = 0) {

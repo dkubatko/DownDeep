@@ -49,7 +49,7 @@ export const GUNS = {
   shot: { name: 'Steel shot', act: 'Drag to aim, release to fire.', text: 'Fires a stream of steel balls that bounce until they return.', n: 5, dmg: 1, r: 5, speed: 640, gap: .08, w: 1, load: ['One more ball', '1 more ball every turn.'] },
   slug: { name: 'Heavy slug', act: 'Two lobs per turn. Aim each one.', text: 'Falls hard and does not return. The longer the drop, the harder it hits and the wider the shockwave.', n: 1, lobs: 2, dmg: 7, r: 10, speed: 430, gap: .1, fall: 1350, heavy: true, wear: 7, w: 5, load: ['Bigger slugs', 'Slugs are bigger and do 25% more damage.'] },
   scatter: { name: 'Scatter', act: 'Drag far for a tight spread, near for a wide one.', text: 'Fires 14 pellets at once. Strong up close, weak at a distance.', n: 14, dmg: .95, r: 3.8, speed: 780, gap: 0, fan: [1.15, .14], wear: 4, reach: true, w: .5, load: ['More pellets', '3 more pellets every turn.'] },
-  needle: { name: 'Needles', act: 'Needles lodge in rock, then come back.', text: 'Each needle goes through two rocks and lodges. Then they are all pulled back, cutting again on the way.', n: 5, dmg: 1.7, r: 3.4, speed: 900, gap: .09, pierce: 2, lodge: true, w: 1.5, load: ['One more needle', '1 more needle every turn.'] },
+  needle: { name: 'Needles', act: 'Draw the path your needles take.', text: 'Touch to aim, drag to bend the path. Needles go through two rocks and stick in the third, then are pulled back the same way, cutting again.', n: 5, dmg: 3, r: 3.4, speed: 900, gap: 0, pierce: 2, lodge: true, w: 1.5, load: ['One more needle', '1 more needle every turn.'] },
   prism: { name: 'Light', act: 'Hold to fire the beam, move to steer it.', text: 'The beam reflects three times. Lift your finger to put it out and save the rest for this turn.', n: 0, dmg: 13, r: 2.5, burn: 1.7, corners: 3, light: true, w: 20, load: ['Longer burn', 'The beam burns 0.3 seconds longer.'] },
   comet: { name: 'Comet', act: 'Fire, then tap to turn it.', text: 'One ball that gets hotter with every hit. You can turn it once per shot.', n: 1, dmg: 3, r: 10, speed: 600, gap: .3, gain: .22, turns: 1, w: 2.5, load: ['Preheat', 'The comet starts out one hit hotter.'] },
 };
@@ -81,10 +81,10 @@ export const MODS = {
   },
   needle: {
     barbs: { name: 'Barbs', text: 'Needles do double damage on the way back.' },
-    reach: { name: 'Long shaft', text: 'Needles go through two more rocks before they lodge.' },
-    wire: { name: 'Tripwire', text: 'Needles spread out in a fan. Wires between them cut the rock they cross.' },
+    reach: { name: 'Long shaft', text: 'Needles go through two more rocks before they stick.' },
+    wire: { name: 'Tripwire', text: 'The row is nearly twice as wide. Wires between the needles cut the rock they cross.' },
     pins: { name: 'Pincushion', text: 'When the needles are pulled, a rock takes 50% more damage for each one stuck in it.' },
-    fuse: { name: 'Fuse', text: 'Needles explode where they lodged when they are pulled back.' },
+    fuse: { name: 'Fuse', text: 'Needles explode where they stuck when they are pulled back.' },
     core: { name: 'Core sample', text: 'A needle that hits dark rock does 60% more damage for the rest of the turn.' },
   },
   prism: {
@@ -139,7 +139,7 @@ export const ABIL = {
 export const PARTS = {
   more: { name: 'Load', max: 3, text: (l, g) => g.load[1] },
   dense: { name: 'Harder hits', max: 4, text: () => 'All damage goes up 12%.' },
-  hull: { name: 'Patch', max: 3, text: () => 'Repair one shield and carry one more.' },
+  hull: { name: 'Extra shield', max: 3, text: () => 'You carry one more shield for this run.' },
   rich: { name: 'Good seam', max: 2, text: () => 'Ore is worth 40% more for this run.' },
 };
 // Two abilities, each at level 2 or more, become one and hand you back a slot. Known once you are past the Leviathan
@@ -155,6 +155,9 @@ export const ALLOYS = {
   shatter: { of: ['frac', 'acid'], name: 'Chain break', text: 'Rock shatters below 35% strength and damages the rock around it. Acid keeps eating at full strength.' },
 };
 export const SLOTS = 3, SLOTMAX = 6;
+// Two sorts of ability: those that change your shots or what they do where they hit, and those that work by themselves. Shown by shape (docs/ART.md)
+const OWNWORK = ['shard', 'drill', 'key', 'cave', 'echo', 'frac', 'brake', 'quake'];
+export const kind = id => ALLOYS[id] ? 'alloy' : PARTS[id] ? 'boost' : ABIL[id] ? OWNWORK.includes(id) ? 'passive' : 'shots' : 'part', KIND = { shots: 'Shot ability', passive: 'Passive ability', alloy: 'Alloy', boost: 'Boost', part: 'Gun part', gun: 'Gun' };
 export const NEW = ['blast', 'split', 'shard', 'drill'];                          // run one. The rest come from goals
 
 // ---------------------------------------------------------------- what you keep. tier: how many guardians you must have passed before it is for sale
@@ -209,7 +212,7 @@ export const BOSSES = [
   { id: 'root', name: 'Taproot', text: 'Its roots climb toward the line. Cut them low and everything above falls off.', r: 57, hp: .5 },
   { id: 'levi', name: 'The Leviathan', text: 'Break it link by link before the skull reaches the line.', r: 60, hp: 1 },
   { id: 'fault', name: 'The Fault', text: 'Solid rock with one gap, and the gap moves. Shoot through it to reach the core.', r: 60, hp: .85 },
-  { id: 'garnet', name: 'The Garnet', text: 'The green crystals feed and shield it. Break them first.', r: 60, hp: .8 },
+  { id: 'garnet', name: 'The Garnet', text: 'The green crystals feed and shield it. Break them first.', r: 60, hp: .7 },
   { id: 'plume', name: 'The Plume', text: 'It erupts after four turns. Do enough damage to calm it.', r: 60, hp: 1 },
   { id: 'dynamo', name: 'The Dynamo', text: 'Only the lit pole takes damage, and it pushes your shots aside.', r: 60, hp: 1 },
   { id: 'centre', name: 'The Centre', text: 'Its plates block your shots, and its pull bends them.', r: 72, hp: 1.65 },
