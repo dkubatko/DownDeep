@@ -1,7 +1,7 @@
 # Down Deep: a dependency-free Node server and the game's files
 FROM node:22-alpine
 WORKDIR /app
-COPY package.json server.js accounts.js CHANGELOG.md ./
+COPY package.json server.js accounts.js telegram.js CHANGELOG.md ./
 COPY public ./public
 ARG GIT_COMMIT=
 ENV NODE_ENV=production PORT=8460 LOGS=/data GIT_COMMIT=$GIT_COMMIT

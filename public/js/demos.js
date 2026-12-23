@@ -49,13 +49,13 @@ function drop(a, b, at, { r = 6.5, d = .4, wide = 24, through, col = YOU, ring =
 }
 const steelBall = (x, y, r) => orb(c, x, y, r);
 function thump(x, y, R, at) { const q = (t - at) / .4; if (q < 0 || q >= 1) return; c.strokeStyle = alpha(YOU, .85 * (1 - q)); c.lineWidth = 3 * (1 - q) + .4; c.beginPath(); c.ellipse(x, y, R * ease.out(q), R * .55 * ease.out(q), 0, 0, TAU); c.stroke(); }
-// needles fly side by side along one line, stay where they stop, and are pulled home the same way. S: the line. stop: how far along it. pull: when
+// needles fly side by side along one line, stay where they stop, and are pulled straight home. S: the line. stop: how far along it. pull: when
 const DOWNLINE = () => [M, [50, 130]], at2 = (S, d) => { for (let i = 1; i < S.length; i++) { const m = D2(S[i], S[i - 1]); if (d <= m || i === S.length - 1) { const u = (S[i][0] - S[i - 1][0]) / m, v = (S[i][1] - S[i - 1][1]) / m; return [S[i - 1][0] + u * d, S[i - 1][1] + v * d, u, v]; } d -= m; } };
 const beside = (S, d, dx) => { const [x, y, u, v] = at2(S, d), e = ease.out(clamp(d / 22)) * dx; return [x - v * e, y + u * e, u, v]; };
 const thread = (S, to, dx, col, w) => { c.strokeStyle = col; c.lineWidth = w; c.lineCap = 'round'; c.beginPath(); for (let d = 0; d < to; d += 4) c.lineTo(...beside(S, d, dx).slice(0, 2)); c.lineTo(...beside(S, to, dx).slice(0, 2)); c.stroke(); };
 function row(stop, at, pull, { S = DOWNLINE(), n = 3, gap = 9, col = YOU, a = 1 } = {}) {
   fired(at); if (t < at) return; const back = t > pull, d = back ? stop - (t - pull) * 330 : Math.min(stop, (t - at) * V.needle); if (d <= 0) return;
-  for (let i = 0; i < n; i++) { const dx = (i - (n - 1) / 2) * gap, [x, y, u, v] = beside(S, d, dx), l = Math.min(12, d), f = typeof col === 'function' ? col(i) : col; thread(S, d, dx, alpha(YOU, .3 * a), .8); c.strokeStyle = alpha(f, a); c.lineWidth = 2.6; c.beginPath(); c.moveTo(x, y); c.lineTo(x - u * l, y - v * l); c.stroke(); }
+  for (let i = 0; i < n; i++) { const dx = (i - (n - 1) / 2) * gap, l = Math.min(12, d), f = typeof col === 'function' ? col(i) : col; let [x, y, u, v] = beside(S, back ? stop : d, dx); if (back) { const m = Math.hypot(x - M[0], y - M[1]) || 1, q = d / stop; u = (x - M[0]) / m; v = (y - M[1]) / m; x = lerp(M[0], x, q); y = lerp(M[1], y, q); c.strokeStyle = alpha(YOU, .3 * a); c.lineWidth = .8; c.beginPath(); c.moveTo(...M); c.lineTo(x, y); c.stroke(); } else thread(S, d, dx, alpha(YOU, .3 * a), .8); c.strokeStyle = alpha(f, a); c.lineWidth = 2.6; c.beginPath(); c.moveTo(x, y); c.lineTo(x - u * l, y - v * l); c.stroke(); }
 }
 const by = (y, at) => at + (y - M[1]) / V.needle;            // when the row gets down to y
 // a comet: hotter with every corner it has turned
@@ -146,7 +146,7 @@ rubber: [3, () => { const P = [[M, [4, 44], [34, 66], [4, 84], [30, 99], [60, 79
     choke: [2.9, () => { const y = 58, a = fanHit(.25, y), b = fanHit(1.5, y); row3(y, [{ hits: [a] }, { hits: [a, b], die: b + .04 }, { hits: [a] }]); fan(.25, 1.5, y); fan(1.5, .16, y, 7, () => ({ col: HOT, r: 3.4 })); off('+70%', 50, 50, b, HOT, 15); }],
   },
   needle: {
-    '': [3.2, () => { const T = q => [lerp(78, 26, q), lerp(50, 80, q)], e = ease.io(k(.3, .7)), to = T(e), C = [lerp((M[0] + to[0]) / 2, 104, e), lerp((M[1] + to[1]) / 2, 48, e)], S = Array.from({ length: 25 }, (_, i) => { const q = i / 24; return [0, 1].map(j => (1 - q) ** 2 * M[j] + 2 * q * (1 - q) * C[j] + q * q * to[j]); }), n = len(S), g = 1.25, h = g + (n - 6) / V.needle, p = h + .5; rock(20, 38, 34, 20, B); rock(4, 74, 38, 24, A, { hits: [h, p + .06] });
+    '': [3.2, () => { const T = q => [lerp(78, 26, q), lerp(50, 80, q)], e = ease.io(k(.3, .7)), to = T(e), C = [lerp((M[0] + to[0]) / 2, 104, e), lerp((M[1] + to[1]) / 2, 48, e)], S = Array.from({ length: 25 }, (_, i) => { const q = i / 24; return [0, 1].map(j => (1 - q) ** 2 * M[j] + 2 * q * (1 - q) * C[j] + q * q * to[j]); }), n = len(S), g = 1.25, h = g + (n - 6) / V.needle, p = h + .5; rock(20, 38, 34, 20, B, { hits: [p + .2] }); rock(4, 74, 38, 24, A, { hits: [h, p + .06] });
       if (t < g + .1) { const a = clamp(t * 5) * clamp((g + .1 - t) * 8); for (const dx of [-8, 0, 8]) thread(S, n, dx, alpha(YOU, .55 * a), 1); c.strokeStyle = alpha(YOU, .9 * a); c.lineWidth = 1.6; c.fillStyle = alpha(YOU, .25 * a); c.beginPath(); c.arc(...to, 7, 0, TAU); c.fill(); c.stroke(); } row(n + 6, g, p, { S, gap: 8 }); }],
     more: [2.5, () => { const h = by(58, .3), g = h + .6; rock(16, 58, 68, 28, A, { hits: [h, g + .03] }); row(48, .3, g, { n: 6, gap: 10, col: i => i === 5 ? AMBER : '#cfc8c0' }); }],
     barbs: [2.6, () => { const h = by(56, .3), g = h + .7; rock(24, 56, 52, 30, A, { hits: [h, g], n: q => q < h ? 30 : q < g ? 21 : 3 }); row(50, .3, g, { col: t > g ? HOT : YOU }); off(9, 34, 52, h); off(18, 66, 52, g, HOT, 18); }],

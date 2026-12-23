@@ -41,12 +41,12 @@ Difficulty comes from how hard rock is (`HP`), never from how much of it there i
 | Steel shot | aim a stream | one ball |
 | Heavy slug | two lobs a turn, each aimed. Falls, does not bounce. Hits as hard as it falls | weight |
 | Scatter | drag near for wide, far for tight. Strong up close, feeble far off | three pellets |
-| Needles | draw the path: touch to aim, drag to bend it. A row flies along it, sticks, and is pulled back the same way | one needle |
+| Needles | draw the path: touch to aim, drag to bend it. A row flies along it, sticks, and is pulled straight back to the gun | one needle |
 | Light | hold to burn, steer while it burns, lift to save it | burning time |
 | Comet | one ball, hotter with every hit. Tap to turn it in flight | one hit's heat to start with |
 
 A load is worth about a fifth of what the gun starts with, whichever gun it is. That is what makes the same upgrade fair on all of them.
-The needle's line is a promise: what you see is where every needle goes. Nothing bounces, bends or pulls it, not even a lodestone or a guardian. In exchange it never gets a second pass by luck. It stops only in something solid: if that breaks, whoever broke it, the needle flies on (`held` in sim.js), at the latest into a wall, the floor or the line. The aim flies the whole row at once (`lanes`), because the first needle may break what the next would have hit. All are pulled back together and are home together. A row that would fold over itself in a tight bend closes up (`path`).
+The needle's line is a promise: what you see is where every needle goes. Nothing bounces, bends or pulls it, not even a lodestone or a guardian. In exchange it never gets a second pass by luck. It stops only in something solid: if that breaks, whoever broke it, the needle flies on (`held` in sim.js), at the latest into a wall, the floor or the line. The aim flies the whole row at once (`lanes`), because the first needle may break what the next would have hit. All are pulled back together, straight to the gun whatever way they went out, and are home together: a bent path cuts twice in two places. A row that would fold over itself in a tight bend closes up (`path`).
 
 **Solid ground.** Blocks collide as full squares with barely rounded corners (`RR` in sim.js), and a side that touches another block is flat. Drawn gaps are only drawn. A ball never passes between two blocks that touch, not even corner to corner, and never leaves a flat run of blocks at an odd angle.
 

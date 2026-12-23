@@ -19,6 +19,7 @@ No build step and no dependencies. Progress is kept in the browser (`downdeep.v2
 | `save.js` | progress, goals, buying, and the run log queue |
 | `audio.js` | all sound, made in code |
 | `account.js` | signing in, carrying progress between devices, and running inside Telegram |
+| `telegram.js` (beside `server.js`) | the bot: answers /start with a button to play |
 | `accounts.js` (beside `server.js`) | the server's half: Telegram sign-in, sessions, one save file per player |
 
 `?dev` in the address exposes `window.dev`.
@@ -41,7 +42,7 @@ Off until it is set up: without these the game never mentions it, and everyone p
 |---|---|
 | `PUBLIC_URL` | the game's https address, no slash at the end |
 | `TG_CLIENT_ID`, `TG_CLIENT_SECRET` | @BotFather, the bot's Login Widget settings. Register `PUBLIC_URL` and `PUBLIC_URL/auth/callback` there |
-| `BOT_TOKEN` | @BotFather. Only for opening the game inside Telegram, where players are signed in without asking |
+| `BOT_TOKEN` | @BotFather. For opening the game inside Telegram, where players are signed in without asking, and for the bot's answer to /start (`telegram.js`) |
 
 They belong in `.env` next to the compose file, never in git. The game's own bot, not another app's.
 

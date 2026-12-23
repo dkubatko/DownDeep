@@ -5,6 +5,9 @@ reads it, and only tagged releases go live (README, Releasing).
 
 ## Unreleased
 
+- Needles are pulled straight back to the gun, whatever path you drew, and cut whatever lies on the way.
+- The Telegram bot answers /start with a button to play.
+
 ## 1.1.3 (2026-12-23)
 
 - The start screen is alive again, quietly: the lamp on your gun breathes, the gun sways on its line, stars flicker and warmth spreads from the core.

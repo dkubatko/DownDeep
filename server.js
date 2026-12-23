@@ -8,10 +8,11 @@ import { fileURLToPath } from 'node:url';
 import { createHash } from 'node:crypto';
 import { gzipSync } from 'node:zlib';
 import { makeAccounts } from './accounts.js';
+import { makeBot } from './telegram.js';
 
 const HERE = fileURLToPath(new URL('.', import.meta.url)), ROOT = join(HERE, 'public'), PORT = +process.env.PORT || 8460;
 const LOGS = process.env.LOGS || join(HERE, 'logs'), FILE = join(LOGS, 'runs.jsonl'), MOVED = /^https:\/\/[a-z0-9.-]+$/i.test(process.env.MOVED_TO || '') ? process.env.MOVED_TO : '';
-const accounts = makeAccounts({ data: process.env.DATA || LOGS });
+const accounts = makeAccounts({ data: process.env.DATA || LOGS }), bot = makeBot();
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json', '.txt': 'text/plain; charset=utf-8' };
 
 // One name for the whole set of files. The page asks for everything under /v/<name>/, so a phone can never mix old files with new
@@ -35,6 +36,7 @@ const packed = new Map();                                      // gzipped once p
 const server = http.createServer(async (req, res) => {
   try {
     const url = new URL(req.url, 'http://x'); let path = decodeURIComponent(url.pathname);
+    if (await bot.hook(req, res)) return;
     if (/^\/(api|auth)\//.test(path) && await accounts(req, res, url)) return;
     if (req.method === 'POST' && path === '/log') return note(req, res);
     if (req.method !== 'GET' && req.method !== 'HEAD') return void res.writeHead(405).end();
@@ -51,5 +53,5 @@ const server = http.createServer(async (req, res) => {
     h['Content-Length'] = body.length; res.writeHead(200, h).end(req.method === 'HEAD' ? undefined : body);
   } catch { if (!res.headersSent) res.writeHead(404, { 'Content-Type': 'text/plain' }); res.end('Not found'); }
 });
-server.listen(PORT, '0.0.0.0', () => console.log('Down Deep on port ' + PORT));
+server.listen(PORT, '0.0.0.0', () => { console.log('Down Deep on port ' + PORT); bot.register(); });
 for (const s of ['SIGTERM', 'SIGINT']) process.on(s, () => { server.close(() => process.exit(0)); server.closeAllConnections?.(); });
