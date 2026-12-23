@@ -5,6 +5,8 @@ reads it, and only tagged releases go live (README, Releasing).
 
 ## Unreleased
 
+- Fixed: needles could hang in the air when the rock they were in broke. A needle now stops only in rock that holds it, and otherwise flies on along its line.
+
 ## 1.1.0 (2026-12-23)
 
 **The ground**

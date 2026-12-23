@@ -173,7 +173,7 @@ export class World {
   }
   // where one needle will go and what it will stick in
   lane(a, L, h, dx) {
-    const P = this.path(a, L, h, dx), R = this.gun.r; let n = this.gun.pierce + (this.s.m.reach ? 2 : 0), thru = null, hit = null; for (let i = 1; i < P.length; i++) { const [x, y] = P[i]; if (thru && !this.over(x, y, R, thru)) thru = null; const t = this.touch(x, y, R, thru); if (!t) continue; hit ||= t.r || t.boss; if (t.r && n-- > 0) { thru = t.r; continue; } return { pts: P.slice(0, i + 1), hit, stuck: true }; } return { pts: P, hit, stuck: false };
+    const P = this.path(a, L, h, dx), R = this.gun.r; let n = this.gun.pierce + (this.s.m.reach ? 2 : 0), thru = null, hit = null; for (let i = 1; i < P.length; i++) { const [x, y] = P[i]; if (thru && !this.over(x, y, R, thru)) thru = null; const t = this.touch(x, y, R, thru); if (!t) continue; hit ||= t.r || t.boss; if (t.r && (n-- > 0 || t.r.hp <= this.bite() && t.r.kind !== 'slab')) { thru = t.r; continue; } return { pts: P.slice(0, i + 1), hit, stuck: true }; } return { pts: P, hit, stuck: false };
   }
   // needles fly side by side: how far each is from the middle of the row
   row() { const n = this.s.n, w = Math.min((n - 1) * 13, 78) * (this.s.m.wire ? 1.7 : 1); return Array.from({ length: n }, (_, i) => n > 1 ? (i / (n - 1) - .5) * w : 0); }
@@ -255,7 +255,7 @@ export class World {
     b.gone = true; if (b.gun) this.emit('home', { x: b.x });
   }
   move(b, dt) {
-    if (b.gone) return; const s = this.s, g = this.gun, F = ROWS * CELL; b.age += dt; if (b.stuck) return; if (b.ret) { this.pull(b, dt); return; } if (b.path) { this.thread(b, dt); return; } if (g.heavy && b.gun && !b.drill) { this.drop1(b, dt); return; } let vx = b.vx, vy = b.vy; const tired = g.gain ? 5 : 3.2;
+    if (b.gone) return; const s = this.s, g = this.gun, F = ROWS * CELL; b.age += dt; if (b.stuck) { if (this.held(b)) return; b.stuck = false; b.in = b.thru = null; this.hold = 0; } if (b.ret) { this.pull(b, dt); return; } if (b.path) { this.thread(b, dt); return; } if (g.heavy && b.gun && !b.drill) { this.drop1(b, dt); return; } let vx = b.vx, vy = b.vy; const tired = g.gain ? 5 : 3.2;
     if (b.age > tired && !b.shard && !b.drill) vy -= (b.age - tired) * .34 * dt;                                                          // homesick: nothing bounces for ever
     if (s.lode && b.gun && !b.drill) { const q = this.near(b); if (q) { const d = Math.hypot(q[0] - b.x, q[1] - b.y) || 1, k = s.lode * 2.6 * dt * clamp(1.2 - b.age * .12, 0, 1); vx += (q[0] - b.x) / d * k; vy += (q[1] - b.y) / d * k; } }
     for (const r of this.poles || (this.poles = [])) if (this.rocks.has(r.id) && !b.drill) { const [px, py] = this.mid(r), d = Math.hypot(px - b.x, py - b.y); if (d < 120 && d > 8) { const k = 5.5 * dt * (1 - d / 130); vx += (px - b.x) / d * k; vy += (py - b.y) / d * k; } }
@@ -277,8 +277,10 @@ export class World {
   thread(b, dt) {
     for (let left = b.sp * dt; left > 0 && !b.stuck && !b.gone; left -= STEP) { b.d += Math.min(STEP, left); const i = Math.floor(b.d / STEP), P = b.path[i]; if (!P) { b.d = (b.path.length - 1) * STEP; this.tug(b); return; } [b.x, b.y, b.vx, b.vy] = P; this.grab(b); if (b.thru && ![...b.thru].some(k => this.rocks.has(k.id) && this.over(b.x, b.y, b.r, k))) b.thru = null; const h = this.touch(b.x, b.y, b.r, b.thru); if (h) this.strike(b, h); }
   }
-  // needles: they stay where they stop, then all come back at once, through everything
-  lodge(b, k) { b.stuck = true; if (k && this.rocks.has(k.id)) { b.in = k.id; b.d = Math.min(b.d + STEP * 3, (b.path.length - 1) * STEP); [b.x, b.y] = b.path[Math.floor(b.d / STEP)]; } b.y = Math.min(b.y, ROWS * CELL - 3); this.emit('lodge', { x: b.x, y: b.y, b }); }
+  // needles: they stay where they stop, then all come back at once, through everything. Only something solid stops one: if what it hit broke, or breaks
+  // while it is stuck in there, it flies on along its line
+  held(b) { return b.in !== null && b.in !== undefined ? this.rocks.has(b.in) : !!this.boss && this.boss.hp > 0 && this.body.some(q => touchShape(q, b.x, b.y, b.r + 5)); }
+  lodge(b, k, sink = true) { if (k && !this.rocks.has(k.id)) return; b.stuck = true; b.in = k ? k.id : null; if (!this.held(b)) { b.stuck = false; return; } if (k && sink) for (let i = 0; i < 3; i++) { const P = b.path[Math.floor(b.d / STEP) + 1]; if (!P || !this.over(P[0], P[1], 1, k)) break; b.d += STEP; [b.x, b.y] = P; } b.y = Math.min(b.y, ROWS * CELL - 3); this.emit('lodge', { x: b.x, y: b.y, b }); }
   // back the way it came
   tug(b) { b.stuck = false; b.ret = true; b.met = new Set(); b.sp = 1050; b.vx *= -1; b.vy *= -1; }
   recall() {
@@ -326,7 +328,7 @@ export class World {
     const s = this.s, g = this.gun, dot = b.vx * h.nx + b.vy * h.ny, first = b.hits === 0; if (dot > .02 && h.o < b.r) { b.x += h.nx * h.o; b.y += h.ny * h.o; return; }
     const x = b.x - h.nx * b.r, y = b.y - h.ny * b.r, k = h.r; let through = false;
     if (h.boss) { b.hits++; this.hits++; this.tally.hits++; let dmg = b.dmg * (1 + b.bank), crit = !b.shard && s.facet && this.luck.next() < s.facet; if (crit) { this.credit('facet', dmg * 2); this.proc('facet'); dmg *= 3; } if (g.reach && b.gun) dmg *= s.m.long ? 1.65 : clamp(1.65 - b.dist / 270, .3, 1.65); if (b.bank) this.credit('bank', b.dmg * b.bank); this.stoke(b); if (s.m.rubber && b.gun) b.dmg *= 1.2; if (!h.s.mul) this.emit('clang', { x, y }); else this.hurtBossBy(dmg, x, y, b.shard ? 'shard' : 'shot', crit, h.s, b.shard ? 'shard' : b.src || 'gun'); if (b.tracer) h.boss.mark = this.turn; if (!b.shard) this.charge(g.w, x, y, null); if (g.lodge && b.gun) { this.lodge(b); return; } }
-    else { const dead = this.land1(b, k, x, y, h.nx, h.ny); through = b.pierce > 0 || dead && b.gun && b.giant; if (through && !dead) b.thru = new Set(b.thru || []).add(k); if (b.pierce > 0) { b.pierce--; if (s.pierce || s.tip) this.proc('pierce'); } if (!through && g.lodge && b.gun) { this.lodge(b, k.kind === 'slab' && h.ny < -.6 ? null : k); return; } }
+    else { const dead = this.land1(b, k, x, y, h.nx, h.ny); through = b.pierce > 0 || dead && b.gun && b.giant; if (through && !dead) b.thru = new Set(b.thru || []).add(k); if (b.pierce > 0) { b.pierce--; if (s.pierce || s.tip) this.proc('pierce'); } if (!through && g.lodge && b.gun) { this.lodge(b, k, !(k.kind === 'slab' && h.ny < -.6)); return; } }
     if (!b.shard && first && b.split) this.cleave(b, x, y, k, through ? null : h);
     if (!through) { b.x += h.nx * h.o; b.y += h.ny * h.o; const d = b.vx * h.nx + b.vy * h.ny; if (d < 0) { b.vx -= 2 * d * h.nx; b.vy -= 2 * d * h.ny; } if (Math.abs(b.vy) < .05) b.vy = b.vy < 0 ? -.08 : .08; }
     if (b.shard) { b.gone = true; } else this.worn(b);

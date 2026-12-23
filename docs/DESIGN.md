@@ -46,7 +46,7 @@ Difficulty comes from how hard rock is (`HP`), never from how much of it there i
 | Comet | one ball, hotter with every hit. Tap to turn it in flight | one hit's heat to start with |
 
 A load is worth about a fifth of what the gun starts with, whichever gun it is. That is what makes the same upgrade fair on all of them.
-The needle's line is a promise: what you see is where every needle goes. Nothing bounces, bends or pulls it, not even a lodestone or a guardian. In exchange it never gets a second pass by luck.
+The needle's line is a promise: what you see is where every needle goes. Nothing bounces, bends or pulls it, not even a lodestone or a guardian. In exchange it never gets a second pass by luck. It stops only in something solid: if that breaks, whoever broke it, the needle flies on (`held` in sim.js).
 
 **Solid ground.** Blocks collide as full squares with barely rounded corners (`RR` in sim.js), and a side that touches another block is flat. Drawn gaps are only drawn. A ball never passes between two blocks that touch, not even corner to corner, and never leaves a flat run of blocks at an odd angle.
 
