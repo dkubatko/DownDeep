@@ -5,6 +5,11 @@ reads it, and only tagged releases go live (README, Releasing).
 
 ## Unreleased
 
+## 1.1.2 (2026-12-23)
+
+- Fixed: a needle could seem to vanish after a hit. Needles are now drawn over blasts and lightning, with a thin outline, so you can see each one.
+- Fixed: needles stuck in a guardian vanished when it fell. They come home like the others.
+- Fixed: on a sharply hooked path, the outermost needle could stop right at the gun.
 - Shot abilities and passive abilities are now simply abilities. There are three sorts of upgrade: an ability takes a slot, a gun part belongs to your gun, a boost needs no slot. The cards say so.
 
 ## 1.1.1 (2026-12-23)
