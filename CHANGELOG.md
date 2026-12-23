@@ -5,6 +5,8 @@ reads it, and only tagged releases go live (README, Releasing).
 
 ## Unreleased
 
+## 1.1.4 (2026-12-23)
+
 - Needles are pulled straight back to the gun, whatever path you drew, and cut whatever lies on the way.
 - The Telegram bot answers /start with a button to play.
 
