@@ -9,6 +9,7 @@ reads it, and only tagged releases go live (README, Releasing).
 - Fixed: needles could hang in the air when the rock they were in broke. A needle now flies on until something solid stops it: rock, a guardian, a wall or the floor.
 - The marks while you aim show where each needle really ends up, counting the rock that the others break first.
 - They fly, stick and come back smoothly, and the whole row is home at the same moment. Round a tight bend the row closes up instead of folding over itself.
+- The previews show the same: needles no longer stand in the air where a rock has just broken.
 - A needle does 3 damage, not 3.5: now that they go where you aim, the old number was too strong.
 
 **Everything else**
