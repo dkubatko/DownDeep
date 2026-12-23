@@ -14,13 +14,20 @@ reads it, and only tagged releases go live (README, Releasing).
 - Every ability and part was checked, and duplicates replaced. New: Tracer, Sledgehammer, Pincushion, Kindling, Ember.
 - Echo now repeats damage on the rock you hurt most. Acid stays until the rock breaks. Bank shot counts side walls only. Tungsten tip works on every fourth, third or second ball.
 - Drill bit, Tremor, Acid and Shrapnel grow with depth, and their cards show the number you get right now.
-- Needles also cut the rock they are stuck in when they are pulled.
+- Needles rebuilt: draw the path they take. Touch to aim, drag to bend it. They fly side by side along exactly the line you see, stick only in rock, and come back the same way.
 - Fixed: a shot that went through a rock could get stuck inside it and rattle.
-- The pause screen sorts what you carry into parts of your gun, abilities and boosts.
+- Patch is now Extra shield, and says what it does: you carry one more.
+- Fixed: balls slipped between blocks that touch, jumped off flat seams at odd angles, and flew through rock at the end of a long turn.
 
 **Look and feel**
 - Fixed: inside Telegram the game was stretched, which made everything narrow, covered part of the level with your abilities, and put your aim slightly off.
 - Many icons redrawn with natural proportions.
+- Tap anything named on a screen to see what it does: goals you finished, what a run unlocked, what did the digging, the parts and abilities you carry.
+- Choosing shows your shields, your parts and your abilities. A card that adds or repairs a shield shows what you will have.
+- Shapes tell things apart: square abilities change your shots, round ones work by themselves, brass nuts are parts of the gun.
+- Card pictures are calmer: shots go straight down and come straight back, unless the way they go is the point.
+- Guardians wear their strength as a number on their body, like any rock.
+- New sounds: stone, iron and earth. Lower and heavier, no more chimes.
 - The end of a run fills in one movement. Your ore stays in one place between menus. The line on the first screen only moves when you got deeper.
 - A red dot now means something new you have not seen yet.
 
