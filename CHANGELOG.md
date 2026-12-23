@@ -5,6 +5,8 @@ reads it, and only tagged releases go live (README, Releasing).
 
 ## Unreleased
 
+## 1.1.6 (2026-12-23)
+
 - The bot's answer to /start is one short line.
 
 ## 1.1.5 (2026-12-23)
