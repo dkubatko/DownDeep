@@ -5,6 +5,12 @@ reads it, and only tagged releases go live (README, Releasing).
 
 ## Unreleased
 
+## 1.1.3 (2026-12-23)
+
+- The start screen is alive again, quietly: the lamp on your gun breathes, the gun sways on its line, stars flicker and warmth spreads from the core.
+- The end of a run is shown, not a pause: the line breaks, the cable parts and your gun falls into the dark, with the reason why. Tap to skip it.
+- The Goals icon is drawn in outline like the others.
+
 ## 1.1.2 (2026-12-23)
 
 - Fixed: a needle could seem to vanish after a hit. Needles are now drawn over blasts and lightning, with a thin outline, so you can see each one.

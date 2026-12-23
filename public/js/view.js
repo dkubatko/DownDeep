@@ -109,7 +109,7 @@ export class View {
     c.setTransform(D * s, 0, 0, D * s, (this.ox + sx) * D, (this.oy + sy) * D); this.earth(w, c); this.lamp(w, c);
     this.trail = this.trail || new Map(); this.items(w, c); this.rocks(w, c, dt, g); this.spooks(c, dt); this.gloom(w, c); this.faces(w, c); if (w.boss) this.guardian(w, c, dt); else this.vb = null; this.effects(w, c, dt, false); this.balls(w, c); this.parting(w, c, dt);
     this.aim(g, w, c, dt); this.line(g, w, c, dt); this.rig(g, w, c, dt); this.effects(w, c, dt, true); if (w.gun.lodge) this.needles(w, c); this.dust(w, c, dt); this.popups(c, dt, w);
-    c.setTransform(D * s, 0, 0, D * s, this.ox * D, this.oy * D); this.beneath(w, c, run); if (g.sheet) return; this.bar(g, w, c, dt); this.hud(g, w, c, dt); this.words(w, c, dt); this.hints(g, c, dt);
+    c.setTransform(D * s, 0, 0, D * s, this.ox * D, this.oy * D); this.beneath(w, c, run); if (g.sheet) return; this.bar(g, w, c, dt); this.hud(g, w, c, dt); this.words(w, c, dt); if (this.dead) this.lost(g, w, c); else this.hints(g, c, dt);
     if (this.bad > 0) { c.setTransform(D, 0, 0, D, 0, 0); c.fillStyle = alpha(BAD(Z), this.bad * this.bad * .3); c.fillRect(0, 0, this.vw, this.vh); }
   }
   // the ground itself, and the name of the next layer set in the open ground above it
@@ -208,7 +208,8 @@ export class View {
   line(g, w, c, dt) {
     const run = g.run, Z = this.Z, V = this.vb, near = w.state === 'aim' && (!w.boss ? [...w.rocks.values()].some(r => r.cells.some(q => q[1] === w.top)) : [...w.rocks.values()].some(r => r.cells.some(q => q[1] === w.top)) || w.body?.some(s => s.part !== 'plate' && (s.pts ? s.y0 : s.a ? Math.min(s.a[1], s.b[1]) - s.r : s.y - s.r) < 44)), hit = this.lineHit, red = BAD(Z);
     this.nearK = lerp(this.nearK || 0, near ? 1 : 0, 1 - Math.pow(.004, dt)); const a = this.nearK * (.55 + .45 * Math.sin(this.t * 6)); if (a > .02 || hit) { const G = c.createLinearGradient(0, 0, 0, 46); G.addColorStop(0, alpha(red, Math.min(.75, .42 * a + hit * .7))); G.addColorStop(1, alpha(red, 0)); c.fillStyle = G; c.fillRect(X0, 0, X1 - X0, 46); }
-    c.fillStyle = this.nearK > .3 || hit > .1 ? red : alpha(this.fg, .5); c.fillRect(X0, -1.2 - hit * 2, X1 - X0, 2.4 + hit * 4); for (const x of [X0, X1 - 3]) c.fillRect(x, -7, 3, 14);
+    if (this.dead) { const k = clamp(this.dead / .75), a = ease.out(k) * 1.15 + Math.sin(this.dead * 13) * .1 * (1 - k); c.fillStyle = red; for (const q of [1, -1]) { c.save(); c.translate(q > 0 ? X0 : X1, 0); c.rotate(a * q); c.fillRect(q > 0 ? 0 : -(X1 - X0) / 2, -1.6, (X1 - X0) / 2, 3.2); c.restore(); } }      // broken in the middle, each half hanging from its wall
+    else { c.fillStyle = this.nearK > .3 || hit > .1 ? red : alpha(this.fg, .5); c.fillRect(X0, -1.2 - hit * 2, X1 - X0, 2.4 + hit * 4); } for (const x of [X0, X1 - 3]) c.fillRect(x, -7, 3, 14);
     const N = w.s.hull, gap = Math.min(18.5, 122 / N); for (let i = 0; i < N; i++) { const [x, y] = this.shield(i, N), on = i < w.hull, last = i === w.hull - 1 || i === w.hull; c.save(); c.translate(x, y); const p = last ? 1 + this.hullPop * .8 : 1; c.scale(p, p); const h = Math.min(7.2, gap / 2 - 1.6); c.beginPath(); c.moveTo(-h, -7.5); c.lineTo(h, -7.5); c.lineTo(h, .8); c.lineTo(0, 7.5); c.lineTo(-h, .8); c.closePath(); if (on) { c.fillStyle = w.hull === 1 ? red : this.fg; c.fill(); c.fillStyle = 'rgba(20,10,20,.16)'; c.beginPath(); c.moveTo(0, -7.5); c.lineTo(h, -7.5); c.lineTo(h, .8); c.lineTo(0, 7.5); c.fill(); } else { c.strokeStyle = alpha(this.fg, .38); c.lineWidth = 1.4; c.stroke(); } c.restore(); }
   }
   // over the abilities you carry: fills as you break rock, and what you break falls into it. Full, and you choose another
@@ -219,7 +220,16 @@ export class View {
     const s = 1 + p * .5; c.save(); c.translate(X1 - 6, y); c.scale(s, s); c.rotate(.14); c.beginPath(); c.roundRect(-5.2, -6.5, 10.4, 13, 2); if (p > .1 || f > .985) { c.fillStyle = col; c.fill(); } else { c.strokeStyle = alpha(this.fg, .6); c.lineWidth = 1.4; c.stroke(); } c.restore();
     for (const [x, q, r] of this.motes) { c.fillStyle = col; c.beginPath(); c.arc(x, q, r, 0, TAU); c.fill(); } this.motes.length = 0;
   }
+  // the run is over: the cable parts, the gun falls past everything into the dark, and its lamp goes with it. Then what happened, in words
+  lost(g, w, c) {
+    const t = this.dead, T = Math.max(0, t - .2), y = RIG.y + 620 * T * T, x = RIG.x + Math.sin(T * 2.2) * 12, k = clamp(t / 1.15), D = this.d, s = this.s, X = (x * s + this.ox) * D, Y = (y * s + this.oy) * D, R = lerp(900, 70, ease.out(k)) * s * D, G = c.createRadialGradient(X, Y, 0, X, Y, R), a = clamp(t / .5) * .9;
+    G.addColorStop(0, 'rgba(10,8,14,0)'); G.addColorStop(.35, `rgba(10,8,14,${a * .3 * k})`); G.addColorStop(1, `rgba(10,8,14,${a})`); c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = G; c.fillRect(0, 0, this.vw * D, this.vh * D); c.setTransform(D * s, 0, 0, D * s, this.ox * D, this.oy * D);
+    const top = -this.oy / s, up = lerp(RIG.y - 18, top - 30, ease.io(clamp(T / .5))), sn = Math.sin(t * 34) * 9 * clamp(T * 8) * (1 - clamp(T / .5)); c.strokeStyle = this.you; c.lineWidth = 1.6; c.lineCap = 'round'; if (up > top) { c.beginPath(); c.moveTo(180, top); c.quadraticCurveTo(180 + sn, (top + up) / 2, 180 - sn * .6, up); c.stroke(); }
+    if (y < this.vh / s + 60) { this.scene.halo(c, x, y, 74, '#ffdca0', .5 * (1 - clamp(T / 1.1))); c.save(); c.translate(x, y); c.rotate(T * T * 1.9); if (T) { c.strokeStyle = '#fbf3e2'; c.beginPath(); c.moveTo(0, -18); c.quadraticCurveTo(-4 - T * 14, -34, 3, -46 - T * 10); c.stroke(); } rig(c, run_gun(g), { k: 0, off: T > .5 }); c.restore(); }
+    const f = ease.out(clamp((t - .75) / .4)); if (f > 0) { const m = F * .4 + (1 - f) * 10; type(c, 'Run over', X0 + 8, m, 46, alpha('#fbf3e2', f), 600, 'e'); type(c, g.run.by || 'Rock reached the line.', X0 + 9, m + 29, 18, alpha('#fbf3e2', f * .8), 450); }
+  }
   rig(g, w, c, dt) {
+    if (this.dead) return;
     const A = g.aim, a = A && A.on && A.ok ? A.a : w.state === 'fly' && w.mag.length ? w.aim : Math.PI / 2, top = -this.oy / this.s; this.ang = lerp(this.ang, a, 1 - Math.pow(w.state === 'fly' ? .00001 : .0004, dt)); const k = this.kick * this.kick * 6, x = RIG.x - Math.cos(this.ang) * k, y = RIG.y - Math.sin(this.ang) * k - this.wave * 0; c.strokeStyle = this.you; c.lineWidth = 1.6; c.beginPath(); c.moveTo(180, top); c.lineTo(180, y - 18); c.stroke();
     c.save(); c.translate(x, y); c.rotate(this.ang - Math.PI / 2); rig(c, run_gun(g), { k: w.ray?.on ? 1 : this.kick, off: w.state === 'fly' }); c.restore();
     // what is left to fire: a count, or pips for lobs and turns, or how much light

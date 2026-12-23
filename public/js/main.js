@@ -15,13 +15,13 @@ app.buzz = p => { if (save.set.buzz && !haptic(p)) try { navigator.vibrate?.(p);
 app.refresh = () => { au.levels(); au.wake(); view.calm = !save.set.shake; view.nums = save.set.nums; };
 app.busy = () => !title.on || !!title.go; app.changed = () => { app.refresh(); if (title.on && !ui.open()) ui.home(); else if (ui.open()) ui.again?.(); };
 app.home = () => { if (title.show(save)) store(); document.body.classList.remove('off'); au.go('home', 0); au.slow(false); };
-app.leave = () => { g.playing = false; view.says.hidden = true; g.world = null; g.run = null; g.hint = null; ending = null; };
+app.leave = () => { g.playing = false; view.says.hidden = true; g.world = null; g.run = null; g.hint = null; ending = null; document.body.classList.remove('lost'); };
 app.shut = () => { if (g.playing) { ui.paint(zoneAt(g.world.here())); ui.bar(); ui.strip(g.run); au.slow(false); } };
 app.ledgeOre = () => Math.round((24 + 12 * g.world.gen.zone) * g.world.s.ore); app.ledgeMend = () => g.run.heat >= 5 ? 1 : 2; const FITMEND = 1;
 
 // ------------------------------------------------------------ beginning and ending
 const saveRun = () => { save.run = { run: g.run, world: g.world.dump(), passed }; store(); };
-function begin(run, from, was) { g.run = run; g.world = makeWorld(run, from); g.playing = true; g.hint = null; passed = was ?? null; ending = null; view.reset(); view.shown = undefined; view.dead = 0; title.on = false; document.querySelector('#home').hidden = true; acc = 0; ui.hide(); mood(); if (!from) saveRun(); next(); }
+function begin(run, from, was) { g.run = run; g.world = makeWorld(run, from); g.playing = true; g.hint = null; passed = was ?? null; ending = null; document.body.classList.remove('lost'); view.reset(); view.shown = undefined; view.dead = 0; title.on = false; document.querySelector('#home').hidden = true; acc = 0; ui.hide(); mood(); if (!from) saveRun(); next(); }
 app.dive = () => { if (title.go) return; title.go = .001; document.body.classList.add('off'); au.play('dive'); app.buzz(18); title.then = () => { const r = save.run; if (r) { try { begin(migrate(r.run), r.world, r.passed); return; } catch (e) { console.error(e); save.run = null; store(); } } fresh(); }; };
 const fresh = () => begin(newRun({ gun: save.gun, shop: save.shop, benches: save.bench, pool: known(save), seed: Math.random() * 4294967296 >>> 0, heat: save.heat[save.gun] || 0, alloys: save.bestZone >= 2, first: save.stats.runs === 0 }));
 app.again = () => { au.play('dive'); fresh(); };
@@ -70,7 +70,7 @@ function feel(e) {
     case 'smash': au.play(e.how === 'fall' ? 'fall' : 'smash', e.n); if (e.r.cells.length > 2) app.buzz(6); break; case 'rise': au.play('rise'); break; case 'bosshit': if (e.how === 'shot') au.play('bosshit', w.tally?.hits || 0); else if (e.how === 'burn') au.play('burn', 20); break;
     case 'boss': mood(); break; case 'bossdown': au.play('bossdown'); slowmo = 1.1; app.buzz([30, 40, 60]); break; case 'layer': passed = e.zone; mood(); save.bestZone = Math.max(save.bestZone, Math.min(6, e.zone)); break;
     case 'ouch': au.play('ouch'); app.buzz([40, 30, 40]); run.by = e.how === 'boss' ? `${(w.boss?.name || 'A guardian').replace(/^Taproot/, 'The Taproot')} reached the line.` : WHY[e.how]; break;
-    case 'dead': au.play('dead'); view.dead = .001; ending = { t: 0 }; slowmo = .4; document.querySelector('#pause').hidden = true; break;
+    case 'dead': au.play('dead'); view.dead = .001; ending = { t: 0 }; app.buzz([40, 30, 40, 110, 160]); document.body.classList.add('lost'); g.hint = null; view.says.hidden = true; document.querySelector('#pause').hidden = true; break;
     case 'ready': if (run.won && !run.told) { run.told = true; win(); } else next(); break;
   } if (SND[e.type]) au.play(SND[e.type]);
 }
@@ -80,7 +80,7 @@ function win() { const run = g.run, S = save.stats, G = run.gun, first = (save.h
 let from = null, tick = 0, downAt = 0;
 const point = e => { const [x, y] = view.at(e.clientX, e.clientY), A = g.aim; let dx, dy, q; if (g.world?.gun.lodge) { Object.assign(A, World.draw(from, [Math.max(X0, Math.min(X1, x)), y])); A.ok = y > 16; const n = Math.round(A.a * 24) + Math.round(A.h / 14) * 100; if (n !== tick && A.ok) { tick = n; au.play('aim'); } return; } if (save.set.point) { dx = x - RIG.x; dy = y - RIG.y; q = Math.hypot(dx, dy); A.ok = dy > 16; A.f = Math.min(1, Math.max(0, (q - 95) / 235)); } else { dx = from[0] - x; dy = from[1] - y; q = Math.hypot(dx, dy); dy = Math.abs(dy) < 1e-3 ? 1e-3 : dy; if (dy < 0) { dx = -dx; dy = -dy; } A.ok = q > 14; A.f = Math.min(1, Math.max(0, (q - 40) / 130)); } const a = Math.min(Math.PI - .13, Math.max(.13, Math.atan2(dy, dx))), n = Math.round(a * 24); if (n !== tick && A.ok) { tick = n; if (!g.world.ray) au.play('aim'); } A.a = a; };
 cv.addEventListener('pointerdown', e => {
-  au.wake(); if (!g.playing || ui.open() || !e.isPrimary || ending) return; try { cv.setPointerCapture(e.pointerId); } catch {} const w = g.world; if (w.state === 'aim' && e.clientY > view.dock) return; from = view.at(e.clientX, e.clientY); downAt = performance.now();
+  au.wake(); if (ending && ending.t > .8) { ending.t = 9; return; } if (!g.playing || ui.open() || !e.isPrimary || ending) return; try { cv.setPointerCapture(e.pointerId); } catch {} const w = g.world; if (w.state === 'aim' && e.clientY > view.dock) return; from = view.at(e.clientX, e.clientY); downAt = performance.now();
   if (w.state === 'aim') { g.aim.on = true; point(e); } else if (w.ray) { g.aim.lit = true; point(e); w.steer(g.aim.a); w.burn(true); } else { if (w.gun.turns && w.veer(from[0], from[1])) app.buzz(8); hold = downAt; }
 });
 cv.addEventListener('pointermove', e => { if (!e.isPrimary) return; if (g.aim.on) point(e); else if (g.aim.lit && g.world?.ray) { point(e); g.world.steer(g.aim.a); } });
@@ -92,7 +92,7 @@ const refit = () => { if (view.size()) title.on ? title.render(0) : g.world && v
 
 // ------------------------------------------------------------ the loop
 function tickWorld(dt) {
-  const w = g.world, now = performance.now(); if (ending) { ending.t += dt; view.dead = ending.t; if (ending.t > 1.9) { const by = g.run.by || WHY.rock; ending = null; app.finish(by); } return; } g.run.secs = (g.run.secs || 0) + dt;
+  const w = g.world, now = performance.now(); if (ending) { ending.t += dt; view.dead = ending.t; if (ending.t > 2.4) { const by = g.run.by || WHY.rock; ending = null; app.finish(by); } return; } g.run.secs = (g.run.secs || 0) + dt;
   if (w.gun.light && g.aim.on && g.aim.ok && w.state === 'aim' && now - downAt > 230) { g.aim.on = false; g.aim.lit = true; w.fire(g.aim.a); au.play('light'); }
   flyT = w.state === 'fly' && !w.ray ? flyT + dt : 0; const slowGun = w.gun.gain || w.gun.heavy; let sp = hold && now - hold > (w.gun.turns ? 320 : 120) && !w.ray && w.state === 'fly' ? 3 : 1 + Math.min(1.6, Math.max(0, flyT - (slowGun ? 5 : 3.2)) * .32); if (slowmo > 0) { slowmo -= dt; sp = .3; } acc = Math.min(acc + dt * sp, .15); while (acc >= DT) { acc -= DT; w.step(DT); if (w.events.length) for (const e of w.drain()) { feel(e); if (!g.playing) return; } if (ui.open() || ending) { acc = 0; return; } }
 }
