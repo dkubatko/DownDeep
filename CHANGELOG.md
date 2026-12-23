@@ -5,6 +5,8 @@ reads it, and only tagged releases go live (README, Releasing).
 
 ## Unreleased
 
+## 1.1.1 (2026-12-23)
+
 **Needles**
 - Fixed: needles could hang in the air when the rock they were in broke. A needle now flies on until something solid stops it: rock, a guardian, a wall or the floor.
 - The marks while you aim show where each needle really ends up, counting the rock that the others break first.
