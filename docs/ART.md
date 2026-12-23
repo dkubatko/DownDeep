@@ -25,7 +25,7 @@ Colours live in `data.js` (ZONES) and `demos.js` (TINT).
 16. **Nothing moves between screens unless it means something.** What two screens share is one element in one place.
 17. **A red dot is news.** New and not yet seen, never "you could buy this".
 18. **One list of layers.** What lies over what is set once, by the `--z-` variables in `style.css`.
-19. **Shape says what sort of thing it is.** Square: an ability that changes your shots. Round: an ability that works by itself. Brass nut: a part of the gun. A bare sign: a plain gain. The same on cards, in the slots, in lists (`kind` in data.js).
+19. **Shape says what sort of thing it is.** Square: an ability, which fills a slot. Brass nut: a part of the gun. A bare sign: a plain gain. The same on cards, in the slots, in lists (`kind` in data.js).
 20. **Anything named can be asked about.** Tapping it opens the same card everywhere, with its picture (`data-peek`). Things still locked keep their secret.
 21. **Straight down, straight back.** In card pictures a shot only goes another way when that way is what the card is about.
 22. **A guardian's strength is on its body**, as a number in a place made for it: a hollow, a facet, a maker's plate. No bars pasted on.

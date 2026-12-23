@@ -155,9 +155,8 @@ export const ALLOYS = {
   shatter: { of: ['frac', 'acid'], name: 'Chain break', text: 'Rock shatters below 35% strength and damages the rock around it. Acid keeps eating at full strength.' },
 };
 export const SLOTS = 3, SLOTMAX = 6;
-// Two sorts of ability: those that change your shots or what they do where they hit, and those that work by themselves. Shown by shape (docs/ART.md)
-const OWNWORK = ['shard', 'drill', 'key', 'cave', 'echo', 'frac', 'brake', 'quake'];
-export const kind = id => ALLOYS[id] ? 'alloy' : PARTS[id] ? 'boost' : ABIL[id] ? OWNWORK.includes(id) ? 'passive' : 'shots' : 'part', KIND = { shots: 'Shot ability', passive: 'Passive ability', alloy: 'Alloy', boost: 'Boost', part: 'Gun part', gun: 'Gun' };
+// Three sorts of upgrade: an ability fills a slot, a part belongs to the gun you hold, a boost is plain gain. Shown by shape (docs/ART.md)
+export const kind = id => ALLOYS[id] ? 'alloy' : PARTS[id] ? 'boost' : ABIL[id] ? 'ability' : 'part', KIND = { ability: 'Ability', alloy: 'Alloy', boost: 'Boost', part: 'Gun part', gun: 'Gun' };
 export const NEW = ['blast', 'split', 'shard', 'drill'];                          // run one. The rest come from goals
 
 // ---------------------------------------------------------------- what you keep. tier: how many guardians you must have passed before it is for sale

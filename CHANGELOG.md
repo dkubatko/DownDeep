@@ -5,6 +5,8 @@ reads it, and only tagged releases go live (README, Releasing).
 
 ## Unreleased
 
+- Shot abilities and passive abilities are now simply abilities. There are three sorts of upgrade: an ability takes a slot, a gun part belongs to your gun, a boost needs no slot. The cards say so.
+
 ## 1.1.1 (2026-12-23)
 
 **Needles**
