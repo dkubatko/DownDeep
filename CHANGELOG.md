@@ -5,6 +5,8 @@ reads it, and only tagged releases go live (README, Releasing).
 
 ## Unreleased
 
+## 1.1.0 (2026-12-23)
+
 **The ground**
 - Layers are longer, and there is far more open ground in them. Rock hangs in separate clumps from dark anchors, so breaking the right one drops the rest. It is harder to break instead of filling the screen.
 - Fewer choices, and never back to back: at least five turns apart, none during a guardian or right before one. After a guardian you get one choice, not three.
