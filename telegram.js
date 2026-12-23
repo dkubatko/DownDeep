@@ -6,7 +6,7 @@
 // env: BOT_TOKEN and an https PUBLIC_URL. Without both, none of this exists.
 import { createHmac, timingSafeEqual } from 'node:crypto';
 
-const MAX = 64 * 1024, TEXT = 'How close can you get to the centre of the Earth?\n\nDown Deep plays right here in Telegram, and your progress stays with your account.';
+const MAX = 64 * 1024, TEXT = '⛏️ Play Down Deep';
 
 export function makeBot({ env = process.env, get = fetch, log = console } = {}) {
   const TOKEN = env.BOT_TOKEN || '', PUBLIC = (env.PUBLIC_URL || '').replace(/\/+$/, ''), API = env.TG_API || 'https://api.telegram.org';
@@ -16,7 +16,7 @@ export function makeBot({ env = process.env, get = fetch, log = console } = {}) 
   // what to say to an update, or null. An in-chat play button only exists in private chats
   function answer(u) {
     const m = u?.message; if (m?.chat?.type !== 'private' || !/^\/start(@\w+)?(\s|$)/.test(m.text || '')) return null;
-    return { method: 'sendMessage', chat_id: m.chat.id, text: TEXT, reply_markup: { inline_keyboard: [[{ text: 'Play Down Deep', web_app: { url: PUBLIC + '/' } }]] } };
+    return { method: 'sendMessage', chat_id: m.chat.id, text: TEXT, reply_markup: { inline_keyboard: [[{ text: 'Play', web_app: { url: PUBLIC + '/' } }]] } };
   }
   // true if the request was for the bot
   async function hook(req, res) {
