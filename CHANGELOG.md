@@ -9,6 +9,7 @@ reads it, and only tagged releases go live (README, Releasing).
 - Olivine's crystals stand only on the sides it can grow from, and reach out the turn before it does. Glows, shadows and a lodestone's pull no longer cover the rocks beside them.
 - Aiming no longer outlines rocks: the line shows where the shot goes, and nothing else lights up.
 - Choosing an ability or a part fits on the screen on every phone, without scrolling. These screens now only ask you to choose: the ground ahead is named in the shaft as you enter it, and what you carry is at the bottom.
+- The field guide has a place of its own: the "?" on the home screen and in the pause menu. Opened during a run, it also has what you have only just reached.
 - Guns shows all ten steps of the bench: what you have, and what is still to come.
 
 ## 1.2.0 (2026-12-24)
