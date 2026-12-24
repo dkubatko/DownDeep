@@ -13,10 +13,17 @@ export const ZONES = [
   { id: 'inner', name: 'Inner core', from: 5150000, to: 6371000, rows: 44, bg: '#ecdcb9', rock: '#5b4a63', deep: '#2c2536', ink: '#f7ecd8', inkDeep: '#f7ecd8', sky: ['#f6ecd6', '#ddbf88'], glow: '#ffffff', hues: ['#5b4a63', '#52415a', '#67556f'], line: 'Solid again. As hot as the face of the sun.', light: true },
 ];
 export const CENTRE = 6371000, UNDER = 5;                     // UNDER: rows of open ground between one layer and the next
-// After the centre the only way on is up the far side: the same layers in reverse, then round again.
-export const zoneAt = i => { const n = i % 14; return ZONES[n < 7 ? n : 13 - n]; };
-export const depthAt = (i, k) => { const lap = Math.floor(i / 14), n = i % 14, z = zoneAt(i), e = 1.7, f = n < 7 ? Math.pow(k, e) : 1 - Math.pow(1 - k, e); return lap * 2 * CENTRE + (n < 7 ? z.from + (z.to - z.from) * f : CENTRE + (CENTRE - z.to) + (z.to - z.from) * f); };
-export const metres = m => m < 1000 ? [Math.round(m) + '', 'm'] : m < 100000 ? [(m / 1000).toFixed(1), 'km'] : [Math.round(m / 1000).toLocaleString('en-US'), 'km'];
+// Past the centre: through the black hole, and outwards from the middle of the galaxy. Distances in metres from there, and true as well. HOLE: the first of these layers.
+// To add a layer, add it here, its guardian to BOSSES, its strength to HP.at, its ground to GROUND, SHAPES (sim.js), PAINT (scene.js) and grain (rock.js)
+export const LY = 9.4607e15, HOLE = ZONES.length;
+export const SPACE = [
+  { id: 'disc', name: 'Accretion disc', from: 1.2e10, to: 5 * LY, rows: 34, bg: '#101b33', rock: '#a9c1e6', deep: '#3b5587', ink: '#13203c', inkDeep: '#f0f4fb', sky: ['#24406e', '#070b18'], glow: '#cfe0ff', hues: ['#a9c1e6', '#9ab3dc', '#b9ceee'], line: 'Rubble, circling the hole you came out of.' },
+  { id: 'arms', name: 'Spiral arms', from: 5 * LY, to: 5e4 * LY, rows: 36, bg: '#32143a', rock: '#dd93b5', deep: '#6d3a74', ink: '#3a1030', inkDeep: '#fbeaf3', sky: ['#5a2a63', '#130a1f'], glow: '#ffb7d0', hues: ['#dd93b5', '#cf84a8', '#e8a6c3'], line: 'Dust and gas. Stars are being born in here.' },
+  { id: 'halo', name: 'Dark halo', from: 5e4 * LY, to: 1e6 * LY, rows: 36, bg: '#12211f', rock: '#b7bda9', deep: '#48584f', ink: '#1c2620', inkDeep: '#eef2e4', sky: ['#22332f', '#05090a'], glow: '#d6e6cf', hues: ['#b7bda9', '#a9b09c', '#c5cab8'], line: 'Most of what is here cannot be seen.' },
+];
+export const LAYERS = [...ZONES, ...SPACE], LAST = LAYERS.length - 1, zoneAt = i => LAYERS[Math.min(i, LAST)], outside = i => i >= HOLE;
+export const depthAt = (i, k) => { const z = zoneAt(i); return outside(i) ? z.from * Math.pow(z.to / z.from, k) : z.from + (z.to - z.from) * Math.pow(k, 1.7); };
+export const metres = m => m < 1000 ? [Math.round(m) + '', 'm'] : m < 100000 ? [(m / 1000).toFixed(1), 'km'] : m < 1e9 ? [Math.round(m / 1000).toLocaleString('en-US'), 'km'] : m < 1e12 ? [Math.round(m / 1e9) + '', 'million km'] : m < 1e14 ? [(m / 1e12).toFixed(m < 1e13 ? 1 : 0), 'billion km'] : (l => [l < 10 ? l.toFixed(l < 1 ? 2 : 1) : Math.round(l).toLocaleString('en-US'), 'light years'])(m / LY);
 export const say = m => metres(m).join(' ');
 
 // Things you pass on the way. Real depths, rounded.
@@ -28,6 +35,9 @@ export const FACTS = [
   [1000000, 'Old sea floors sink past here'], [2100000, 'Plumes start to rise'], [2700000, 'Edge of the core, 3,700 °C'],
   [3400000, 'Earth’s magnetic field is made here'], [4300000, 'Iron, thin as water'],
   [5400000, 'Iron crystals, perhaps kilometres long'], [6000000, 'You weigh a seventh of what you did'],
+  [1.8e13, 'The star S2 races past here'], [.3 * LY, 'Young stars, in orbit'],
+  [6 * LY, 'A ring of gas'], [390 * LY, 'A cloud with alcohol in it'], [15000 * LY, 'The galaxy’s central bar ends'], [26700 * LY, 'The Sun, and home'],
+  [52000 * LY, 'A small galaxy, being torn apart'], [160000 * LY, 'Large Magellanic Cloud'], [300000 * LY, 'The farthest star clusters'],
 ];
 
 // ---------------------------------------------------------------- what is in the ground
@@ -41,6 +51,9 @@ export const KINDS = {
   vent: { name: 'Vent', from: 4, text: 'Erupts when its dots run out and breaks a shield. Break it first.' },
   float: { name: 'Molten iron', from: 5, text: 'Drifts sideways every turn. It needs no support, so it never falls.' },
   pole: { name: 'Lodestone', from: 5, text: 'Pulls your shots toward it.' },
+  moon: { name: 'Moon', from: 7, text: 'Circles its dark rock, one step every turn. Break the dark rock and all its moons fly off.' },
+  star: { name: 'Protostar', from: 8, text: 'Leave it alone. When its dots run out it lights up and burns the rock around it.' },
+  veil: { name: 'Dark matter', from: 9, text: 'You cannot see it until it is close or something hits it. Your aiming line still bounces off it.' },
 };
 
 // ---------------------------------------------------------------- guns: six different things for one finger to do. See docs/DESIGN.md
@@ -257,7 +270,7 @@ export const SHOP = {
   wind: { name: 'Dead man’s switch', text: () => 'Once per run, losing your last shield blasts the shaft clear and you carry on.', cost: [900] },
   swap: { name: 'Spare parts', text: () => 'Once per run, swap the gun parts you are offered.', cost: [900] },
 };
-export const CATCH = [14, 34, 58, 86], BANLEAST = 6, FIRSTWIN = 1000, PAY = [50, 25];                 // PAY: gems on the ledge, and how many more for every layer. CATCH: how near a shot must pass to pick something up. BANLEAST: abilities that must be left to be offered
+export const CATCH = [14, 34, 58, 86], BANLEAST = 6, FIRSTWIN = 1000, PAY = [50, 25], PACK = { abil: 7, part: 3, dense: 2, level: 14 };                 // PACK: what you choose at the start when you begin at the black hole, and how far on you are. PAY: gems on the ledge, and how many more for every layer. CATCH: how near a shot must pass to pick something up. BANLEAST: abilities that must be left to be offered
 
 // ---------------------------------------------------------------- what opens the other abilities. see: what you must have met to be told how. at(stats) counts toward n
 const down = id => s => s.beat.includes(id) ? 1 : 0;
@@ -293,6 +306,9 @@ export const BOSSES = [
   { id: 'plume', name: 'The Plume', text: 'It erupts after four turns. Do enough damage to calm it.', r: 60, hp: 1 },
   { id: 'dynamo', name: 'The Dynamo', text: 'Only the lit pole takes damage, and it pushes your shots aside.', r: 60, hp: 1 },
   { id: 'centre', name: 'The Centre', text: 'Its plates block your shots, and its pull bends them.', r: 72, hp: 1.1 },
+  { id: 'binary', name: 'The Binary', text: 'Put one star out, and the other lights it again three turns later. Put out both.', r: 36, hp: .9 },
+  { id: 'giant', name: 'The Red Giant', text: 'It swells every turn. Every hit shrinks it.', r: 86, hp: .7 },
+  { id: 'lens', name: 'The Lens', text: 'You cannot see it, but it bends your aiming line. Shoot where the line curls.', r: 40, hp: .9 },
 ];
 // and the ones that may be there instead, once you have been through that layer
 export const RIVALS = [
@@ -304,31 +320,33 @@ export const RIVALS = [
   { id: 'eddy', name: 'The Eddy', text: 'It carries your shots round with it, the other way every turn. The iron moons block them.', r: 60, hp: .78 },
 ];
 export const FOES = [...BOSSES, ...RIVALS], foe = id => FOES.find(b => b.id === id);
-// who waits at the end of a layer. On the way up the far side it is the one you did not meet on the way down
-export const foeAt = (zone, foes) => { const n = zone % 14, z = n < 7 ? n : 13 - n, a = BOSSES[z], b = RIVALS[z]; if (!b) return a; const second = foes?.[z] === b.id; return n < 7 === second ? b : a; };
+// who waits at the end of a layer
+export const foeAt = (zone, foes) => { const z = Math.min(zone, LAST), a = BOSSES[z], b = RIVALS[z]; return b && foes?.[z] === b.id ? b : a; };
 
 // Pressure: after the first win with a gun. Every step keeps the ones before it. Each gun climbs on its own
 export const HEAT = [null, 'Rock is 12% harder.', 'Guardians rise faster.', 'One shield fewer.', 'More of the rock is dark.', 'Choosing Health repairs one shield fewer.', 'Rock is 28% harder.', 'Guardians are a quarter tougher.', 'Special rocks appear twice as often.', 'Abilities come 20% slower.', 'Guardians move twice every third turn.'], HEATS = 10;
 export const heatHp = h => h >= 6 ? 1.28 : h >= 1 ? 1.12 : 1;
 
 // ---------------------------------------------------------------- balance
-// Strength of an ordinary rock where each layer begins; it climbs evenly between. After the centre it goes on at the rate of the last step
-export const HP = { at: [4.2, 12, 32, 66, 135, 260, 485, 840], boss: 17 }, ROOM = [3, 3, 2, 2, 2, 2, 2];   // ROOM: rows of clear ground you are let fall to, layer by layer
+// Strength of an ordinary rock where each layer begins; it climbs evenly between
+export const HP = { at: [4.2, 12, 32, 66, 135, 260, 485, 840, 1250, 1800, 2500], boss: 17 }, ROOM = [3, 3, 2, 2, 2, 2, 2];   // ROOM: rows of clear ground you are let fall to, layer by layer
 // What the ground is made of, layer by layer. cover: the share of it that is rock. size: cells to a clump. bury: how far the rock that holds a clump
 // tends to sit behind the rest of it. dark: the odds of any other rock being fixed as well. Keep cover well under .55, or clumps run together
 export const GROUND = {
   soil: { cover: .42, size: [3, 6], bury: .2 }, lime: { cover: .44, size: [4, 8], bury: .4 }, granite: { cover: .47, size: [5, 9], bury: .6 }, upper: { cover: .45, size: [4, 8], bury: .8 },
   lower: { cover: .47, size: [4, 9], bury: 1 }, outer: { cover: .42, size: [2, 5], bury: 0 }, inner: { cover: .49, size: [5, 10], bury: 1, dark: .06 },
+  disc: { cover: .42, size: [2, 5], bury: .3 }, arms: { cover: .45, size: [4, 8], bury: .6 }, halo: { cover: .45, size: [4, 9], bury: .5 },
 };
-// Once you have been through a layer it may be different ground the next time. Never the same twice in one run
+// Once you have been through a layer it may be different ground the next time. Never the same twice in one run. not: the layers it does not suit
+const FLOATS = [5, 7];
 export const SEAMS = {
   vein: { name: 'Gem vein', line: 'More than twice the gems, in harder rock.' },
   damp: { name: 'Firedamp', line: 'Gas pockets everywhere.' },
   pocket: { name: 'Crystal cave', line: 'Far more geodes.' },
-  hang: { name: 'Hanging rock', line: 'Bigger clumps, each still held by one anchor.', not: 5, size: 1.75 },
-  cols: { name: 'Columns', line: 'Tall rock with narrow gaps.', not: 5, shapes: [[1, 1, 1], [1, 2, 3], [1, 3, 4], [1, 4, 1]] },
-  beds: { name: 'Beds', line: 'Wide, flat rock. The way through is round the ends.', not: 5, shapes: [[1, 1, 1], [2, 1, 2], [3, 1, 4], [4, 1, 2]] },
+  hang: { name: 'Hanging rock', line: 'Bigger clumps, each still held by one anchor.', not: FLOATS, size: 1.75 },
+  cols: { name: 'Columns', line: 'Tall rock with narrow gaps.', not: FLOATS, shapes: [[1, 1, 1], [1, 2, 3], [1, 3, 4], [1, 4, 1]] },
+  beds: { name: 'Beds', line: 'Wide, flat rock. The way through is round the ends.', not: FLOATS, shapes: [[1, 1, 1], [2, 1, 2], [3, 1, 4], [4, 1, 2]] },
 };
-export const seamAt = (zone, seams) => { const n = zone % 14; return SEAMS[seams?.[n < 7 ? n : 13 - n]]; };
+export const seamAt = (zone, seams) => SEAMS[seams?.[zone]];
 export const hpAt = (i, k) => { const A = HP.at, n = A.length - 1, g = i + k, q = Math.min(n - 1, Math.floor(g)); return A[q] * Math.pow(A[q + 1] / A[q], g - q); };
 export const xpNeed = l => 41 + l * 22;
