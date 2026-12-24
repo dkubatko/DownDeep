@@ -81,7 +81,7 @@ export function learn(run, w, e) {
     case 'item': { const v = Math.round((3 + w.gen.zone) * s.ore * 2) / 2; run.ore += v; e.v = v; return 'ore'; }
     case 'feat': { const q = MODS[run.gun][e.id]?.goal; if (!q) break; run.did[e.id] = q.top ? Math.max(run.did[e.id] || 0, e.n) : (run.did[e.id] || 0) + e.n; break; }
     case 'fire': if (!e.again) n.turns++; break;
-    case 'turn': n.fellMax = Math.max(n.fellMax, e.fell); n.hitMax = Math.max(n.hitMax, e.hits); break;
+    case 'turn': e.best = e.broke >= 8 && e.broke > (n.burst || 0); if (e.best) n.burst = e.broke; n.fellMax = Math.max(n.fellMax, e.fell); n.hitMax = Math.max(n.hitMax, e.hits); break;
     case 'bossdown': n.bosses++; run.beat.push(e.b.id); if (e.clean) n.clean++; return taught(run, XPBOSS, s) ? 'gun' : null;
     case 'layer': { const v = Math.round((14 + 7 * e.zone) * s.ore); run.ore += v; e.v = v; if (e.last) run.won = true; return 'layer'; }
   }

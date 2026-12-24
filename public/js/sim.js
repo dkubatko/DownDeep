@@ -146,7 +146,8 @@ export class World {
   }
   fall(r) {
     if (!this.rocks.has(r.id)) return; const s = this.s, [x, y] = this.mid(r); this.emit('fall', { r, x, y });
-    if (s.cave) { const hit = new Set(); for (const c of new Set(r.cells.map(q => q[0]))) { const bot = Math.max(...r.cells.filter(q => q[0] === c).map(q => q[1])); for (let y = bot + 1; y < this.top + ROWS; y++) { const q = this.at(c, y); if (q && q !== r) { if (!q.shake) hit.add(q); break; } } } this.credit('fall', r.hp); this.smash(r, 'fall'); const d = r.max * s.cave; for (const q of hit) { const [a, b] = this.mid(q); s.slide ? this.queue.push({ t: .14, f: () => this.burst(a, b, 58, d, 'slide') }) : this.queue.push({ t: .14, f: () => this.hurt(q, d, { how: 'cave' }) }); } }
+    // it lands on what is below it, also on rock that is still coming up under the floor (two rows of it, on every screen)
+    if (s.cave) { const hit = new Set(); for (const c of new Set(r.cells.map(q => q[0]))) { const bot = Math.max(...r.cells.filter(q => q[0] === c).map(q => q[1])); for (let y = bot + 1; y < this.top + ROWS + 2; y++) { const q = this.at(c, y); if (q && q !== r) { if (!q.shake) hit.add(q); break; } } } this.credit('fall', r.hp); this.smash(r, 'fall'); const d = r.max * s.cave; for (const q of hit) { const [a, b] = this.mid(q); s.slide ? this.queue.push({ t: .14, f: () => { this.burst(a, b, 58, d, 'slide'); if (!this.seen(q)) this.hurt(q, d, { how: 'slide' }); } }) : this.queue.push({ t: .14, f: () => this.hurt(q, d, { how: 'cave' }) }); } }
     else { this.credit('fall', r.hp); this.smash(r, 'fall'); }
   }
 
@@ -173,10 +174,12 @@ export class World {
   static draw([sx, sy], [tx, ty]) {
     const dx = tx - RIG.x, dy = ty - RIG.y, L = Math.hypot(dx, dy) || 1, X = sx - RIG.x, Y = sy - RIG.y, side = (dx * Y - dy * X) / L, k = clamp((dx * X + dy * Y) / L / L, .22, .78), w = clamp((Math.hypot(tx - sx, ty - sy) - 14) / 50, 0, 1); return { a: Math.atan2(dy, dx), L, h: clamp(side / (4 * k * (1 - k)) * w, -L * .5, L * .5) };
   }
-  // the line itself, a point every STEP, dx beside the middle one. After T it goes on straight, as far as the walls, the floor or the line
+  // the line itself, a point every STEP, dx beside the middle one. After T it goes on straight, as far as the walls, the floor or the line.
+  // What pulls at shots bends the whole line, and the aim shows it bent: the middle is walked again step by step, turned a little more by each pull (off)
   path(a, L, h, dx = 0) {
     const X = Math.cos(a), Y = Math.sin(a), P = [], cx = RIG.x + X * L / 2 - Y * h * 2, cy = RIG.y + Y * L / 2 + X * h * 2, ex = RIG.x + X * L, ey = RIG.y + Y * L, R = this.gun.r, N = 48; let px, py, left = 0, tx = X, ty = Y;
-    let under = false; const put = (x, y, ux, uy) => { const u = x - uy * dx, v = y + ux * dx; if (v > 6) under = true; if (P.length && (u < X0 - 2 || u > X1 + 2 || v > ROWS * CELL - R || v < 3 && uy < 0 && under)) return false; P.push([u, v, ux, uy]); return true; };
+    const W = this.pulls(); let rx, ry, mx, my, off = 0; const warp = (x, y, ux, uy) => { if (!W.length) return [x, y, ux, uy]; if (mx === undefined) { mx = x; my = y; } else { const l = Math.hypot(x - rx, y - ry), t = Math.atan2(uy, ux) + off, c = Math.cos(t), s = Math.sin(t); mx += c * l; my += s * l; const [p, q] = bend(W, mx, my, c, s, l); off += Math.atan2(c * q - s * p, c * p + s * q); } rx = x; ry = y; const t = Math.atan2(uy, ux) + off; return [mx, my, Math.cos(t), Math.sin(t)]; };
+    let under = false; const put = (...o) => { const [x, y, ux, uy] = warp(...o), u = x - uy * dx, v = y + ux * dx; if (v > 6) under = true; if (P.length && (u < X0 - 2 || u > X1 + 2 || v > ROWS * CELL - R || v < 3 && uy < 0 && under)) return false; P.push([u, v, ux, uy]); return true; };
     const at = q => [(1 - q) ** 2 * RIG.x + 2 * q * (1 - q) * cx + q * q * ex, (1 - q) ** 2 * RIG.y + 2 * q * (1 - q) * cy + q * q * ey], along = q => { const u = (1 - q) * (cx - RIG.x) + q * (ex - cx), v = (1 - q) * (cy - RIG.y) + q * (ey - cy), l = Math.hypot(u, v) || 1; return [u / l, v / l]; };
     // round a tight bend the row closes up, or its inside would double back on itself
     if (dx) { let k = 0; for (let i = 0, [u, v] = along(0), [x, y] = at(0); i < N; i++) { const [m, n] = along((i + 1) / N), [X1, Y1] = at((i + 1) / N); k = Math.max(k, Math.abs(u * n - v * m) / (Math.hypot(X1 - x, Y1 - y) || 1)); [u, v, x, y] = [m, n, X1, Y1]; } dx *= Math.max(.25, Math.min(1, .75 / (k * this.row()[0] * -1 || 1e-9))); }
@@ -195,9 +198,11 @@ export class World {
   flip() { if (this.state !== 'fly' || !this.flips) return false; const l = this.shots.filter(b => b.gun && !b.drill && !b.gone && !b.path); if (!l.length) return false; this.flips--; for (const b of l) { b.vx = -b.vx; b.vy = -b.vy; b.age = Math.min(b.age, 1.5); } this.emit('flip', { l: l.map(b => [b.x, b.y, Math.atan2(b.vy, b.vx)]) }); return true; }
   steer(a) { if (this.ray) this.ray.want = clamp(a, .12, Math.PI - .12); }
   burn(on) { if (this.ray) this.ray.on = on; }
+  // everything that bends a shot just now: a guardian's pull, and lodestones. The same for every gun, and for the aim
+  pulls() { return [...(this.boss && this.boss.hp > 0 ? wells(this.boss) : []), ...(this.poles || []).filter(r => this.rocks.has(r.id) && this.y(r.cells[0][1]) < ROWS * CELL).map(r => { const [x, y] = this.mid(r); return { x, y, k: 1.2, far: 120 }; })]; }
   // the light: where it goes, what it touches. Walls and rock each count as a corner
   beam(a, x = RIG.x, y = RIG.y, corners = this.s.corners, skip = null) {
-    let vx = Math.cos(a), vy = Math.sin(a), n = corners, left = 1300 + 340 * Math.max(0, corners - 3), thru = skip; const pts = [[x, y]], met = [], F = ROWS * CELL, R = this.gun.r, W = [...(this.boss ? wells(this.boss) : []), ...(this.poles || []).filter(r => this.rocks.has(r.id)).map(r => { const [x, y] = this.mid(r); return { x, y, k: .8, far: 120 }; })];
+    let vx = Math.cos(a), vy = Math.sin(a), n = corners, left = 1300 + 340 * Math.max(0, corners - 3), thru = skip; const pts = [[x, y]], met = [], F = ROWS * CELL, R = this.gun.r, W = this.pulls();
     while (left > 0) {
       if (W.length) { [vx, vy] = bend(W, x, y, vx, vy, 5); const q = Math.hypot(vx, vy); vx /= q; vy /= q; if (left % 25 === 0) pts.push([x, y]); } x += vx * 5; y += vy * 5; left -= 5; let nx = 0, ny = 0, wall = 1; if (x < X0 + R) { x = X0 + R; nx = 1; } else if (x > X1 - R) { x = X1 - R; nx = -1; } if (y > F - R) { y = F - R; ny = -1; } if (y < RIG.y) break;
       if (thru && !this.over(x, y, R, thru)) thru = null; const h = this.touch(x, y, R, thru); if (h) { nx = h.nx; ny = h.ny; x += nx * h.o; y += ny * h.o; wall = 0; } if (!nx && !ny) continue;
@@ -239,9 +244,9 @@ export class World {
   // where a shot fired this way would go; used for the aiming line. Same collisions, no consequences.
   trace(a, bounces, far = 900) {
     a = clamp(a, .12, Math.PI - .12); const g = this.gun; if (g.lodge) return this.lanes(a, 300, 0, [0])[0]; if (g.light) { const B = this.beam(a, undefined, undefined, Math.min(bounces, this.s.corners)); return { pts: B.pts, hit: B.met.find(m => !m.wall)?.r || B.met.find(m => m.boss)?.boss || null }; }
-    let x = RIG.x, y = RIG.y, vx = Math.cos(a), vy = Math.sin(a), left = far, R = g.r * this.s.size, n = bounces, sp = g.speed, W = this.boss ? wells(this.boss) : [], pierce = this.s.pierce + (this.s.m.flech ? 1 : 0), thru = null; const pts = [[x, y]], on = []; let hit = null, F = ROWS * CELL;
+    let x = RIG.x, y = RIG.y, vx = Math.cos(a), vy = Math.sin(a), left = far, R = g.r * this.s.size, n = bounces, sp = g.speed, W = this.pulls(), pierce = this.s.pierce + (this.s.m.flech ? 1 : 0), thru = null; const pts = [[x, y]], on = []; let hit = null, F = ROWS * CELL;
     while (left > 0) {
-      if (W.length && !g.heavy) { [vx, vy] = bend(W, x, y, vx, vy, 4); const s = Math.hypot(vx, vy); vx /= s; vy /= s; if (left % 20 === 0) pts.push([x, y]); } if (g.heavy) { const dt = 4 / sp; vx *= sp; vy = vy * sp + g.fall * dt; sp = Math.hypot(vx, vy); vx /= sp; vy /= sp; if (left % 24 === 0) pts.push([x, y]); } x += vx * 4; y += vy * 4; left -= 4;
+      if (W.length && !g.heavy) { [vx, vy] = bend(W, x, y, vx, vy, 4); const s = Math.hypot(vx, vy); vx /= s; vy /= s; if (left % 20 === 0) pts.push([x, y]); } if (g.heavy) { const dt = 4 / sp; vx *= sp; vy = vy * sp + g.fall * dt; for (const q of W) { const dx = q.x - x, dy = q.y - y, d = Math.hypot(dx, dy) || 1; if (d < q.far) { vx += (dx / d * q.k - dy / d * (q.w || 0)) * 900 * dt; vy += (dy / d * q.k + dx / d * (q.w || 0)) * 900 * dt; } } sp = Math.hypot(vx, vy); vx /= sp; vy /= sp; if (left % 24 === 0) pts.push([x, y]); } x += vx * 4; y += vy * 4; left -= 4;
       let nx = 0, ny = 0; if (x < X0 + R) { x = X0 + R; nx = 1; } else if (x > X1 - R) { x = X1 - R; nx = -1; } if (y > F - R) { y = F - R; ny = -1; if (g.heavy) { on.push([x, y]); break; } } if (y < RIG.y && vy < 0) break; if (nx && g.heavy) { vx = -vx * .7; continue; }
       if (thru && !this.over(x, y, R, thru)) thru = null; const h = this.touch(x, y, R, thru); if (h) { hit ||= h.r || h.boss; if (pierce > 0 && h.r) { pierce--; thru = h.r; continue; } nx = h.nx; ny = h.ny; x += nx * h.o; y += ny * h.o; }
       if (nx || ny) { pts.push([x, y]); on.push([x, y]); if (n-- <= 0) return { pts, hit, on }; if (g.heavy) { [vx, vy, sp] = this.recoil(vx, vy, sp, nx, ny); if (sp < 75) break; continue; } const d = vx * nx + vy * ny; if (d < 0) { vx -= 2 * d * nx; vy -= 2 * d * ny; } }
@@ -277,8 +282,7 @@ export class World {
     if (b.gone) return; const s = this.s, g = this.gun, F = ROWS * CELL; b.age += dt; if (b.stuck) { b.st += dt; if (this.held(b)) { if (b.to - b.d > .05) { b.d += (b.to - b.d) * Math.min(1, dt * 34); this.along(b); } return; } b.stuck = false; b.in = b.thru = null; this.hold = 0; } if (b.ret) { this.pull(b, dt); return; } if (b.path) { this.thread(b, dt); return; } if (g.heavy && b.gun && !b.drill) { this.drop1(b, dt); return; } let vx = b.vx, vy = b.vy; const tired = g.gain ? 5 : 3.2;
     if (b.age > tired && !b.shard && !b.drill) vy -= (b.age - tired) * .34 * dt;                                                          // homesick: nothing bounces for ever
     if (s.lode && b.gun && !b.drill) { const q = this.near(b); if (q) { const d = Math.hypot(q[0] - b.x, q[1] - b.y) || 1, k = s.lode * 2.6 * dt * clamp(1.2 - b.age * .12, 0, 1); vx += (q[0] - b.x) / d * k; vy += (q[1] - b.y) / d * k; } }
-    for (const r of this.poles || (this.poles = [])) if (this.rocks.has(r.id) && !b.drill) { const [px, py] = this.mid(r), d = Math.hypot(px - b.x, py - b.y); if (d < 120 && d > 8) { const k = 5.5 * dt * (1 - d / 130); vx += (px - b.x) / d * k; vy += (py - b.y) / d * k; } }
-    if (this.boss && b.gun && !b.drill) { const W = wells(this.boss); if (W.length) [vx, vy] = bend(W, b.x, b.y, vx, vy, b.sp * dt); }
+    if (b.gun && !b.drill) { const W = this.pulls(); if (W.length) [vx, vy] = bend(W, b.x, b.y, vx, vy, b.sp * dt); }
     const n = Math.hypot(vx, vy) || 1; vx /= n; vy /= n; const dist = b.sp * dt; b.dist = (b.dist || 0) + dist; const parts = Math.ceil(dist / Math.min(6, Math.max(3, b.r))); b.vx = vx; b.vy = vy;
     for (let i = 0; i < parts && !b.gone; i++) {
       b.x += b.vx * dist / parts; b.y += b.vy * dist / parts;
@@ -315,7 +319,7 @@ export class World {
   }
   // a slug: it has weight. Speed is what hurts, and it keeps little of it
   drop1(b, dt) {
-    const g = this.gun, s = this.s, F = ROWS * CELL; let vx = b.vx * b.sp, vy = b.vy * b.sp + g.fall * dt; for (const q of this.boss ? wells(this.boss) : []) { const dx = q.x - b.x, dy = q.y - b.y, d = Math.hypot(dx, dy) || 1; if (d < q.far) { vx += (dx / d * q.k - dy / d * (q.w || 0)) * 900 * dt; vy += (dy / d * q.k + dx / d * (q.w || 0)) * 900 * dt; } } b.sp = Math.min(1500, Math.hypot(vx, vy)) || 1; b.vx = vx / b.sp; b.vy = vy / b.sp; const dist = b.sp * dt, n = Math.ceil(dist / 6);
+    const g = this.gun, s = this.s, F = ROWS * CELL; let vx = b.vx * b.sp, vy = b.vy * b.sp + g.fall * dt; for (const q of this.pulls()) { const dx = q.x - b.x, dy = q.y - b.y, d = Math.hypot(dx, dy) || 1; if (d < q.far) { vx += (dx / d * q.k - dy / d * (q.w || 0)) * 900 * dt; vy += (dy / d * q.k + dx / d * (q.w || 0)) * 900 * dt; } } b.sp = Math.min(1500, Math.hypot(vx, vy)) || 1; b.vx = vx / b.sp; b.vy = vy / b.sp; const dist = b.sp * dt, n = Math.ceil(dist / 6);
     for (let i = 0; i < n && !b.gone; i++) {
       b.x += b.vx * dist / n; b.y += b.vy * dist / n; if (b.x < X0 + b.r || b.x > X1 - b.r) { b.x = clamp(b.x, X0 + b.r, X1 - b.r); b.vx = b.x < 180 ? Math.abs(b.vx) * .7 : -Math.abs(b.vx) * .7; this.emit('wall', { x: b.x, y: b.y, b }); } if (b.y > F - b.r) { this.rest(b, true); return; }
       this.grab(b);

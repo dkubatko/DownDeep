@@ -5,6 +5,12 @@ reads it, and only tagged releases go live (README, Releasing).
 
 ## Unreleased
 
+- Guns: more room for the skill tree. Choosing a skill no longer restarts the picture above, its text stays in one place, and nothing scrolls.
+- Magnets pull on every gun. Lodestones, the Dynamo, the Eddy and the Centre now bend needles too, and the aiming line shows it for every gun.
+- Cave-in: falling rock also hits the rock you can see just below the floor.
+- The big number for a good turn now shows only when it is your best turn of the run, eight rocks or more.
+- With Running start, the ability bar says why it is not empty at the start of a run.
+
 ## 1.3.0 (2026-12-24)
 
 Progress between runs is rebuilt. There are now three places for it, each with one way to grow.

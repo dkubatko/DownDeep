@@ -93,7 +93,7 @@ export class View {
       case 'mend': { for (const r of e.from || []) { const [x, y] = w.mid(r); for (let i = 0; i < 4; i++) this.add({ k: 'feed', x, y, x1: e.b.x, y1: e.b.y, life: .5 + i * .1 }); r.swell = 1; } if (e.got >= 1) this.pop('mend', e.b.x, e.b.y - 60, e.got, LEAF, '+'); break; }
       case 'level': this.lvlPop = 1; break;
       case 'wind': this.shake = 1.4; this.add({ k: 'ring', x: 180, y: -20, R: 520, life: .8 }); break;
-      case 'turn': if (e.broke >= 5) this.combo = { n: e.broke, fell: e.fell, t: 0 }; break;
+      case 'turn': if (e.best) this.combo = { n: e.broke, t: 0 }; break;                                              // only when it beats everything so far this run
     }
   }
   // a number that says what just did that. Hits close together add up into one
@@ -254,6 +254,8 @@ export class View {
   bar(g, w, c, dt) {
     const run = g.run, k = clamp(run.owed > 0 ? 1 : run.xp / xpNeed(run.level)); this.xpShown = k < this.xpShown - .02 && !this.lvlPop ? k : lerp(this.xpShown, k, 1 - Math.pow(.002, dt)); const p = this.lvlPop, f = p > .45 ? 1 : this.xpShown, y = this.barY = (this.dock - this.oy) / this.s + 8, x1 = X1 - 17, col = this.Z.light ? '#8a4f10' : '#ffd38a', H = 5 + p * 3; this.barX = lerp(X0, x1, f); this.fed = Math.max(0, (this.fed || 0) - dt * 5);
     c.fillStyle = alpha(this.fg, .15); c.beginPath(); c.roundRect(X0, y - 2.5, x1 - X0, 5, 2.5); c.fill(); if (f > .012) { const n = Math.max(5, (x1 - X0) * f); if (!this.Z.light && (p || this.fed)) this.scene.halo(c, X0 + n, y, 16 + p * 40, col, .5 * Math.max(p, this.fed)); c.fillStyle = mix(col, '#ffffff', Math.max(p, this.fed * .5) * .6); c.beginPath(); c.roundRect(X0, y - H / 2, n, H, H / 2); c.fill(); }
+    // a bar that is not empty at the start says why
+    if (run.shop.prime && !run.n.turns && w.state === 'aim' && !run.owed) type(c, 'Running start', X0, y - 11, 13.5, alpha(this.fg, .8), 550, 'n', 'left');
     // what it fills toward: a card
     const s = 1 + p * .5; c.save(); c.translate(X1 - 6, y); c.scale(s, s); c.rotate(.14); c.beginPath(); c.roundRect(-5.2, -6.5, 10.4, 13, 2); if (p > .1 || f > .985) { c.fillStyle = col; c.fill(); } else { c.strokeStyle = alpha(this.fg, .6); c.lineWidth = 1.4; c.stroke(); } c.restore();
     for (const [x, q, r] of this.motes) { c.fillStyle = col; c.beginPath(); c.arc(x, q, r, 0, TAU); c.fill(); } this.motes.length = 0;
@@ -350,7 +352,7 @@ export class View {
   wrap(c, s, x, y, max, size, col, w, lh, al) { c.font = font(size, w); const L = ['']; for (const q of s.split(' ')) { const l = L[L.length - 1]; if (l && c.measureText(l + ' ' + q).width > max) L.push(q); else L[L.length - 1] = l ? l + ' ' + q : q; } L.forEach((l, i) => type(c, l, x, y + i * lh, size, col, w, 'n', al)); return L.length; }
   words(w, c, dt) {
     const T = this.title; if (T) { T.t += dt; const f = this.fg; if (T.t < T.life) { const o = ease.out(clamp(T.t * 3.2)) * (1 - ease.in(clamp((T.t - T.life + .3) / .3))), L = -this.ox / this.s, Wd = this.vw / this.s, h = 66 * o; c.save(); c.fillStyle = f; c.fillRect(L, 64 - h / 2, Wd, h); c.beginPath(); c.rect(L, 64 - h / 2, Wd, h); c.clip(); const z = this.fit(c, T.a, 316, 38, 600, 'e'); type(c, T.a, 180, 64 + z * .35, z, this.Z.bg, 600, 'e', 'center'); c.restore(); } if (T.t > T.life) this.title = null; }
-    const C = this.combo; if (C) { C.t += dt; const k = C.t, a = clamp((1.15 - k) * 4), e = .94 + .06 * ease.out(clamp(k * 5)); if (a > 0) { c.save(); c.globalAlpha = a; c.translate(180, F * .46); c.scale(e, e); const s = String(C.n), z = 52 + Math.min(24, C.n), l = C.fell >= C.n * .6 ? 'came down' : 'broken'; type(c, s, 0, 0, z, this.fg, 500, 'e', 'center'); type(c, l, 0, 24, 16, alpha(this.fg, .85), 550, 'n', 'center'); c.restore(); } else this.combo = null; }
+    const C = this.combo; if (C) { C.t += dt; const k = C.t, a = clamp((1.15 - k) * 4), e = .94 + .06 * ease.out(clamp(k * 5)); if (a > 0) { c.save(); c.globalAlpha = a; c.translate(180, F * .26); c.scale(e, e); const s = String(C.n), z = 52 + Math.min(24, C.n), l = 'rocks, your best turn this run'; type(c, s, 0, 0, z, this.fg, 500, 'e', 'center'); type(c, l, 0, 24, 16, alpha(this.fg, .85), 550, 'n', 'center'); c.restore(); } else this.combo = null; }
   }
   // a hint fades right out while you aim, and comes back only if you change your mind
   hints(g, c, dt) {

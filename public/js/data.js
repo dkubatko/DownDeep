@@ -198,7 +198,7 @@ export const ABIL = {
   frac: { name: 'Fracture', v: [.15, .25, .35], text: v => `Rock shatters as soon as it drops below ${pc(v)} strength.` },
   pierce: { name: 'Tungsten tip', v: [4, 3, 2], not: ['slug', 'scatter', 'needle', 'prism', 'comet'], text: v => `${v > 2 ? `Every ${nth(v)}` : 'Every other'} ball goes straight through the first rock it hits.` },
   brake: { name: 'Brake', v: [7, 6, 5], text: v => `Every ${v}th turn, the ground does not rise.` },
-  quake: { name: 'Tremor', v: [.5, .9, 1.5], text: (v, g, k = 1) => `Each turn ends with a tremor that does ${dm(v * k)} damage to all rock in view. Grows with depth.` },
+  quake: { name: 'Tremor', v: [.5, .9, 1.5], text: (v, g, k = 1) => `Each turn ends with a tremor that does ${dm(v * k)} damage to all rock above the floor. Grows with depth.` },
   back: { name: 'Backstop', v: [2, 4, 7], not: ['slug', 'scatter', 'needle', 'prism'], text: (v, g) => g === 'comet' ? `When the comet returns, it is sent back down ${['once', 'twice', 'three times'][[2, 4, 7].indexOf(v)]}.` : `The first ${v} balls to return are sent back down.` },
 };
 // What anyone can be offered beside abilities. They take no slot
