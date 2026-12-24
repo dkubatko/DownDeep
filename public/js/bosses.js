@@ -1,5 +1,6 @@
 // Guardians: where their bodies are, what each part takes, and what they do with a turn. Pure, like sim.js. Drawing is in guardians.js.
-// Six are formations with a shape of their own. Only the last one, the Centre, is a sphere.
+// Two live in every layer but the last, and a run meets one of them. The Centre is always the Centre.
+// Those made of pieces keep them in b.bits, each with strength of its own; b.hp is what is left of all of them.
 import { COLS, CELL, ROWS, X0, X1 } from './data.js';
 const F = ROWS * CELL, TAU = Math.PI * 2, { hypot, sin, cos, PI, min, max, floor, round } = Math, clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 
@@ -36,8 +37,24 @@ const XA = 62, XB = 298, UP = 32, RUN = XB - XA, BEND = PI * UP, LAP = RUN + BEN
 export const road = d => { const k = d < 0 ? 0 : floor(d / LAP), m = d - k * LAP, dir = k % 2 ? -1 : 1, y = 392 - k * UP * 2, from = dir > 0 ? XA : XB; if (m <= RUN) return [from + dir * m, y, dir > 0 ? 0 : PI]; const a = (m - RUN) / UP; return [from + dir * RUN + dir * sin(a) * UP, y - UP + cos(a) * UP, dir > 0 ? -a : PI + a]; };
 export const HOME = 300, STRIDE = 128;
 
+// ------------------------------------------------------------------ the second of each layer
+export const HOLES = [72, 180, 288], HOLE = 39;                         // the Warren: where its chambers are, and how big
+export const SHELL = 50, MOUTH = [41, -19, 25];                        // the Nautilus: its shell, and its mouth, measured toward the way it swims
+// the Arch: seven stones from foot to foot, each cut to fit the next
+export const stoneOf = i => { const P = [], a0 = PI - (i - .47) * PI / 6, a1 = PI - (i + .47) * PI / 6, foot = a => a < 0 || a > PI, at = (a, rx, ry) => foot(a) ? [180 + (a > PI ? -rx : rx), 30] : [180 + cos(a) * rx, -sin(a) * ry]; for (let k = 0; k <= 3; k++) P.push(at(a0 + (a1 - a0) * k / 3, 150, 122)); for (let k = 3; k >= 0; k--) P.push(at(a0 + (a1 - a0) * k / 3, 94, 68)); return P; };
+export const stoneMid = i => { const a = PI - i * PI / 6; return [180 + cos(a) * 122, -sin(a) * 95 + (i % 6 ? 0 : 6)]; };
+export const PLATES = 6, SHELLR = 63, plateAt = (b, i, k = 0) => { const a = b.spin + (i + k) / PLATES * TAU; return [b.x + cos(a) * SHELLR, b.y + sin(a) * SHELLR]; };      // the Thunderegg
+export const MOONR = 90, moonAt = (b, i) => { const a = b.spin + i / 3 * TAU; return [b.x + cos(a) * MOONR, b.y + sin(a) * MOONR]; };                                   // the Eddy
+const SWELL = [54, 38, 26], alive = (b, f) => b.bits.map((q, i) => q.hp > 0 ? { ...f(q, i), mul: 1, part: 'piece', i } : null).filter(Boolean);
+
 // ------------------------------------------------------------------ where everything is right now
 const BODY = {
+  warren(b) { return alive(b, (q, i) => ({ x: HOLES[i], y: b.y, r: HOLE })); },
+  nautilus(b) { return [{ x: b.x, y: b.y, r: SHELL, mul: .3, part: 'core' }, { x: b.x + b.dir * MOUTH[0], y: b.y + MOUTH[1], r: MOUTH[2], mul: b.shut ? .3 : 2, part: 'mouth' }]; },
+  arch(b) { return alive(b, (q, i) => poly(at(stoneOf(i), 0, b.y))); },
+  egg(b) { const S = [{ x: b.x, y: b.y, r: 28, mul: 1, part: 'core' }]; b.plate.forEach((h, i) => { if (h > 0) S.push({ a: plateAt(b, i, -.42), b: plateAt(b, i, .42), r: 10, mul: 1, part: 'shell', i }); }); return S; },
+  swell(b) { return alive(b, q => ({ x: q.x, y: q.y, r: q.r })); },
+  eddy(b) { const S = [{ x: b.x, y: b.y, r: 43, mul: 1, part: 'core' }]; for (let i = 0; i < 3; i++) { const [x, y] = moonAt(b, i); S.push({ x, y, r: 15, mul: 0, part: 'plate', i }); } return S; },
   root(b) { const S = [poly(at(TUBER, b.x, b.y), { mul: 1, part: 'core' })]; b.roots.forEach((r, i) => { for (let j = 0; j < r.hp.length; j++) S.push({ a: rootNode(b, i, j), b: rootNode(b, i, j + 1), r: rootW(r.hp.length, j), mul: 1, part: 'root', i, j }); }); return S; },
   levi(b) { return b.seg.map((h, i) => { const [x, y] = road(b.s - i * LINK); return { x, y, r: i ? 17 : 22, mul: i || b.seg.length < 2 ? 1 : .5, part: 'seg', i }; }).filter(s => s.x > X0 - 6); },
   fault(b) { return [poly(slabOf(b, -1), { mul: .3, part: 'slab' }), poly(slabOf(b, 1), { mul: .3, part: 'slab' }), { a: [b.gx - GAP, b.y + 104], b: [b.gx + GAP, b.y + 104], r: 12, mul: 2, part: 'vein' }]; },
@@ -47,15 +64,23 @@ const BODY = {
   centre(b) { const S = [{ x: b.x, y: b.y, r: b.r, mul: 1, part: 'core' }]; for (let i = 0; i < (b.plates || 0); i++) { const a = b.spin + i / b.plates * TAU; S.push({ x: b.x + cos(a) * (b.r + 30), y: b.y + sin(a) * (b.r + 30), r: 13, mul: 0, part: 'plate' }); } return S; },
 };
 export const bodyOf = b => BODY[b.id](b);
-// what bends a shot: k > 0 draws it in, k < 0 throws it off
-export const wells = b => b.id === 'dynamo' ? [-1, 1].map(q => ({ x: 180 + q * 118, y: b.y, k: q === b.live ? -.95 : .7, far: 170 })) : b.pull ? [{ x: b.x, y: b.y, k: b.pull, far: 210 }] : [];
-export function bend(W, x, y, vx, vy, dist) { for (const q of W) { const dx = q.x - x, dy = q.y - y, d = hypot(dx, dy) || 1; if (d < q.far) { const k = q.k * dist * .0066 * (1 - d / (q.far * 1.1)); vx += dx / d * k; vy += dy / d * k; } } return [vx, vy]; }
+// what bends a shot: k > 0 draws it in, k < 0 throws it off, w carries it round
+export const wells = b => b.id === 'dynamo' ? [-1, 1].map(q => ({ x: 180 + q * 118, y: b.y, k: q === b.live ? -.95 : .7, far: 170 })) : b.id === 'eddy' ? [{ x: b.x, y: b.y, k: .22, w: b.dir * 1.15, far: 205 }] : b.pull ? [{ x: b.x, y: b.y, k: b.pull, far: 210 }] : [];
+export function bend(W, x, y, vx, vy, dist) { for (const q of W) { const dx = q.x - x, dy = q.y - y, d = hypot(dx, dy) || 1; if (d < q.far) { const f = dist * .0066 * (1 - d / (q.far * 1.1)), k = q.k * f, w = (q.w || 0) * f; vx += dx / d * k - dy / d * w; vy += dy / d * k + dx / d * w; } } return [vx, vy]; }
 // the piece a blast at (x, y) would reach first
 export const nearest = (S, x, y) => { let d = 1e9, best = S[0]; for (const s of S) { if (s.part === 'plate') continue; const cx = s.pts ? clamp(x, s.x0, s.x1) : s.a ? (s.a[0] + s.b[0]) / 2 : s.x, cy = s.pts ? clamp(y, s.y0, s.y1) : s.a ? (s.a[1] + s.b[1]) / 2 : s.y, q = hypot(x - cx, y - cy) - (s.r || 0); if (q < d) { d = q; best = s; } } return [best, d]; };
-export const heart = b => { if (b.id === 'levi') { const [x, y] = road(b.s); return [clamp(x, X0, X1), y]; } if (b.id === 'fault') return [b.gx, b.y + 60]; if (b.id === 'dynamo') return [180 + b.live * 118, b.y]; return [b.x, b.y]; };
+export const heart = b => { if (b.id === 'levi') { const [x, y] = road(b.s); return [clamp(x, X0, X1), y]; } if (b.id === 'fault') return [b.gx, b.y + 60]; if (b.id === 'dynamo') return [180 + b.live * 118, b.y]; if (b.bits) { const l = bodyOf(b), s = l.find(s => s.i === 3 || s.i === 1) || l[0]; return s ? s.pts ? [stoneMid(s.i)[0], b.y + stoneMid(s.i)[1]] : [s.x, s.y] : [b.x, b.y]; } return [b.x, b.y]; };
 
 // ------------------------------------------------------------------ beginnings
+const bits = (b, l) => { b.bits = l.map(([k, o]) => ({ hp: b.max * k, max: b.max * k, ...o })); };
 export const START = {
+  warren(b) { b.y = 366; bits(b, [[1 / 3], [1 / 3], [1 / 3]]); },
+  nautilus(b) { b.y = 330; b.x = 180; b.shut = 0; },
+  arch(b) { b.y = 372; bits(b, Array.from({ length: 7 }, () => [1 / 7])); },
+  egg(b) { b.y = 322; b.spin = -PI / 2; b.wall = b.max * .05; b.plate = Array(PLATES).fill(b.wall); },
+  // it is all there from the start: what the first piece holds, and what its pieces will
+  swell(b) { b.y = 342; bits(b, [[.4, { x: 180, y: 342, r: SWELL[0], lv: 0, dir: b.dir }]]); },
+  eddy(b) { b.y = 316; b.spin = PI / 2; },
   root(b, w) { b.y = 372; const h = w.base() * .55; b.cut = max(1, h); b.roots = [2, 1, 2].map(n => ({ hp: Array(n).fill(b.cut) })); },
   levi(b) { b.s = HOME; const n = 9; b.seg = Array.from({ length: n }, (_, i) => b.max * (i ? .8 / (n - 1) : .2)); b.full = [...b.seg]; b.shed = 0; },
   fault(b) { b.y = 292; b.gx = 180; },
@@ -67,6 +92,16 @@ export const START = {
 // ------------------------------------------------------------------ what each does when the shots are home. Returns seconds to watch it by.
 const climb = (b, w, n) => { b.y -= w.heat >= 2 ? n * 1.25 : n; };
 export const TURN = {
+  // every chamber still open pushes earth up its own column, every other turn
+  warren(b, w) { climb(b, w, 13); if (b.turn % 2) { const row = floor((b.y - HOLE) / CELL) - 1 + w.top; b.bits.forEach((q, i) => { if (q.hp > 0) w.drop(floor((HOLES[i] - X0) / CELL), row, { deep: true, hp: w.base() * .8 }); }); w.emit('dig', { b, who: b.bits.map((q, i) => i).filter(i => b.bits[i].hp > 0) }); } return .5; },
+  // swims a column on, mouth first. Every third turn it keeps the mouth shut
+  nautilus(b, w) { climb(b, w, 22); b.x += b.dir * CELL; if (b.x + b.dir * CELL < 78 || b.x + b.dir * CELL > 282) b.dir *= -1; b.shut = b.turn % 3 === 2 ? 1 : 0; w.emit('swim', { b }); if (b.turn % 3 === 0) w.drop(w.luck.pick([0, 1, 5, 6]), w.top + 2 + w.luck.int(3), { deep: true }); return .6; },
+  arch(b, w) { climb(b, w, 22); if (b.turn % 2 === 0) w.drop(w.luck.int(COLS), w.top + 1 + w.luck.int(max(1, floor((b.y - 130) / CELL) - 1)), { kind: 'slab', deep: true, hp: w.base() }); return .4; },
+  // turns half a plate on, and closes one hole every other turn
+  egg(b, w) { climb(b, w, 23); b.spin += b.dir * PI / PLATES; if (b.turn % 2 === 0) { const i = b.plate.findIndex(h => h <= 0); if (i >= 0) { b.plate[i] = b.wall * .6; w.emit('close', { b, i }); } } if (b.turn % 3 === 0) w.drop(w.luck.pick([0, 1, 5, 6]), w.top + 2 + w.luck.int(3), { kind: 'grow', deep: true, hp: w.base() * .55 }); w.emit('turned', { b }); return .5; },
+  // the smaller, the faster. They wander as they rise
+  swell(b, w) { const n = w.heat >= 2 ? 1.25 : 1; for (const q of b.bits) if (q.hp > 0) { q.y -= [17, 23, 29][q.lv] * n; q.x += q.dir * [14, 24, 34][q.lv]; if (q.x < X0 + q.r + 4 || q.x > X1 - q.r - 4) { q.x = clamp(q.x, X0 + q.r + 4, X1 - q.r - 4); q.dir *= -1; } } b.y = min(...b.bits.filter(q => q.hp > 0).map(q => q.y)); if (b.turn % 2 === 0) w.drop(w.luck.pick([0, 1, 5, 6]), w.top + 2 + w.luck.int(3), { deep: true }); w.emit('swim', { b }); return .5; },
+  eddy(b, w) { climb(b, w, 23); b.dir *= -1; b.spin += b.dir * .9; w.emit('turned', { b }); if (b.turn % 2 === 0) w.drop(w.luck.int(COLS), w.top + 1 + w.luck.int(3), { kind: 'float', dir: b.dir }); return .5; },
   // two of its three roots reach a little closer to the line
   root(b, w) { climb(b, w, 5); b.roots.forEach((r, i) => { if (i !== b.turn % 3) r.hp.push(b.cut); }); w.emit('reach', { b, who: [0, 1, 2].filter(i => i !== b.turn % 3) }); return .5; },
   // swims on, up the shaft, faster as it loses bones
@@ -83,9 +118,16 @@ export const TURN = {
 };
 // the garnet's crystals: two at a time, one to a side
 export function feed(b, w) { const row = round((b.y - 24) / CELL) + w.top; for (const q of [-1, 1]) { const c = 3 + q * (2 + w.luck.int(2)); w.drop(c, clamp(row + w.luck.int(4) - 2, w.top + 2, w.top + ROWS - 1), { kind: 'grow', deep: true, hp: w.base() * .55 }); } }
+// what follows when a piece breaks. Returns the others that go with it
+export const BREAK = {
+  // a stone with nothing on either side of it has nothing to lean on
+  arch(b) { const up = i => b.bits[i]?.hp > 0; return b.bits.map((q, i) => i).filter(i => up(i) && !up(i - 1) && !up(i + 1)); },
+  swell(b, i) { const q = b.bits[i], lv = q.lv + 1; if (lv < 3) for (const s of [-1, 1]) { const r = SWELL[lv], hp = b.max * [0, .15, .075][lv]; b.bits.push({ hp, max: hp, x: clamp(q.x + s * r * .95, X0 + r + 4, X1 - r - 4), y: q.y + 4, r, lv, dir: s }); } return []; },
+};
 // has any of it got to the line? Then it costs you, and it is thrown back
 export function reached(b, S) {
   if (b.id === 'root') { let hit = false; b.roots.forEach((r, i) => { if (r.hp.length && rootNode(b, i, r.hp.length)[1] < 10) { r.hp.length = 1; hit = true; } }); if (hit) return true; }
   if (b.id === 'levi') { const y = road(b.s)[1]; if (y < 40) { b.s = HOME + LAP; return true; } return false; }
+  if (b.id === 'swell') { let hit = false; for (const q of b.bits) if (q.hp > 0 && q.y - q.r < 6) { q.y += 130; hit = true; } b.y = min(...b.bits.filter(q => q.hp > 0).map(q => q.y)); return hit; }
   if (min(...S.filter(s => s.part !== 'plate' && s.part !== 'root').map(topOf)) < 6) { b.y += 120; return true; } return false;
 }

@@ -7,7 +7,7 @@ A quiet, lit world underground. Mature and elegant: the atmosphere of Alto's Ody
 2. **Depth comes from light.** One lamp, on the line. What is near it is lit, what is far sinks into the haze. Scenery is layered silhouettes, low in contrast.
 3. **Stone is matte.** One hairline of light on top, a slightly darker foot, faint bedding. No gloss, no thick rims, no outlines round letters.
 4. **Pale rock is loose, dark rock with pins is fixed.** Steel edge deflects. Anything else special has one quiet mark of its own.
-5. **No faces, no characters, no hearts, no sparkles, no confetti.** You are an instrument on a line. Guardians are formations or remains: old, large, precise. Each has a silhouette of its own; only the Centre is a sphere. (A fossil skull is a fossil, not a face.)
+5. **No faces, no characters, no hearts, no sparkles, no confetti.** You are an instrument on a line. Guardians are formations or remains: old, large, precise. Each has a silhouette of its own, also beside the other one of its layer. (A fossil skull is a fossil, not a face.)
 6. **One accent at a time.** Cream is you. Pale teal is ore. Red only when something is about to hurt you.
 7. **Movement is weight.** Things settle, sink and crumble. Nothing bounces for attention.
 8. **Words last, and plainly set.** If a shape or movement can say it, no label.

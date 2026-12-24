@@ -5,6 +5,17 @@ reads it, and only tagged releases go live (README, Releasing).
 
 ## Unreleased
 
+- Six new guardians. Each layer but the last now has two: the Warren, the Nautilus, the Arch, the Thunderegg, the Swell and the Eddy take turns with the ones you know. You meet them once you have been through a layer.
+- The ground changes too. A layer you have been through may be an ore vein, full of gas or geodes, hanging rock, columns or flat beds. You are told as you enter it.
+- Needles now cut every rock on their path, all the way to the wall and back, exactly as the aim shows. They used to stop inside rock.
+- Needle parts: Whetstone and Second stitch replace Long reach and Pincushion, and Tripwire and Fuse work a new way.
+- You can see what holds what. Rocks that hang together share one dark edge, and a rock no longer hangs by the empty corner of a triangle.
+- The ability bar no longer waits at full. It fills more slowly, and you choose as soon as it is full.
+- Light picks up crystals and boosts it shines on.
+- Longer sight is gone from the workshop, as it did nothing for half the guns. You get back the ore you paid, and every gun shows two bounces. In its place: Running start, which begins each run with the bar part full.
+- The ore count goes up when the crystal arrives, not before.
+- Cards no longer move under a finger that was already down when they appeared.
+
 ## 1.1.6 (2026-12-23)
 
 - The bot's answer to /start is one short line.

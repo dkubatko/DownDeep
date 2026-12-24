@@ -87,4 +87,6 @@ h2 { font-size: 30px; font-weight: 600; font-stretch: 116%; line-height: 1.08; l
 .of span { display: inline-flex; align-items: center; gap: 5px; } .of span[data-peek] { padding: 4px 0; } .find.done > .i { color: var(--faint); }
 @media (max-height: 700px) { .draft .carry { min-height: 38px; margin-top: 4px; } .draft .slots { margin: 10px 0; } } @media (max-height: 620px) { .c4 .kind { display: none !important; } }
 /* the run is over: what you carried goes dark with the rest */
+#layer.new .pane { pointer-events: none; }
 #strip { transition: opacity .5s; } .lost #strip { opacity: 0; pointer-events: none; }
+.seam { margin: 10px 0 0; padding: 9px 13px; border-radius: 11px; background: color-mix(in srgb, var(--fg) 13%, transparent); color: var(--fg); } .seam b { font-weight: 640; } .foe { margin-top: 8px; }

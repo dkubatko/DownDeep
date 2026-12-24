@@ -1,6 +1,6 @@
-// The guardians, drawn: seven formations, each made of the layer it sits in. Their outlines come from bosses.js, so what you see is what you hit.
+// The guardians, drawn: thirteen formations, each made of the layer it sits in. Their outlines come from bosses.js, so what you see is what you hit.
 // Shapes are cut once (Path2D, cached), so a frame is mostly fills. One light, up and to the left.
-import { TUBER, GEM, CAP, TOWER, GAP, LINK, STRIDE, rootNode, rootW, road, slabOf } from './bosses.js';
+import { TUBER, GEM, CAP, TOWER, GAP, LINK, STRIDE, HOLES, HOLE, SHELL, MOUTH, PLATES, MOONR, stoneOf, stoneMid, rootNode, rootW, road, slabOf } from './bosses.js';
 import { CELL, ROWS, X0, X1 } from './data.js';
 const TAU = Math.PI * 2, { sin, cos, min, max, abs, PI, hypot, atan2, sqrt, asin, floor, round } = Math;
 const LX = -.62, LY = -.785, LA = atan2(LY, LX);
@@ -166,8 +166,97 @@ function centre(c, b, m) {
   if (m.bad) crack(c, K.cracks, '#231638', '#e7c28a', 2);
 }
 
+// ================================================================== The second guardian of each layer
+const eachPiece = (b, f) => b.bits.forEach((q, i) => { if (q.hp > 0) f(q, i, q.hp / q.max); });
+const bitten = (c, x, y, r, k, dark, light, seed = 1) => { if (k > .7) return; const R = rng(seed), n = k < .35 ? 3 : 2, L = []; for (let i = 0; i < n; i++) { let a = R() * TAU, d = r * .92; const q = [P(a, d)]; for (let j = 0; j < 3; j++) { a += (R() - .5) * .7; d -= r * .16; q.push(P(a, d)); } L.push(q.map(([u, v]) => [u + x, v + y])); } crack(c, line(...L), dark, light, 1.8); };
+
+// ------------------------------------------------------------------ The Warren: three burrows, dug into one bank of clay
+const CLAY = ramp('#2c1713', '#4c2b21', '#7a4833', '#a86b45', '#d09a68');
+const mound = mem(() => [5, 8, 13].map(s => { const R = rng(s), n = 13, q = Array.from({ length: n }, (_, i) => { const r = HOLE + 1 + (R() - .4) * 5; return P(i / n * TAU, r); }); return { out: soft(q), lit: soft(q.map(([x, y]) => [x * .87 - 3, y * .87 - 3.6])), clods: Array.from({ length: 9 }, () => { const a = R() * TAU, r = 28 + R() * 7; return [...P(a, r), 1.6 + R() * 2.6, a]; }), hair: [0, 1].map(j => { const a = PI * (.2 + .6 * R()), p = P(a, 34), q = P(a + .15, 46), z = P(a - .1 + R() * .3, 58); return strand([p, q, z], 3, 2, .7, 4); }) }; }));
+function warren(c, b, m) {
+  const y = b.y, K = mound(), up = i => b.bits[i].hp > 0;
+  // the tunnels that join them
+  for (const [w, f] of [[25, '#4c2b21'], [17, '#1c0f10']]) { c.strokeStyle = f; c.lineWidth = w; c.beginPath(); c.moveTo(HOLES[0], y + 8); c.quadraticCurveTo(126, y + 34, HOLES[1], y + 10); c.quadraticCurveTo(234, y + 34, HOLES[2], y + 8); c.stroke(); }
+  K.forEach((k, i) => {
+    const x = HOLES[i]; c.save(); c.translate(x, y); for (const h of k.hair) root(c, h, BARK);
+    if (!up(i)) { c.globalAlpha = .75; fill(c, k.out, CLAY[3]); fill(c, k.lit, CLAY[5]); c.globalAlpha = 1; for (const [u, v, r] of k.clods) disc(c, u * .7, v * .7 + 5, r * 1.5, CLAY[8]); c.restore(); return; }
+    c.translate(0, m.hurt * 1.5); fill(c, k.out, CLAY[7]); c.save(); c.clip(k.out); fill(c, k.lit, CLAY[14]); c.restore(); draw(c, k.out, fade('#d09a68', .3), 1.2);
+    for (const [u, v, r, a] of k.clods) { disc(c, u + .7, v + 1, r, CLAY[5]); disc(c, u, v, r, lit(CLAY, a, .25)); }
+    // the way in: a rim, trodden smooth, and the dark
+    disc(c, 0, 0, 27.5, CLAY[4]); c.strokeStyle = CLAY[19]; c.lineWidth = 2.2; c.beginPath(); c.arc(0, 0, 26.6, PI * .08, PI * .72); c.stroke(); disc(c, 0, .6, 25, '#1c0f10'); disc(c, 1.5, 4, 19, '#120a0c'); bitten(c, 0, 0, HOLE, b.bits[i].hp / b.bits[i].max, '#1c0f10', '#d09a68', i + 3); c.restore();
+    if (m.plan && b.turn % 2 === 0) for (let j = 0; j < 3; j++) { const q = (m.t * .8 + j / 3) % 1; c.globalAlpha = sin(q * PI) * .8; c.strokeStyle = '#f3d3a4'; c.lineWidth = 2.6; c.beginPath(); const Y = y - 46 - q * 34; c.moveTo(x - 7, Y + 6); c.lineTo(x, Y); c.lineTo(x + 7, Y + 6); c.stroke(); } c.globalAlpha = 1;
+  });
+}
+
+// ------------------------------------------------------------------ The Nautilus: a shell older than fish, and the one soft place in it
+const PEARL = ramp('#5e6c66', '#8f9a86', '#c0b898', '#e2d6b6', '#f7efd8'), RUST = '#8a4b38', FLESH = ['#e3a488', '#bd6f5e', '#7d3f40'];
+const nautCut = mem(() => { const G = .062, W = .2, at = (a, k = 1) => P(a, (SHELL + 2) * (a < TAU ? Math.exp(-G * a) : Math.exp(-G * TAU - W * (a - TAU))) * k), arm = (a0, a1, k = 1, n = 60) => Array.from({ length: n + 1 }, (_, i) => at(lerp(a0, a1, i / n), k)), out = [...arm(-.12, TAU - .3, 1, 70)];
+  const bands = Array.from({ length: 13 }, (_, i) => { const a = .42 + i * .42, w = .13, o = [], n = []; for (let j = 0; j <= 8; j++) { const k = j / 8, r = lerp(1, .4, k), z = k * .34; o.push(at(a + z - w * (1 - k * .75), r)); n.unshift(at(a + z + w * (1 - k * .75), r)); } return poly([...o, ...n]); });
+  return { out: poly(out), inner: line(arm(TAU - .3, TAU * 2.1, 1, 90)), bands, sheen: soft([[-37, -20], [-20, -40], [8, -45], [20, -38], [-4, -34], [-24, -18], [-33, -2]]) }; });
+function nautilus(c, b, m) {
+  const K = nautCut(), T = m.still ? 0 : m.t, f = b.face ?? b.dir; c.save(); c.translate(b.x, b.y + m.hurt * 1.4 + (m.still ? 0 : sin(T * 1.3) * 1.4)); c.scale(abs(f) < .14 ? .14 * (f < 0 ? -1 : 1) : f, 1);
+  const [mx, my, mr] = MOUTH, shut = b.shut;
+  // the soft part, and what it feels its way with
+  if (!shut) for (let i = 0; i < 7; i++) { const a = -.95 + i * .27, L = 17 + (i % 3) * 5, w = sin(T * 1.7 + i * 1.1) * 3.4, p = P(a, mr - 5), q = P(a, mr + L * .5), z = P(a + .12, mr + L); c.save(); c.translate(mx, my); root(c, strand([p, [q[0], q[1] + w * .5], [z[0], z[1] + w]], 4.4, 3, 1.3, 4), FLESH); c.restore(); }
+  disc(c, mx, my, mr, shut ? '#4a3a36' : FLESH[2]); disc(c, mx - 1, my - 1.4, mr - 2, shut ? '#6d5347' : FLESH[1]); if (!shut) { c.save(); c.beginPath(); c.arc(mx, my, mr - 2, 0, TAU); c.clip(); disc(c, mx - 5, my - 8, mr - 4, FLESH[0]); c.restore(); const g = .5 + .5 * sin(T * 3); c.strokeStyle = fade('#ffe2cf', .35 + .35 * g); c.lineWidth = 2; c.beginPath(); c.arc(mx, my, mr - 1.4, -1.25, .95); c.stroke(); }
+  else { c.save(); c.beginPath(); c.arc(mx, my, mr - 2, 0, TAU); c.clip(); for (let i = 0; i < 4; i++) { c.strokeStyle = i % 2 ? '#8a6b58' : '#58433c'; c.lineWidth = 4; c.beginPath(); c.arc(mx - 24, my + 12, 20 + i * 8, -1.5, .8); c.stroke(); } c.restore(); }
+  if (!shut) { c.fillStyle = '#6d4a42'; c.beginPath(); c.arc(mx, my, mr + 1, PI * 1.02, PI * 1.72); c.quadraticCurveTo(mx + 2, my - 8, mx - mr, my + 2); c.fill(); c.strokeStyle = '#a77b69'; c.lineWidth = 1.6; c.beginPath(); c.arc(mx, my, mr, PI * 1.1, PI * 1.7); c.stroke(); }
+  // the shell over it
+  fill(c, K.out, PEARL[11]); c.save(); c.clip(K.out); disc(c, -7, -9, 48, PEARL[16]); disc(c, -13, -16, 34, PEARL[19]); c.restore(); c.save(); c.clip(K.out); for (const q of K.bands) fill(c, q, fade(RUST, .78)); c.fillStyle = 'rgba(30,48,52,.26)'; c.beginPath(); c.arc(0, 0, 60, 0, TAU); c.arc(-9, -11, 50, 0, TAU, true); c.fill(); fill(c, K.sheen, 'rgba(255,252,240,.3)'); c.restore(); draw(c, K.inner, fade('#4d5a5d', .7), 2); c.strokeStyle = '#f7efd8'; c.lineWidth = 1.4; c.stroke(K.out);
+  disc(c, -6, 1, 18.5, '#8f9a86'); disc(c, -7, 0, 17.4, '#2b3f44'); if (m.bad) crack(c, line([[-40, 18], [-28, 14], [-24, 24], [-12, 20]], [[-10, -44], [-6, -32], [-14, -24]]), '#22343a', '#f7efd8', 2); c.restore();
+}
+
+// ------------------------------------------------------------------ The Arch: seven stones, and nothing but each other to hold them up
+const GRAN = [ramp('#3d2c4a', '#6a4f70', '#a57a90', '#c795a8', '#e6c3cb'), ramp('#2f284a', '#4f4574', '#7c70a0', '#9d92bd', '#cbc3dd')];
+const archCut = mem(() => Array.from({ length: 7 }, (_, i) => { const q = stoneOf(i), R = rng(i * 7 + 2), [mx, my] = stoneMid(i), E = q.map((p, j) => { const n = q[(j + 1) % q.length], a = atan2(n[1] - p[1], n[0] - p[0]) - PI / 2; let w = a; if (cos(w) * ((p[0] + n[0]) / 2 - mx) + sin(w) * ((p[1] + n[1]) / 2 - my) < 0) w += PI; return [poly([p, n, [lerp(n[0], mx, .24), lerp(n[1], my, .24)], [lerp(p[0], mx, .24), lerp(p[1], my, .24)]]), w]; }); return { out: poly(q), face: poly(q.map(([x, y]) => [lerp(x, mx, .2), lerp(y, my, .2)])), E, dots: Array.from({ length: 16 }, () => [mx + (R() - .5) * 44, my + (R() - .5) * 50, .7 + R() * 1.3, R() < .5]) }; }));
+function arch(c, b, m) {
+  const K = archCut(), y = b.y, up = i => b.bits[i]?.hp > 0; c.save(); c.translate(0, y + m.hurt);
+  eachPiece(b, (q, i, k) => { const s = K[i], C = GRAN[i % 2 ? 1 : 0], held = up(i - 1) + up(i + 1), ends = i === 0 || i === 6; c.save();
+    // one neighbour from falling: it trembles, and says so
+    if (held === 1 && !ends && !m.still) c.translate(sin(m.t * 31 + i) * .7, 0);
+    fill(c, s.out, C[6]); for (const [p, a] of s.E) fill(c, p, lit(C, a, -.05)); fill(c, s.face, C[13]); c.save(); c.clip(s.face); for (const [x, Y, r, l] of s.dots) disc(c, x, Y, r, l ? C[18] : C[7]); c.restore(); draw(c, s.out, fade('#1c1430', .55), 1.4); const [x, Y] = stoneMid(i); bitten(c, x, Y, 27, k, '#23142f', C[21], i + 11); c.restore(); });
+  c.restore();
+}
+
+// ------------------------------------------------------------------ The Thunderegg: a dull stone, and what has been growing inside it
+const RIND = ramp('#1d2a1c', '#38452a', '#5f6a3c', '#8c9452', '#c0c47c'), AGATE = ['#24443c', '#3f7362', '#8fb59a', '#d8dfc0', '#5e937f'], CRYS = ['#eefaf0', '#a9dcc9', '#4f9c8a', '#2b6259'];
+const eggCut = mem(() => { const R = rng(21), J = Array.from({ length: 4 }, () => R()); return { plate: Array.from({ length: PLATES }, (_, i) => { const a0 = (i - .475) / PLATES * TAU, a1 = (i + .475) / PLATES * TAU, n = 4, V = Array.from({ length: n + 1 }, (_, j) => { const a = lerp(a0, a1, j / n); return { a, o: P(a, 74 + (R() - .5) * 4), m: P(a, 66 + (R() - .5) * 2), i: P(a, 53.5) }; }); return { V, bad: line([P(lerp(a0, a1, .35), 74), P(lerp(a0, a1, .42), 66), P(lerp(a0, a1, .33), 58)], [P(lerp(a0, a1, .7), 74), P(lerp(a0, a1, .62), 64)]) }; }) }; });
+function egg(c, b, m) {
+  const K = eggCut(), T = m.still ? 0 : m.t; c.save(); c.translate(b.x, b.y + m.hurt); disc(c, 0, 0, 57, AGATE[0]);
+  for (const [r, f] of [[54, 1], [49, 2], [45.5, 3], [43, 4], [38, 0]]) { c.fillStyle = AGATE[f]; c.beginPath(); for (let i = 0; i <= 40; i++) { const a = i / 40 * TAU, q = r + sin(a * 3 + r) * 1.3 + sin(a * 7 + 1) * .8; c.lineTo(cos(a) * q, sin(a) * q); } c.fill(); }
+  const g = .5 + .5 * sin(T * 2.2); disc(c, 0, 0, 44, radial(c, 'egG', 0, 0, 10, 44, [0, 'rgba(190,245,215,.5)'], [1, 'rgba(190,245,215,0)'])); for (let k = 0; k < 2; k++) for (let i = 0; i < 9; i++) prism(c, (i + k * .5) / 9 * TAU + .2, 8, (k ? 27 : 33) + (i * 7 % 3) * 1.6, k ? 6.4 : 6, k ? CRYS[1] : CRYS[2], k ? CRYS[2] : CRYS[3], k ? CRYS[0] : CRYS[1]); disc(c, 0, 0, 18.5, '#1f4d46'); disc(c, -1, -1.4, 17, '#2b6259'); c.strokeStyle = fade('#eefaf0', .25 + .25 * g); c.lineWidth = 1.4; c.beginPath(); c.arc(0, 0, 18, 0, TAU); c.stroke();
+  // the plates left of its shell. Their light stays where the light is, however far it turns
+  b.plate.forEach((h, i) => { if (!(h > 0)) return; const q = K.plate[i], s = b.spin, k = h / b.wall; c.save(); c.rotate(s); c.lineWidth = .8; for (let j = 0; j < 4; j++) { const p = q.V[j], n = q.V[j + 1], a = (p.a + n.a) / 2 + s; for (const [A, B, C, D, f] of [[p.m, n.m, n.i, p.i, lit(RIND, a, -.45 + (j % 2) * .1)], [p.o, n.o, n.m, p.m, lit(RIND, a, (j % 2) * .16)]]) { c.fillStyle = c.strokeStyle = f; c.beginPath(); c.moveTo(...A); c.lineTo(...B); c.lineTo(...C); c.lineTo(...D); c.closePath(); c.fill(); c.stroke(); } } c.strokeStyle = AGATE[3]; c.lineWidth = 2; c.beginPath(); c.arc(0, 0, 53.5, q.V[0].a, q.V[4].a); c.stroke(); if (k < .7) crack(c, q.bad, '#141d12', '#c0c47c', 1.8); c.restore(); });
+  if (m.plan) { const d = b.dir, a = -PI / 2 + (m.t * .5 % 1) * .7 * d; for (const o of [0, PI]) { const [x, y] = P(a + o, 85); c.save(); c.translate(x, y); c.rotate(a + o + PI / 2); c.globalAlpha = sin((m.t * .5 % 1) * PI); chevron(c, 0, 0, d, 6, '#e6edc4', 2.6); c.restore(); } } c.restore();
+}
+
+// ------------------------------------------------------------------ The Swell: one body of melt, under a skin that has begun to set
+const HEATR = ramp('#3a1218', '#5e1f24', '#8a3630', '#bb5540', '#e08a5e');
+const swellCut = mem(() => [0, 1, 2].map(v => { const R = rng(31 + v), n = [9, 7, 6][v], ring = Array.from({ length: n }, (_, i) => (i + (R() - .5) * .4) / n * TAU), S = []; for (let i = 0; i < n; i++) { const a = ring[i] + .05, z = (i + 1 < n ? ring[i + 1] : ring[0] + TAU) - .05, h = (a + z) / 2; S.push([poly([P(a, .97), P(h, 1), P(z, .97), P(z - .04, .62), P(h, .55 + R() * .06), P(a + .04, .62)]), h]); } return S; }));
+function swell(c, b, m) {
+  const K = swellCut(), T = m.still ? 0 : m.t; eachPiece(b, (q, i, k) => { const r = q.r, [x, y] = b.at?.[i] || [q.x, q.y], h = 1 - k; c.save(); c.translate(x, y + m.hurt); disc(c, 0, 0, r * 1.45, (() => { const g = c.createRadialGradient(0, 0, r * .7, 0, 0, r * 1.45); g.addColorStop(0, `rgba(240,130,70,${.4 + h * .25})`); g.addColorStop(1, 'rgba(240,120,60,0)'); return g; })());
+    c.fillStyle = mix('#c65432', '#ffce86', h * .8); c.beginPath(); for (let j = 0; j <= 36; j++) { const a = j / 36 * TAU, w = r + sin(a * 3 + T * 1.6 + i) * r * .022 + sin(a * 5 - T * 1.1) * r * .014; c.lineTo(cos(a) * w, sin(a) * w); } c.fill();
+    c.save(); c.scale(r * (.965 - h * .02), r * (.965 - h * .02)); for (const [p, a] of K[q.lv]) fill(c, p, lit(HEATR, a, -.25 + h * .15)); c.restore();
+    disc(c, 0, 0, r * .52, '#5e1f24'); disc(c, -r * .03, -r * .04, r * .49, '#7a2c2b'); c.strokeStyle = fade('#ffbd84', .45 + .2 * sin(T * 2.4 + i)); c.lineWidth = 1.6 + h * 1.6; c.beginPath(); c.arc(0, 0, r * .52, 0, TAU); c.stroke(); c.strokeStyle = fade('#ffdcb0', .5); c.lineWidth = 1.6; c.beginPath(); c.arc(0, 0, r * .93, PI * 1.02, PI * 1.55); c.stroke(); c.restore();
+    if (m.plan) { const p = (T * .8 + i * .2) % 1; c.globalAlpha = sin(p * PI) * .75; c.strokeStyle = '#ffd2a0'; c.lineWidth = 2.4; const Y = y - r - 6 - p * 14 * (1 + q.lv * .4); c.beginPath(); c.moveTo(x - 6, Y + 5); c.lineTo(x, Y); c.lineTo(x + 6, Y + 5); c.stroke(); c.globalAlpha = 1; } });
+}
+
+// ------------------------------------------------------------------ The Eddy: a whirl in liquid iron, and three lumps it never let go of
+const MELT = ramp('#4a2410', '#8a4f1c', '#c98a34', '#eec065', '#fff0c4');
+const lump = mem(() => [3, 6, 9].map(s => { const R = rng(s), q = Array.from({ length: 9 }, (_, i) => P(i / 9 * TAU, 15 * (.92 + R() * .16))); return { out: poly(q), F: q.map((p, i) => { const n = q[(i + 1) % 9]; return [poly([p, n, [n[0] * .52, n[1] * .52], [p[0] * .52, p[1] * .52]]), (i + .5) / 9 * TAU]; }), top: poly(q.map(([x, y]) => [x * .54, y * .54])) }; }));
+function eddy(c, b, m) {
+  const T = m.still ? 1.2 : m.t, d = b.turnway ?? b.dir, x = b.x, y = b.y; c.save(); c.translate(x, y);
+  // the stream round it: which way it runs is which way it will carry you
+  c.lineCap = 'round'; for (let j = 0; j < 5; j++) { const r = 62 + j * 25, n = 3 + j, v = T * d * (1.5 - j * .2); c.strokeStyle = fade('#ffe2a4', (.42 - j * .07) * min(1, abs(d) * 1.4)); c.lineWidth = 3.4 - j * .45; for (let i = 0; i < n; i++) { const a = v + i / n * TAU + j * .7, L = .55; c.beginPath(); c.arc(0, 0, r, a, a + L); c.stroke(); } }
+  c.translate(0, m.hurt); disc(c, 0, 0, 58, radial(c, 'edG', 0, 0, 38, 58, [0, 'rgba(255,214,140,.5)'], [1, 'rgba(255,200,120,0)'])); disc(c, 0, 0, 43, MELT[5]); c.save(); c.beginPath(); c.arc(0, 0, 43, 0, TAU); c.clip(); disc(c, -3, -4, 40, MELT[8]);
+  for (let i = 0; i < 6; i++) { const a = T * d * 1.7 + i / 6 * TAU; c.fillStyle = tone(MELT, cos(a - LA) * .5 + .12); c.beginPath(); for (let k = 0; k <= 12; k++) { const q = k / 12; c.lineTo(...P(a - d * q * 1.9, 43 * (1 - q * .72))); } for (let k = 12; k >= 0; k--) { const q = k / 12; c.lineTo(...P(a - d * q * 1.9 + .55 * (1 - q * .5), 43 * (1 - q * .72))); } c.fill(); } c.restore();
+  c.strokeStyle = fade('#fff0c4', .75); c.lineWidth = 1.8; c.beginPath(); c.arc(0, 0, 42, PI * .98, PI * 1.6); c.stroke(); disc(c, 0, 0, 22, MELT[2]); disc(c, -1, -1.2, 20.5, '#3a1c0e'); if (m.bad) crack(c, line([P(.4, 42), P(.5, 34), P(.35, 27)], [P(2.6, 42), P(2.5, 33), P(2.7, 26)]), '#2c1609', '#fff0c4', 2);
+  for (let i = 0; i < 3; i++) { const k = lump()[i], [u, v] = P(b.spin + i / 3 * TAU, MOONR); c.save(); c.translate(u, v - m.hurt); c.save(); c.translate(1, 2); fill(c, k.out, 'rgba(24,10,6,.45)'); c.restore(); fill(c, k.out, IRON[4]); for (const [p, a] of k.F) fill(c, p, lit(IRON, a, -.12)); fill(c, k.top, IRON[13]); disc(c, 2, 1, 2, IRON[7]); disc(c, -3, 3, 1.4, IRON[8]); draw(c, k.out, fade('#ffd98f', .4), 1.2); c.restore(); }
+  c.restore();
+}
+
 // ------------------------------------------------------------------ calling it. b is where things appear to be, in the shaft's own coordinates
-const CAST = { root: taproot, levi, fault, garnet, plume, dynamo };
+const CAST = { root: taproot, levi, fault, garnet, plume, dynamo, warren, nautilus, arch, egg, swell, eddy };
 // plan: show what it is about to do
 export function guardian(c, b, o = {}) {
   const m = { t: o.t || 0, still: !!o.still, plan: !!o.plan, hurt: clamp(o.hurt || 0), heat: clamp(o.heat || 0), bad: (o.hp ?? 1) < .35 };
@@ -175,8 +264,8 @@ export function guardian(c, b, o = {}) {
 }
 // a small likeness, for the field guide: 156 units square, about the middle
 export function likeness(c, id) {
-  const at = { root: [180, 300, .56], levi: [186, 326, .47], fault: [180, 210, .5], garnet: [180, 200, .78], plume: [180, 216, .68], dynamo: [180, 196, .5], centre: [180, 200, .98] }[id], b = { id, x: 180, y: 200, turn: 0, a: -.7, gx: 180, dir: 1, live: -1, pips: 2, phase: 0, gap: id === 'centre' ? 1.6 : 0, roots: [3, 4, 2].map(n => ({ hp: Array(n).fill(1) })), cut: 1, seg: Array(8).fill(1), s: 590, shed: 0, fed: 0 }; if (id === 'root') b.y = 372; if (id === 'levi') b.show = 640;
+  const at = { root: [180, 300, .56], levi: [186, 326, .47], fault: [180, 210, .5], garnet: [180, 200, .78], plume: [180, 216, .68], dynamo: [180, 196, .5], centre: [180, 200, .98], warren: [180, 206, .5], nautilus: [190, 194, .98], arch: [180, 152, .47], egg: [180, 200, .92], swell: [180, 200, .98], eddy: [180, 200, .68] }[id], b = { id, x: 180, y: 200, turn: 0, a: -.7, gx: 180, dir: 1, live: -1, pips: 2, phase: 0, gap: id === 'centre' ? 1.6 : 0, roots: [3, 4, 2].map(n => ({ hp: Array(n).fill(1) })), cut: 1, seg: Array(8).fill(1), s: 590, shed: 0, fed: 0, spin: id === 'egg' ? -1.1 : .5, wall: 1, plate: [1, 0, 1, 1, 1, 1], bits: id === 'swell' ? [{ hp: 1, max: 1, x: 158, y: 196, r: 38, lv: 1 }, { hp: 1, max: 1, x: 222, y: 178, r: 26, lv: 2 }, { hp: 1, max: 1, x: 220, y: 232, r: 26, lv: 2 }] : Array(7).fill({ hp: 1, max: 1 }) }; if (id === 'root') b.y = 372; if (id === 'levi') b.show = 640;
   c.save(); c.scale(at[2], at[2]); c.translate(-at[0], -at[1]); guardian(c, b, { still: true, t: 1, heat: id === 'plume' ? .45 : 0 }); c.restore();
 }
-const BITS = { root: ['#c9925e', '#8f5f45', '#5a3b34'], levi: ['#f1e7cb', '#d3c5a0', '#8f8a78'], fault: ['#b98ba3', '#8478a6', '#6a4f70', '#f0a077'], garnet: ['#bd444f', '#94293f', '#efb09c'], plume: ['#eda35c', '#c65a38', '#6b2f33'], dynamo: ['#e2ab5a', '#8f8178', '#5a4d4c'], centre: ['#e9d3a0', '#c9935a', '#8a4650', '#4a3a55'] };
+const BITS = { root: ['#c9925e', '#8f5f45', '#5a3b34'], levi: ['#f1e7cb', '#d3c5a0', '#8f8a78'], fault: ['#b98ba3', '#8478a6', '#6a4f70', '#f0a077'], garnet: ['#bd444f', '#94293f', '#efb09c'], plume: ['#eda35c', '#c65a38', '#6b2f33'], dynamo: ['#e2ab5a', '#8f8178', '#5a4d4c'], centre: ['#e9d3a0', '#c9935a', '#8a4650', '#4a3a55'], warren: ['#a86b45', '#7a4833', '#d09a68'], nautilus: ['#e2d6b6', '#c0b898', '#bd6f5e'], arch: ['#c795a8', '#9d92bd', '#6a4f70'], egg: ['#8c9452', '#a9dcc9', '#5f6a3c'], swell: ['#e08a5e', '#bb5540', '#5e1f24'], eddy: ['#eec065', '#c98a34', '#5a4d4c'] };
 export const chunks = id => BITS[id] || BITS.root;

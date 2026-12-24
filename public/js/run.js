@@ -1,5 +1,5 @@
 // A run: what you carry, what you're offered, what it adds up to. Shared by the game and the test bots.
-import { ABIL, PARTS, ALLOYS, MODS, SLOTS, NEW, GUNS, SHOP, BENCH, GOALS, FIT, REST, GEODE, xpNeed } from './data.js';
+import { ABIL, PARTS, ALLOYS, MODS, SLOTS, NEW, GUNS, SHOP, BENCH, GOALS, FIT, GEODE, BOSSES, RIVALS, SEAMS, xpNeed } from './data.js';
 import { World, Rng } from './sim.js';
 
 export const known = save => [...NEW, ...GOALS.filter(f => f.abil && save.goals.includes(f.id)).map(f => f.abil)];
@@ -8,23 +8,29 @@ export const guns = save => ['shot', ...GOALS.filter(f => f.gun && save.goals.in
 export const bench = (l = 0) => { const q = BENCH.slice(0, l), n = k => q.filter(x => x === k).length; return { load: n('load'), temper: n('temper'), part: n('part') }; };
 export const partsKnown = (gun, l) => Object.keys(MODS[gun]).slice(0, 3 + bench(l).part);
 
-export function newRun({ gun = 'shot', shop = {}, benches = {}, pool = NEW, seed = 1, heat = 0, alloys = false, first = false }) {
+// What waits this time. A layer you have not been through is as everyone first finds it. After that it may have its other guardian, more often the one you did not
+// meet last, and ground of another kind. zone: the deepest layer reached. met, ground: what each layer had last time
+export function fate({ zone = 0, met = {}, ground = {}, seed = 1 } = {}) {
+  const R = new Rng(seed ^ 0x3ade68b1), foes = RIVALS.map((r, z) => { const a = BOSSES[z].id; if (z >= zone) return a; if (!met[z]) return r.id; const other = met[z] === a ? r.id : a; return R.next() < .72 ? other : met[z]; }), used = new Set();
+  const seams = BOSSES.map((_, z) => { if (z >= zone || R.next() > .7) return null; const l = Object.keys(SEAMS).filter(k => !used.has(k) && k !== ground[z] && SEAMS[k].not !== z); if (!l.length) return null; const k = R.pick(l); used.add(k); return k; }); return { foes, seams };
+}
+export function newRun({ gun = 'shot', shop = {}, benches = {}, pool = NEW, seed = 1, heat = 0, alloys = false, first = false, foes, seams }) {
   const has = id => shop[id] || 0, l = benches[gun] || 0;
-  return { v: 2, gun, shop: { ...shop }, bench: l, pool: pool.filter(id => !ABIL[id].not?.includes(gun)), parts2: partsKnown(gun, l), brew: alloys, first, seed, heat, abil: {}, parts: {}, mods: [], alloys: [], level: 1, xp: 0, last: -99, ore: 0, rerolls: has('reroll'), owed: has('start'), fits: 0, loads: 0, rng: seed ^ 0x2545f491, n: { rocks: 0, turns: 0, fellMax: 0, hitMax: 0, geodes: 0, slabs: 0, clean: 0, bosses: 0 }, picks: [], offers: [], won: false };
+  return { v: 2, gun, shop: { ...shop }, bench: l, pool: pool.filter(id => !ABIL[id].not?.includes(gun)), parts2: partsKnown(gun, l), brew: alloys, first, foes, seams, seed, heat, abil: {}, parts: {}, mods: [], alloys: [], level: 1, xp: Math.round(xpNeed(1) * .31 * has('prime')), ore: 0, rerolls: has('reroll'), owed: has('start'), fits: 0, loads: 0, rng: seed ^ 0x2545f491, n: { rocks: 0, turns: 0, fellMax: 0, hitMax: 0, geodes: 0, slabs: 0, clean: 0, bosses: 0 }, picks: [], offers: [], won: false };
 }
 export function stats(run) {
   const id = run.gun, g = GUNS[id], S = k => run.shop[k] || 0, P = k => run.parts[k] || 0, A = k => run.abil[k] ? ABIL[k].v[run.abil[k] - 1] : 0, X = k => run.alloys.includes(k), M = k => run.mods.includes(k), b = bench(run.bench), L = P('more') + run.loads + b.load;
   let n = g.n, gd = 1 + .15 * b.temper, burn = 0, size = 1; if (id === 'shot') n += L; if (id === 'scatter') n += 3 * L; if (id === 'needle') n += L; if (id === 'slug' || id === 'comet') { if (id === 'slug') gd *= 1 + .25 * L; size = 1 + Math.min(.5, (id === 'slug' ? .06 : .03) * L); } if (id === 'prism') { burn = g.burn + .3 * L; n = 1; }
   if (M('lead')) { n = Math.max(1, Math.round(n * .55)); gd *= 2.2; size *= 1.35; }
   return {
-    n, gd, burn, size, warm: id === 'comet' ? L : 0, m: Object.fromEntries(run.mods.map(k => [k, 1])), lobs: (g.lobs || 1) + (M('third') ? 1 : 0), turns: (g.turns || 0) + (M('turns') ? 2 : 0), dmg: (1 + .12 * P('dense')) * (1 + .1 * S('temper')), hull: Math.max(1, 3 + S('hull') + P('hull') - (run.heat >= 3 ? 1 : 0)), sight: S('sight'),
+    n, gd, burn, size, warm: id === 'comet' ? L : 0, m: Object.fromEntries(run.mods.map(k => [k, 1])), lobs: (g.lobs || 1) + (M('third') ? 1 : 0), turns: (g.turns || 0) + (M('turns') ? 2 : 0), dmg: (1 + .12 * P('dense')) * (1 + .1 * S('temper')), hull: Math.max(1, 3 + S('hull') + P('hull') - (run.heat >= 3 ? 1 : 0)),
     ore: (1 + .12 * S('assay')) * (1 + .4 * P('rich')) * (1 + .15 * run.heat), xp: run.heat >= 9 ? .8 : 1, mend: S('mend'), wind: S('wind'),
     split: A('split'), blast: X('cluster') || X('tempest') && !run.abil.blast ? (X('tempest') ? 9 : 0) : A('blast'), cluster: X('cluster'), tempest: X('tempest'), arc: X('storm') ? 6 : A('arc'), arcs: X('storm') ? 2.4 : 2, storm: X('storm'), lode: X('storm') ? 1.6 : A('lode'), acid: X('vitriol') ? 6 : X('shatter') ? 4 : A('acid'), vitriol: X('vitriol'), shard: A('shard'),
     pierce: X('diamond') ? 3 : 0, tip: A('pierce'), diamond: X('diamond'), facet: A('facet'), bank: X('perpetual') ? .5 : A('bank'), perpetual: X('perpetual'), back: id === 'comet' ? run.abil.back || 0 : A('back'), drill: X('auger') ? 10 : A('drill'), auger: X('auger'), quake: X('auger') ? 1.5 : A('quake'),
     cave: X('slide') ? .9 : A('cave'), slide: X('slide'), key: X('slide') ? 1 : A('key'), echo: A('echo'), giant: M('boulder'), giants: 1, giantMul: 5, frac: X('shatter') ? .35 : A('frac'), chain: X('shatter'), brake: A('brake'),
   };
 }
-export const makeWorld = (run, from) => new World({ gun: run.gun, stats: stats(run), seed: run.seed, heat: run.heat, from, first: run.first });
+export const makeWorld = (run, from) => new World({ gun: run.gun, stats: stats(run), seed: run.seed, heat: run.heat, from, first: run.first, foes: run.foes, seams: run.seams });
 export const slots = run => SLOTS + (run.shop.slot || 0), slotsUsed = run => Object.keys(run.abil).length + run.alloys.length;
 const alloyOf = (run, id) => run.brew ? Object.keys(ALLOYS).filter(a => ALLOYS[a].of.includes(id) && !run.alloys.includes(a) && ALLOYS[a].of.every(x => run.abil[x] || run.pool.includes(x))) : [];
 // alloys ready to be made: both halves in hand, both worked up to level 2
@@ -48,13 +54,11 @@ export function take(run, id) {
   if (PARTS[id]) run.parts[id] = (run.parts[id] || 0) + 1; else run.abil[id] = (run.abil[id] || 0) + 1; return null;
 }
 // a run saved by an older version: parts that were replaced become their successors, and what no longer suits the gun is handed back as a choice
-const MOVED = { shot: { twin: 'tracer' }, slug: { dead: 'sledge' }, needle: { clean: 'pins' }, prism: { longer: 'kindle' }, comet: { orbit: 'ember' } };
+const MOVED = { shot: { twin: 'tracer' }, slug: { dead: 'sledge' }, needle: { clean: 'stitch', pins: 'stitch', reach: 'whet' }, prism: { longer: 'kindle' }, comet: { orbit: 'ember' } };
 export function migrate(run) {
   const M = MOVED[run.gun], now = l => l.map(id => M?.[id] || id), fits = id => !ABIL[id].not?.includes(run.gun); run.mods = now(run.mods); run.parts2 = now(run.parts2); if (run.offer) run.offer = now(run.offer);
   if (run.pool.every(fits) && Object.keys(run.abil).every(fits)) return run; run.pool = run.pool.filter(fits); run.hand = null; for (const id of Object.keys(run.abil)) if (!fits(id)) { run.owed += run.abil[id]; delete run.abil[id]; } return run;
 }
-// a full bar waits its turn: no choice comes on the heels of another
-export const due = (run, w) => run.owed > 0 && !w.boss && !(w.arenaAt - w.top <= REST + 1) && run.n.turns - (run.last ?? -99) >= REST, chose = run => { run.last = run.n.turns; };
 export function gainXp(run, n, s) { run.xp += n * s.xp; let up = 0; while (run.xp >= xpNeed(run.level)) { run.xp -= xpNeed(run.level); run.level++; run.owed++; up++; } return up; }
 
 // everything the run should learn from what just happened in the ground

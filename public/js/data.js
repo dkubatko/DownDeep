@@ -32,8 +32,8 @@ export const FACTS = [
 
 // ---------------------------------------------------------------- what is in the ground
 export const KINDS = {
-  rock: { name: 'Rock', text: 'The number is how much damage it takes to break.' },
-  deep: { name: 'Anchor', text: 'Dark rock is fixed in place. Break it and the rock hanging from it falls.' },
+  rock: { name: 'Rock', text: 'The number is how much damage it takes to break. It stays up as long as something joins it to dark rock.' },
+  deep: { name: 'Anchor', text: 'Dark rock is bolted in place and holds every rock it is joined to. Break it and they fall.' },
   gas: { name: 'Gas pocket', from: 1, text: 'Explodes when it breaks and damages the rock around it.' },
   geode: { name: 'Geode', from: 1, text: 'Tough, but breaking one fills half of your ability bar.' },
   slab: { name: 'Slab', from: 2, text: 'Its top edge blocks almost all damage. Hit the sides or the underside.' },
@@ -49,7 +49,7 @@ export const GUNS = {
   shot: { name: 'Steel shot', act: 'Drag to aim, release to fire.', text: 'Fires a stream of steel balls that bounce until they return.', n: 5, dmg: 1, r: 5, speed: 640, gap: .08, w: 1, load: ['One more ball', '1 more ball every turn.'] },
   slug: { name: 'Heavy slug', act: 'Two lobs per turn. Aim each one.', text: 'Falls hard and does not return. The longer the drop, the harder it hits and the wider the shockwave.', n: 1, lobs: 2, dmg: 7, r: 10, speed: 430, gap: .1, fall: 1350, heavy: true, wear: 7, w: 5, load: ['Bigger slugs', 'Slugs are bigger and do 25% more damage.'] },
   scatter: { name: 'Scatter', act: 'Drag far for a tight spread, near for a wide one.', text: 'Fires 14 pellets at once. Strong up close, weak at a distance.', n: 14, dmg: .95, r: 3.8, speed: 780, gap: 0, fan: [1.15, .14], wear: 4, reach: true, w: .5, load: ['More pellets', '3 more pellets every turn.'] },
-  needle: { name: 'Needles', act: 'Draw the path your needles take.', text: 'Touch to aim, drag to bend the path. Needles go through two rocks and stick in the next one that holds, then are pulled straight back to the gun, cutting again.', n: 5, dmg: 3, r: 3.4, speed: 900, gap: 0, pierce: 2, lodge: true, w: 1.5, load: ['One more needle', '1 more needle every turn.'] },
+  needle: { name: 'Needles', act: 'Draw the path your needles take.', text: 'Touch to aim, drag to bend the path. Needles cut every rock on it, all the way to the wall, then are pulled straight back to the gun, cutting again.', n: 5, dmg: 2.6, r: 3.4, speed: 900, gap: 0, lodge: true, w: 1.5, load: ['One more needle', '1 more needle every turn.'] },
   prism: { name: 'Light', act: 'Hold to fire the beam, move to steer it.', text: 'The beam reflects three times. Lift your finger to put it out and save the rest for this turn.', n: 0, dmg: 13, r: 2.5, burn: 1.7, corners: 3, light: true, w: 20, load: ['Longer burn', 'The beam burns 0.3 seconds longer.'] },
   comet: { name: 'Comet', act: 'Fire, then tap to turn it.', text: 'One ball that gets hotter with every hit. You can turn it once per shot.', n: 1, dmg: 3, r: 10, speed: 600, gap: .3, gain: .22, turns: 1, w: 2.5, load: ['Preheat', 'The comet starts out one hit hotter.'] },
 };
@@ -81,10 +81,10 @@ export const MODS = {
   },
   needle: {
     barbs: { name: 'Barbs', text: 'Needles do double damage on the way back.' },
-    reach: { name: 'Long shaft', text: 'Needles go through two more rocks before they stick.' },
-    wire: { name: 'Tripwire', text: 'The row is nearly twice as wide. Wires between the needles cut the rock they cross.' },
-    pins: { name: 'Pincushion', text: 'When the needles are pulled, a rock takes 50% more damage for each one stuck in it.' },
-    fuse: { name: 'Fuse', text: 'Needles explode where they stuck when they are pulled back.' },
+    whet: { name: 'Whetstone', text: 'Each rock a needle cuts makes its next cut 12% harder, until it is home.' },
+    wire: { name: 'Tripwire', text: 'The row is nearly twice as wide. Wires between the needles cut the rock that passes between them.' },
+    stitch: { name: 'Second stitch', text: 'Once home, the needles fly the same path again at half damage.' },
+    fuse: { name: 'Fuse', text: 'When the needles are pulled back, each one explodes in the last rock it cut.' },
     core: { name: 'Core sample', text: 'A needle that hits dark rock does 60% more damage for the rest of the turn.' },
   },
   prism: {
@@ -105,8 +105,9 @@ export const MODS = {
   },
 };
 export const FIT = [0, 2, 4];                                                    // after these guardians you fit a part, after the others you rest on a ledge
-// Choices. Never two in a row: at least REST turns go by between any two, and a guardian is fought without a break, so what follows it stands alone. A geode is worth this much of a bar
-export const REST = 5, GEODE = .5;
+// Choices. The bar says it all: when it is full you choose, at the end of that same turn, whatever is going on. How far apart choices are is up to xpNeed alone.
+// A geode is worth GEODE of a bar
+export const GEODE = .5, SEE = 2;                                               // SEE: how many bounces the aiming line shows
 
 // ---------------------------------------------------------------- abilities: v holds the number for each level, `not` the guns it is no use to
 // Damage here is always in units of your power, the same whatever you fire. What works by hits grows with your gun by itself. What does a fixed amount once
@@ -163,7 +164,7 @@ export const NEW = ['blast', 'split', 'shard', 'drill'];                        
 export const SHOP = {
   slot: { name: 'Bigger bag', text: l => `Carry ${SLOTS + l + 1} abilities, not ${SLOTS + l}.`, cost: [60, 240, 650], tier: 0 },
   hull: { name: 'Second skin', text: () => 'Start with one more shield.', cost: [100, 420], tier: 0 },
-  sight: { name: 'Longer sight', text: l => l ? 'Your aim line shows one more bounce.' : 'Your aim line shows the first bounce.', cost: [30, 90, 220], tier: 0 },
+  prime: { name: 'Running start', text: l => `Start each run with your ability bar ${['a third', 'two thirds', 'almost'][l] || 'almost'} full.`, cost: [30, 90, 220], tier: 0 },
   temper: { name: 'Tempering', text: () => 'All damage goes up 10%, with every gun.', cost: [40, 90, 180, 340, 600], tier: 0 },
   reroll: { name: 'Second look', text: () => 'Swap your cards once more per run.', cost: [70, 200, 450], tier: 1 },
   start: { name: 'Packed bag', text: () => 'Start each run with an ability of your choice.', cost: [160], tier: 1 },
@@ -180,23 +181,23 @@ const past = k => s => s.zone >= k ? 1 : 0;
 export const GOALS = [
   { id: 'g1', text: 'Finish a run', n: 1, at: s => s.runs, abil: 'key' },
   { id: 'g2', text: 'Break 60 rocks', n: 60, at: s => s.rocks, abil: 'acid' },
-  { id: 'g3', text: 'Get past the Taproot', n: 1, at: past(1), gun: 'slug' },
+  { id: 'g3', text: 'Get through the Soil', n: 1, at: past(1), gun: 'slug' },
   { id: 'g4', text: 'Drop 8 rocks in one turn', n: 8, at: s => s.fallTurn, abil: 'cave' },
   { id: 'g5', text: 'Finish 4 runs', n: 4, at: s => s.runs, abil: 'arc' },
-  { id: 'g6', text: 'Get past the Leviathan', n: 1, at: past(2), gun: 'scatter' },
+  { id: 'g6', text: 'Get through the Limestone', n: 1, at: past(2), gun: 'scatter' },
   { id: 'g7', text: 'Break 2 geodes', n: 2, at: s => s.geodes, abil: 'echo' },
   { id: 'g8', text: 'Break 600 rocks', n: 600, at: s => s.rocks, abil: 'bank' },
   { id: 'g9', text: 'Hit 60 times in one turn', n: 60, at: s => s.hitTurn, abil: 'facet' },
   { id: 'g10', text: 'Make an alloy', n: 1, at: s => s.alloys, abil: 'lode' },
-  { id: 'g11', text: 'Get past the Fault', n: 1, at: past(3), gun: 'needle' },
+  { id: 'g11', text: 'Get through the Granite', n: 1, at: past(3), gun: 'needle' },
   { id: 'g12', text: 'Break 20 slabs', n: 20, at: s => s.slabs, abil: 'frac' },
   { id: 'g13', text: 'Get past a guardian unhurt', n: 1, at: s => s.clean, abil: 'pierce' },
   { id: 'g14', text: 'Finish 15 runs', n: 15, at: s => s.runs, abil: 'brake' },
-  { id: 'g15', text: 'Get past the Garnet', n: 1, at: past(4), gun: 'prism' },
+  { id: 'g15', text: 'Get through the Upper mantle', n: 1, at: past(4), gun: 'prism' },
   { id: 'g16', text: 'Make 3 different alloys', n: 3, at: s => s.alloys, abil: 'quake' },
   { id: 'g17', text: 'Break 4,000 rocks', n: 4000, at: s => s.rocks, abil: 'back' },
-  { id: 'g18', text: 'Get past the Plume', n: 1, at: past(5), gun: 'comet' },
-  { id: 'g19', text: 'Get past the Dynamo', n: 1, at: past(6), ore: 500 },
+  { id: 'g18', text: 'Get through the Lower mantle', n: 1, at: past(5), gun: 'comet' },
+  { id: 'g19', text: 'Get through the Outer core', n: 1, at: past(6), ore: 500 },
   { id: 'g20', text: 'Touch the centre of the Earth', n: 1, at: s => s.wins, ore: 1000 },
   { id: 'g21', text: 'Make 7 different alloys', n: 7, at: s => s.alloys, ore: 600 },
   { id: 'g22', text: 'Touch the centre with 3 guns', n: 3, at: s => s.gunWins, ore: 1500 },
@@ -207,6 +208,7 @@ export const GOALS = [
 ];
 
 // ---------------------------------------------------------------- guardians. Bodies and behaviour are in bosses.js
+// The first you ever meet in each layer, top to bottom
 export const BOSSES = [
   { id: 'root', name: 'Taproot', text: 'Its roots climb toward the line. Cut them low and everything above falls off.', r: 57, hp: .5 },
   { id: 'levi', name: 'The Leviathan', text: 'Break it link by link before the skull reaches the line.', r: 60, hp: 1 },
@@ -216,6 +218,18 @@ export const BOSSES = [
   { id: 'dynamo', name: 'The Dynamo', text: 'Only the lit pole takes damage, and it pushes your shots aside.', r: 60, hp: 1 },
   { id: 'centre', name: 'The Centre', text: 'Its plates block your shots, and its pull bends them.', r: 72, hp: 1.65 },
 ];
+// and the ones that may be there instead, once you have been through that layer
+export const RIVALS = [
+  { id: 'warren', name: 'The Warren', text: 'Every open burrow pushes earth up at you. Close them one at a time.', r: 60, hp: .55 },
+  { id: 'nautilus', name: 'The Nautilus', text: 'Its shell stops most damage. Hit the soft mouth, on the side it moves toward.', r: 60, hp: .75 },
+  { id: 'arch', name: 'The Arch', text: 'Each stone leans on the next. Break the stones on both sides of one, and it falls.', r: 60, hp: 1.05 },
+  { id: 'egg', name: 'The Thunderegg', text: 'Break a hole in the shell and hit the crystal inside. The shell turns, and slowly closes.', r: 60, hp: .62 },
+  { id: 'swell', name: 'The Swell', text: 'Break it and it splits in two. The smaller ones rise faster.', r: 60, hp: .72 },
+  { id: 'eddy', name: 'The Eddy', text: 'It carries your shots round with it, the other way every turn. The iron moons block them.', r: 60, hp: .78 },
+];
+export const FOES = [...BOSSES, ...RIVALS], foe = id => FOES.find(b => b.id === id);
+// who waits at the end of a layer. On the way up the far side it is the one you did not meet on the way down
+export const foeAt = (zone, foes) => { const n = zone % 14, z = n < 7 ? n : 13 - n, a = BOSSES[z], b = RIVALS[z]; if (!b) return a; const second = foes?.[z] === b.id; return n < 7 === second ? b : a; };
 
 // Pressure: after the first win with a gun. Every step keeps the ones before it. Each gun climbs on its own
 export const HEAT = [null, 'Rock is 12% harder.', 'Guardians rise faster.', 'One shield fewer.', 'More of the rock is dark.', 'A ledge repairs one shield, not two.', 'Rock is 28% harder.', 'Guardians are a quarter tougher.', 'Special rocks appear twice as often.', 'Abilities come 20% slower.', 'Guardians move twice every third turn.'], HEATS = 10;
@@ -230,5 +244,15 @@ export const GROUND = {
   soil: { cover: .42, size: [3, 6], bury: .2 }, lime: { cover: .44, size: [4, 8], bury: .4 }, granite: { cover: .47, size: [5, 9], bury: .6 }, upper: { cover: .45, size: [4, 8], bury: .8 },
   lower: { cover: .47, size: [4, 9], bury: 1 }, outer: { cover: .42, size: [2, 5], bury: 0 }, inner: { cover: .49, size: [5, 10], bury: 1, dark: .06 },
 };
+// Once you have been through a layer it may be different ground the next time. Never the same twice in one run
+export const SEAMS = {
+  vein: { name: 'Ore vein', line: 'More than twice the crystals, in harder rock.' },
+  damp: { name: 'Firedamp', line: 'Gas pockets everywhere.' },
+  pocket: { name: 'Crystal cave', line: 'Far more geodes.' },
+  hang: { name: 'Hanging rock', line: 'Bigger clumps, each still held by one anchor.', not: 5, size: 1.75 },
+  cols: { name: 'Columns', line: 'Tall rock with narrow gaps.', not: 5, shapes: [[1, 1, 1], [1, 2, 3], [1, 3, 4], [1, 4, 1]] },
+  beds: { name: 'Beds', line: 'Wide, flat rock. The way through is round the ends.', not: 5, shapes: [[1, 1, 1], [2, 1, 2], [3, 1, 4], [4, 1, 2]] },
+};
+export const seamAt = (zone, seams) => { const n = zone % 14; return SEAMS[seams?.[n < 7 ? n : 13 - n]]; };
 export const hpAt = (i, k) => { const A = HP.at, n = A.length - 1, g = i + k, q = Math.min(n - 1, Math.floor(g)); return A[q] * Math.pow(A[q + 1] / A[q], g - q); };
-export const xpNeed = l => 30 + l * 22;
+export const xpNeed = l => 41 + l * 22;

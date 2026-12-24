@@ -11,6 +11,14 @@ export function outline(cells, tri, r = 10, g = 1.5) {
   let e = E.values().next().value; const first = e, V = []; do { let nx = null; for (const t of [1, 0, 3]) { const d = (e[4] + t) % 4; if ((nx = E.get(e[2] + ',' + e[3] + ',' + d))) break; } if (nx[4] !== e[4]) V.push([e[2], e[3], e[4], nx[4]]); e = nx; } while (e !== first);
   const D = [[0, 1], [-1, 0], [0, -1], [1, 0]], P = V.map(([x, y, a, b]) => [x * CELL + (D[a][0] + D[b][0]) * g, y * CELL + (D[a][1] + D[b][1]) * g]), m = P.length; p.moveTo((P[m - 1][0] + P[0][0]) / 2, (P[m - 1][1] + P[0][1]) / 2); for (let i = 0; i < m; i++) p.arcTo(P[i][0], P[i][1], P[(i + 1) % m][0], P[(i + 1) % m][1], r); p.closePath(); return p;
 }
+// one body under a whole clump, e wider than the rock on it. Corners are round enough that two clumps corner to corner stay two
+export function bed(rocks, top, e) {
+  const p = new Path2D(), own = new Map(); for (const r of rocks) for (const [c, y] of r.cells) own.set(c + ',' + y, r);
+  for (const r of rocks) for (const [c, y0] of r.cells) {
+    const x = c * CELL, y = (y0 - top) * CELL; if (r.tri) { const a = x - e, b = x + CELL + e, t = y - e, d = y + CELL + e, P = r.tri === 1 ? [[a, t], [b, d], [a, d]] : r.tri === 2 ? [[b, t], [b, d], [a, d]] : r.tri === 3 ? [[a, t], [b, t], [a, d]] : [[a, t], [b, t], [b, d]]; p.moveTo((P[0][0] + P[2][0]) / 2, (P[0][1] + P[2][1]) / 2); P.forEach((q, i) => p.arcTo(...q, ...P[(i + 1) % 3], 3.5)); p.closePath(); continue; }
+    p.roundRect(x - e, y - e, CELL + e * 2, CELL + e * 2, 7.6 + e); const R = own.get((c + 1) + ',' + y0), B = own.get(c + ',' + (y0 + 1)); if (R && !R.tri) p.rect(x + CELL - 12, y - e, 24, CELL + e * 2); if (B && !B.tri) p.rect(x - e, y + CELL - 12, CELL + e * 2, 24);
+  } return p;
+}
 const shift = (p, x, y) => { const q = new Path2D(); q.addPath(p, new DOMMatrix([1, 0, 0, 1, x, y])); return q; }, round = (c, x, y, r) => { c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill(); };
 // everything but a rim on one side: used for the lit and the shaded edge
 const rim = (c, p, dx, dy, w, h) => { const q = new Path2D(); q.rect(-40, -40, w + 80, h + 80); q.addPath(shift(p, dx, dy)); c.fill(q, 'evenodd'); };

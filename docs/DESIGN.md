@@ -28,7 +28,7 @@ Community estimates put a first escape in Hades at about 10 runs for hardcore pl
 - Taproot falls on run 2-4. Something new to use or buy after almost every early run.
 - Centre first reached around run 20-30 by the middling bot (skill 1).
 - With everything bought, every gun gets to the centre fight, and a good player wins about half. Then Pressure starts.
-- A choice about every ten turns. At least `REST` turns between any two, none during a guardian or on the way to one, and one choice after a guardian, whatever is owed (`next()` in main.js).
+- A choice about every ten turns, set by how fast the bar fills (`xpNeed`) and by nothing else. A full bar is a choice there and then, also during a guardian. (Until 1.1.6 the bar was held back to keep choices five turns apart. It looked broken.)
 - A run to the centre has some 13 abilities and 3 parts. Every one should be felt.
 - A layer takes 20-30 turns before its guardian.
 
@@ -41,16 +41,34 @@ Difficulty comes from how hard rock is (`HP`), never from how much of it there i
 | Steel shot | aim a stream | one ball |
 | Heavy slug | two lobs a turn, each aimed. Falls, does not bounce. Hits as hard as it falls | weight |
 | Scatter | drag near for wide, far for tight. Strong up close, feeble far off | three pellets |
-| Needles | draw the path: touch to aim, drag to bend it. A row flies along it, sticks, and is pulled straight back to the gun | one needle |
+| Needles | draw the path: touch to aim, drag to bend it. A row flies along it, cuts all rock on it, and is pulled straight back to the gun | one needle |
 | Light | hold to burn, steer while it burns, lift to save it | burning time |
 | Comet | one ball, hotter with every hit. Tap to turn it in flight | one hit's heat to start with |
 
 A load is worth about a fifth of what the gun starts with, whichever gun it is. That is what makes the same upgrade fair on all of them.
-The needle's line is a promise: what you see is where every needle goes. Nothing bounces, bends or pulls it, not even a lodestone or a guardian. In exchange it never gets a second pass by luck. It stops only in something solid: if that breaks, whoever broke it, the needle flies on (`held` in sim.js), at the latest into a wall, the floor or the line. The aim flies the whole row at once (`lanes`), because the first needle may break what the next would have hit. All are pulled back together, straight to the gun whatever way they went out, and are home together: a bent path cuts twice in two places. A row that would fold over itself in a tight bend closes up (`path`).
+The needle's line is a promise: what you see is where every needle goes. Nothing bounces, bends or pulls it, not even a lodestone or a guardian, and no rock stops it: it cuts every rock on the line once, up to a wall, the floor or a guardian (`thread`, `lanes`). All are pulled back together, straight to the gun whatever way they went out, cutting once more, and are home together: a bent path cuts twice in two places. A row that would fold over itself in a tight bend closes up (`path`).
 
 **Solid ground.** Blocks collide as full squares with barely rounded corners (`RR` in sim.js), and a side that touches another block is flat. Drawn gaps are only drawn. A ball never passes between two blocks that touch, not even corner to corner, and never leaves a flat run of blocks at an odd angle.
 
 Abilities do their damage from your **power**, never from the gun's own, and "every so many hits" counts heavy hits for more. An ability that makes no sense on a gun is not offered for it (`not` in data.js).
+
+**What hangs from what.** A pale rock stays up as long as rock it touches side to side leads to a dark one. A triangle touches by its two whole sides only. The edge drawn round a clump (`beds` in view.js) is that rule made visible: one edge, one clump, and it falls together.
+
+## No two dives alike
+Two things change from run to run, and only in layers you have been through (`fate` in run.js): the first time, everyone finds the same.
+- **Guardians.** Each layer but the last has two. After the first is beaten the second comes next, then mostly (72%) the one you did not meet last. The way up the far side has the other one. The Centre is always the Centre.
+- **Ground** (`SEAMS`). About two layers in three are something else: ore vein, firedamp, crystal cave, hanging rock, columns, beds. Never the same twice in a run, nor the same as last time in that layer.
+
+A second guardian asks for a different plan than the first, not only a different look, and takes about as many turns:
+
+| Layer | First | Second |
+|---|---|---|
+| Soil | Taproot: cut the roots low | The Warren: which of three to close first |
+| Limestone | The Leviathan: link by link | The Nautilus: aim for the soft side, it moves |
+| Granite | The Fault: through the gap | The Arch: break the right three of seven stones |
+| Upper mantle | The Garnet: clear what feeds it | The Thunderegg: open the shell, then shoot in |
+| Lower mantle | The Plume: enough damage in time | The Swell: do you want two of them now? |
+| Outer core | The Dynamo: hit the lit pole | The Eddy: shoot with the current |
 
 ## Rules for abilities and parts
 1. **Two names, two things.** If two cards can be described in the same words, one of them goes. An ability must not be a gun's part under another name either.
@@ -59,7 +77,7 @@ Abilities do their damage from your **power**, never from the gun's own, and "ev
 4. **Text is a promise.** `tools/check.js` stages a scene for every card and measures it. `tools/worth.js` says how much each is worth, and finds what does nothing and what does everything.
 
 ## Upgrades between runs
-- **Workshop**: about you. Shields, slots, sight, second looks. Little raw damage.
+- **Workshop**: about you. Shields, slots, a running start, second looks. Little raw damage. Whatever is sold must do something for every gun: `tools/check.js` tries each on all six.
 - **Bench**: about one gun. A straight track of ten steps: loads, temper, and new parts to find in the shaft.
 
 ## After the centre
