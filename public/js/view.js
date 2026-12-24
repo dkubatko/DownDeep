@@ -5,7 +5,7 @@
 import { COLS, CELL, ROWS, W, X0, X1, RIG, UNDER, SEE, zoneAt, GUNS, metres, xpNeed, KINDS, ZONES, seamAt } from './data.js';
 import { orb as steel } from './rigs.js';
 import { type, font, num, mix, alpha, clamp, lerp, ease, light, shade, h2, TAU } from './pen.js';
-import { sprite, fresh, bed, PAD } from './rock.js';
+import { sprite, fresh, contour, PAD } from './rock.js';
 import { guardian as form, likeness, limb, plate, chunks } from './guardians.js';
 import { rootNode, rootW, road, heart, LINK, HOLES, stoneMid } from './bosses.js';
 import { tint, boulder } from './demos.js';
@@ -135,21 +135,23 @@ export class View {
   // one more shot
   extra(c, x, y, k) { const p = 1 + Math.sin(this.t * 3) * .04; c.strokeStyle = this.you; c.lineWidth = 1.6; c.beginPath(); c.arc(x, y, 10.5 * k * p, 0, TAU); c.stroke(); c.fillStyle = this.you; c.beginPath(); c.arc(x, y, 4.8 * k, 0, TAU); c.fill(); }
 
-  // What hangs together is seen to: under every clump that holds on to dark rock lies one body, which shows in the seams and round the edge.
+  // What hangs together is seen to: every clump that holds on to dark rock is one body with one line round all of it. The seams inside stay quiet.
   // Break the dark rock and it is gone, and so is what held the rest
   beds(w, c) {
-    if (this.bedOf !== w || this.bedRev !== w.rev) { this.bedOf = w; this.bedRev = w.rev; this.bedList = []; const seen = new Set(); for (const r of w.rocks.values()) { if (!r.deep || r.shake || seen.has(r)) continue; const l = w.clump(r, seen).filter(q => !q.shake); if (l.length < 2) continue; const top = Math.min(...l.map(q => q.cells[0][1])); this.bedList.push({ top, low: Math.max(...l.flatMap(q => q.cells.map(c => c[1]))), Z: zoneAt(r.zone), path: bed(l, top) }); } }
-    for (const q of this.bedList) { const y = w.y(q.top); if (y > F + (this.vh - this.foot) / this.s || w.y(q.low) + CELL < -this.head) continue; c.save(); c.translate(X0, y); c.lineJoin = 'round'; for (const [col, e] of [[q.Z.light ? '#2c2536' : shade(q.Z.deep, .5), 4.4], [light(q.Z.deep, q.Z.light ? .12 : .1), 3]]) { c.fillStyle = c.strokeStyle = col; c.lineWidth = e * 2; c.fill(q.path); c.stroke(q.path); } c.restore(); }
+    if (this.bedOf !== w || this.bedRev !== w.rev) { this.bedOf = w; this.bedRev = w.rev; this.bedList = []; const seen = new Set(); for (const r of w.rocks.values()) { if (!r.deep || r.shake || seen.has(r)) continue; const l = w.clump(r, seen).filter(q => !q.shake); if (l.length < 2) continue; const top = Math.min(...l.map(q => q.cells[0][1])); this.bedList.push({ top, low: Math.max(...l.flatMap(q => q.cells.map(c => c[1]))), Z: zoneAt(r.zone), path: contour(l, top) }); } }
+    for (const q of this.bedList) { const y = w.y(q.top); if (y > F + (this.vh - this.foot) / this.s || w.y(q.low) + CELL < -this.head) continue; c.save(); c.translate(X0, y); c.lineJoin = 'round'; c.strokeStyle = q.Z.light ? '#2c2536' : shade(q.Z.deep, .55); c.lineWidth = 6.4; c.stroke(q.path); c.fillStyle = mix(q.Z.rock, q.Z.deep, .45); c.fill(q.path); c.restore(); }
   }
   rocks(w, c, dt, g) {
-    this.turnNo = w.turn;    for (const r of w.rocks.values()) r.at = null; const px = this.s * this.d, danger = w.boss ? 1e9 : w.top; if (g.target !== this.hungFor) { this.hungFor = g.target; this.hung = g.target?.deep && w.rocks.has(g.target.id) ? new Set(w.hung(g.target)) : null; } const hung = this.hung; for (const r of w.rocks.values()) {
+    this.turnNo = w.turn;    for (const r of w.rocks.values()) r.at = null; const px = this.s * this.d, danger = w.boss ? 1e9 : w.top; if (g.target !== this.hungFor) { this.hungFor = g.target; this.hung = g.target?.deep && w.rocks.has(g.target.id) ? new Set(w.hung(g.target)) : null; if (this.hung) { this.hungTop = Math.min(...[...this.hung].map(r => r.cells[0][1])); this.hungLine = contour([...this.hung], this.hungTop); } } const hung = this.hung; for (const r of w.rocks.values()) {
       const c0 = Math.min(...r.cells.map(q => q[0])), r0 = Math.min(...r.cells.map(q => q[1])); let x = X0 + c0 * CELL, y = w.y(r0); if (y > F + (this.vh - this.foot) / this.s || y + 240 < -this.head) continue; const Z = zoneAt(r.zone), sp = sprite(r, Z, px);
       r.jolt = Math.max(0, (r.jolt || 0) - dt * 8); if (r.sl) { r.sl = Math.max(0, r.sl - dt * 4.5); x -= (r.slid || 0) * CELL * ease.io(r.sl); } if (r.shake) { x += Math.sin(this.t * 70 + r.id) * 1.6; y += 1.5; }
       const J = r.jolt * r.jolt * 4.5; x += r.kx * J; y += r.ky * J; const k = clamp(r.hp / r.max, 0, 1), born = r.age0 !== undefined ? clamp((this.t - r.age0) / .32) : 1; c.save(); c.translate(x, y); if (born < 1) { const e = ease.back(born); c.translate(sp.w / 2, sp.h / 2); c.scale(e, e); c.translate(-sp.w / 2, -sp.h / 2); }
       if (r.swell > 0) { r.swell -= dt * 2.4; const e = 1 + Math.sin(clamp(r.swell) * Math.PI) * .09; c.translate(sp.w / 2, sp.h / 2); c.scale(e, e); c.translate(-sp.w / 2, -sp.h / 2); }
-      const hang = hung && hung.has(r); if (hang) c.translate(0, 1.5); c.drawImage(sp.cv, -PAD, -PAD, sp.W, sp.H); if (r.kind === 'vent') this.lava(c, r, sp); r.wet = r.soak ? Math.min(1, (r.wet || 0) + dt * 5) : Math.max(0, (r.wet || 0) - dt * 4); if (r.wet) this.slick(c, r, sp); if (r.jolt > .35) { c.fillStyle = alpha('#ffffff', (r.jolt - .35) * .8); c.fill(sp.path); } if (r.mark === w.turn && w.state !== 'aim') { c.strokeStyle = '#ffd38a'; c.lineWidth = 2; c.stroke(sp.path); } if (r === g.target || hang) { c.strokeStyle = this.you; c.lineWidth = hang ? 1.1 : 1.7; if (hang) c.setLineDash([3, 4]); c.stroke(sp.path); c.setLineDash([]); }
+      const hang = hung && hung.has(r); if (hang) c.translate(0, 1.5); c.drawImage(sp.cv, -PAD, -PAD, sp.W, sp.H); if (r.kind === 'vent') this.lava(c, r, sp); r.wet = r.soak ? Math.min(1, (r.wet || 0) + dt * 5) : Math.max(0, (r.wet || 0) - dt * 4); if (r.wet) this.slick(c, r, sp); if (r.jolt > .35) { c.fillStyle = alpha('#ffffff', (r.jolt - .35) * .8); c.fill(sp.path); } if (r.mark === w.turn && w.state !== 'aim') { c.strokeStyle = '#ffd38a'; c.lineWidth = 2; c.stroke(sp.path); } if (r === g.target) { c.strokeStyle = this.you; c.lineWidth = 1.7; c.stroke(sp.path); }
       r.at = [x, y, sp, born < 1]; if (r.cells.some(q => q[1] === danger) && w.state === 'aim') { c.strokeStyle = alpha(BAD(Z), .55 + .45 * Math.sin(this.t * 6)); c.lineWidth = 2.5; c.stroke(sp.path); } c.restore();
     }
+    // what would come down with the dark rock you aim at: one line round all of it that hangs together
+    if (hung && hung.size) { c.save(); c.translate(X0, w.y(this.hungTop) + 1.5); c.strokeStyle = this.you; c.lineWidth = 1.8; c.lineJoin = 'round'; c.setLineDash([5, 5]); c.stroke(this.hungLine); c.restore(); }
   }
   faces(w, c) { for (const r of w.rocks.values()) if (r.at && !r.at[3]) { c.save(); c.translate(r.at[0], r.at[1]); this.face(c, r, r.at[2]); c.restore(); } }
   // acid: a coat that runs down the stone, and eats it when the turn ends

@@ -5,7 +5,7 @@ reads it, and only tagged releases go live (README, Releasing).
 
 ## Unreleased
 
-- The dark edge that joins rocks hanging together follows their shape: no more spikes at triangles, and rounded inside corners.
+- Rocks that hang together are drawn as one piece: one line round the whole of it, quiet seams inside, no spikes at triangles. What would fall with the dark rock you aim at gets one dashed line too, not one for every rock.
 
 ## 1.2.0 (2026-12-24)
 

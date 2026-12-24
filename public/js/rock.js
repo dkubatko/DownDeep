@@ -11,18 +11,20 @@ export function outline(cells, tri, r = 10, g = 1.5) {
   let e = E.values().next().value; const first = e, V = []; do { let nx = null; for (const t of [1, 0, 3]) { const d = (e[4] + t) % 4; if ((nx = E.get(e[2] + ',' + e[3] + ',' + d))) break; } if (nx[4] !== e[4]) V.push([e[2], e[3], e[4], nx[4]]); e = nx; } while (e !== first);
   const D = [[0, 1], [-1, 0], [0, -1], [1, 0]], P = V.map(([x, y, a, b]) => [x * CELL + (D[a][0] + D[b][0]) * g, y * CELL + (D[a][1] + D[b][1]) * g]), m = P.length; p.moveTo((P[m - 1][0] + P[0][0]) / 2, (P[m - 1][1] + P[0][1]) / 2); for (let i = 0; i < m; i++) p.arcTo(P[i][0], P[i][1], P[(i + 1) % m][0], P[(i + 1) % m][1], r); p.closePath(); return p;
 }
-// One body under a whole clump, following each rock's own outline, with the gaps between joined rocks filled in and inside corners
-// as round as outside ones. It is the rock itself: beds in view.js makes it wider by stroking it
-export function bed(rocks, top) {
-  const p = new Path2D(), own = new Map(), M = 1.5, q = 13; for (const r of rocks) for (const [c, y] of r.cells) own.set(c + ',' + y, r); const at = (c, y) => own.get(c + ',' + y);
-  for (const r of rocks) { const c0 = Math.min(...r.cells.map(x => x[0])), y0 = Math.min(...r.cells.map(x => x[1])); p.addPath(outline(r.cells.map(([c, y]) => [c - c0, y - y0]), r.tri, 5.5), new DOMMatrix([1, 0, 0, 1, c0 * CELL, (y0 - top) * CELL])); }
-  // between two rocks side by side, as far along as both are there. A triangle's side counts from its square corner to where its slope has thinned it out
-  const span = (r, along, far) => { if (!r.tri) return [M, CELL - M]; const low = along === 'y' ? r.tri < 3 : r.tri % 2 === 0; return low ? [CELL * .42, CELL - M - 1] : [M + 1, CELL * .58]; };
-  for (const r of rocks) for (const [c, y] of r.cells) { const x0 = c * CELL, y1 = (y - top) * CELL, R = at(c + 1, y), B = at(c, y + 1);
-    if (R && R !== r && r.tri % 2 === 0 && (!R.tri || R.tri % 2)) { const a = span(r, 'y'), b = span(R, 'y'), f = Math.max(a[0], b[0]), t = Math.min(a[1], b[1]); if (t > f) p.rect(x0 + CELL - 5, y1 + f, 10, t - f); }
-    if (B && B !== r && (!r.tri || r.tri < 3) && (!B.tri || B.tri > 2)) { const a = span(r, 'x'), b = span(B, 'x'), f = Math.max(a[0], b[0]), t = Math.min(a[1], b[1]); if (t > f) p.rect(x0 + f, y1 + CELL - 5, t - f, 10); } }
-  // inside corners: where three of the four squares round a point are rock
-  const seen = new Set(); for (const r of rocks) for (const [c, y] of r.cells) for (const [u, v] of [[0, 0], [1, 0], [0, 1], [1, 1]]) { const X = c + u, Y = y + v, k = X + ',' + Y; if (seen.has(k)) continue; seen.add(k); const Q = [[-1, -1], [0, -1], [-1, 0], [0, 0]].map(([a, b]) => at(X + a, Y + b)); if (Q.filter(Boolean).length !== 3 || Q.some(o => o && o.tri)) continue; const h = Q.findIndex(o => !o), sx = h % 2 ? 1 : -1, sy = h > 1 ? 1 : -1, x = X * CELL - sx * M, z = (Y - top) * CELL - sy * M; p.moveTo(x, z); p.lineTo(x + sx * q, z); p.quadraticCurveTo(x, z, x, z + sy * q); p.closePath(); }
+// One line round a whole clump, whatever it is made of: every side two of its rocks share is left out, the rest is followed round, corners rounded.
+// rows are counted from top. For a clump with a hole in it, the hole is a loop of its own
+const LEG = { 0: 'nesw', 1: 'ws', 2: 'es', 3: 'wn', 4: 'en' }, SLOPE = { 1: [0, 0, 1, 1], 2: [0, 1, 1, 0], 3: [1, 0, 0, 1], 4: [1, 1, 0, 0] };
+export function contour(rocks, top, r = 6, g = 1.5) {
+  const own = new Map(), E = new Map(), p = new Path2D(); for (const q of rocks) for (const [c, y] of q.cells) own.set(c + ',' + y, q); const has = (c, y, s) => { const q = own.get(c + ',' + y); return q && LEG[q.tri || 0].includes(s); };
+  const add = (x0, y0, x1, y1) => { const k = x0 + ',' + y0; E.has(k) || E.set(k, []); E.get(k).push({ x0, y0, x1, y1, a: Math.atan2(y1 - y0, x1 - x0) }); };      // clockwise: rock is on the right of every line
+  for (const q of rocks) for (const [c, y0] of q.cells) { const y = y0 - top, L = LEG[q.tri || 0]; if (L.includes('n') && !has(c, y0 - 1, 's')) add(c, y, c + 1, y); if (L.includes('e') && !has(c + 1, y0, 'w')) add(c + 1, y, c + 1, y + 1); if (L.includes('s') && !has(c, y0 + 1, 'n')) add(c + 1, y + 1, c, y + 1); if (L.includes('w') && !has(c - 1, y0, 'e')) add(c, y + 1, c, y); if (q.tri) { const [a, b, d, e] = SLOPE[q.tri]; add(c + a, y + b, c + d, y + e); } }
+  // where two parts of it meet at a point, the line keeps to the same part: the sharpest turn towards the rock
+  for (const first of E.values()) while (first.length) {
+    const loop = []; let e = first.pop(); for (;;) { loop.push(e); const l = E.get(e.x1 + ',' + e.y1); if (!l || !l.length) break; const turn = q => { const t = q.a - e.a; return Math.atan2(Math.sin(t), Math.cos(t)); }; let k = 0; for (let i = 1; i < l.length; i++) if (turn(l[i]) > turn(l[k])) k = i; e = l.splice(k, 1)[0]; }
+    const S = loop.filter((q, i) => Math.abs(q.a - loop[(i + loop.length - 1) % loop.length].a) > .01), n = S.length, line = q => { const u = Math.cos(q.a), v = Math.sin(q.a), d = Math.abs(u * v) > .1 ? 0 : g; return [q.x0 * CELL - v * d, q.y0 * CELL + u * d, u, v]; };       // slopes run where the rock's own slope runs, straight sides a little inside
+    const P = S.map((q, i) => { const [ax, ay, au, av] = line(S[(i + n - 1) % n]), [bx, by, bu, bv] = line(q), t = ((bx - ax) * bv - (by - ay) * bu) / (au * bv - av * bu); return [ax + au * t, ay + av * t]; });
+    p.moveTo((P[n - 1][0] + P[0][0]) / 2, (P[n - 1][1] + P[0][1]) / 2); for (let i = 0; i < n; i++) p.arcTo(...P[i], ...P[(i + 1) % n], r); p.closePath();
+  }
   return p;
 }
 const shift = (p, x, y) => { const q = new Path2D(); q.addPath(p, new DOMMatrix([1, 0, 0, 1, x, y])); return q; }, round = (c, x, y, r) => { c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill(); };
