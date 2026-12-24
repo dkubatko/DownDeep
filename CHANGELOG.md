@@ -5,6 +5,8 @@ reads it, and only tagged releases go live (README, Releasing).
 
 ## Unreleased
 
+## 1.4.0 (2026-12-24)
+
 **Ten new abilities, for every gun**
 - Abilities now change the ground, the turn or you, and gun parts change the shot.
 - Hot seam: one column glows each turn, and everything in it takes more damage.
