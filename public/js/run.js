@@ -1,5 +1,5 @@
 // A run: what you carry, what you're offered, what it adds up to. Shared by the game and the test bots.
-import { ABIL, PARTS, ALLOYS, MODS, SLOTS, NEW, GUNS, UNLOCK, GEODE, SEE, CATCH, TWIN, BOSSES, RIVALS, SEAMS, XPBOSS, PAY, xpNeed, skills, gunLevel, isFree } from './data.js';
+import { ABIL, PARTS, ALLOYS, MODS, SLOTS, NEW, GUNS, UNLOCK, GOOD, GEODE, SEE, CATCH, TWIN, BOSSES, RIVALS, SEAMS, XPBOSS, PAY, xpNeed, skills, gunLevel, isFree } from './data.js';
 import { World, Rng } from './sim.js';
 
 export const known = save => [...NEW, ...Object.keys(UNLOCK).filter(id => save.got.includes(id))];
@@ -16,7 +16,7 @@ export function fate({ zone = 0, met = {}, ground = {}, seed = 1 } = {}) {
 // tree: the points spent on this gun. have: the parts it can be offered. xp0: the gun's experience as the run begins
 export function newRun({ gun = 'shot', shop = {}, tree = [], have, pool = NEW, seed = 1, heat = 0, alloys = false, first = false, foes, seams, xp0 = 0 }) {
   const has = id => shop[id] || 0;
-  return { v: 3, gun, shop: { ...shop }, tree: [...tree], pool: pool.filter(id => !ABIL[id].not?.includes(gun)), have: have || Object.keys(MODS[gun]).filter(id => isFree(gun, id)), brew: alloys, first, foes, seams, seed, heat, abil: {}, parts: {}, mods: [], alloys: [], level: 1, xp: Math.round(xpNeed(1) * .31 * has('prime')), ore: 0, rerolls: has('reroll'), swaps: has('swap'), owed: has('start'), xp0, gx: 0, rng: seed ^ 0x2545f491, n: { rocks: 0, turns: 0, fellMax: 0, hitMax: 0, geodes: 0, slabs: 0, dark: 0, gas: 0, clean: 0, bosses: 0 }, beat: [], did: {}, picks: [], offers: [], won: false };
+  return { v: 4, gun, shop: { ...shop }, tree: [...tree], pool: pool.filter(id => !ABIL[id].not?.includes(gun)), have: have || Object.keys(MODS[gun]).filter(id => isFree(gun, id)), brew: alloys, first, foes, seams, seed, heat, abil: {}, parts: {}, mods: [], alloys: [], level: 1, xp: Math.round(xpNeed(1) * .31 * has('prime')), ore: 0, rerolls: has('reroll'), swaps: has('swap'), owed: has('start'), xp0, gx: 0, rng: seed ^ 0x2545f491, n: { rocks: 0, turns: 0, fellMax: 0, hitMax: 0, geodes: 0, slabs: 0, dark: 0, gas: 0, clean: 0, bosses: 0, fell: 0, gems: 0, vents: 0, brink: 0, streak: 0, row: 0 }, beat: [], did: {}, picks: [], offers: [], won: false };
 }
 export function stats(run) {
   const id = run.gun, g = GUNS[id], t = skills(id, run.tree), T = k => (t[k] || 0) + (run.was?.[k] || 0), S = k => run.shop[k] || 0, P = k => run.parts[k] || 0, A = k => run.abil[k] ? ABIL[k].v[run.abil[k] - 1] : 0, X = k => run.alloys.includes(k), M = k => run.mods.includes(k);
@@ -26,9 +26,9 @@ export function stats(run) {
     see: g.heavy ? T('see') : g.fan ? T('see') : SEE + T('see'), first: 1 + T('first'), warmup: T('warmup'), ring: 1 + T('ring'), shock: 1 + T('shock'), fall: 1 + T('fall'), far: T('far'), wear: T('wear'), m: Object.fromEntries(run.mods.map(k => [k, 1])),
     dmg: (1 + .12 * P('dense')) * (1 + .1 * S('temper')), hull: Math.max(1, 3 + S('hull') + P('hull') - (run.heat >= 3 ? 1 : 0)), grab: CATCH[S('reach')], geode: GEODE[S('geode')], notes: 1 + .1 * S('notes'),
     ore: (1 + .12 * S('assay')) * (1 + .4 * P('rich')) * (1 + .15 * run.heat), xp: run.heat >= 9 ? .8 : 1, mend: S('mend'), wind: S('wind'),
-    split: A('split') * (id === 'comet' ? TWIN : 1), blast: X('cluster') || X('tempest') && !run.abil.blast ? (X('tempest') ? 9 : 0) : A('blast'), cluster: X('cluster'), tempest: X('tempest'), arc: X('storm') ? 6 : A('arc'), arcs: X('storm') ? 2.4 : 2, storm: X('storm'), lode: X('storm') ? 1.6 : A('lode'), acid: X('vitriol') ? 6 : X('shatter') ? 4 : A('acid'), vitriol: X('vitriol'), shard: A('shard'),
-    pierce: X('diamond') ? 3 : 0, tip: A('pierce'), diamond: X('diamond'), facet: A('facet'), bank: X('perpetual') ? .5 : A('bank'), perpetual: X('perpetual'), back: id === 'comet' ? run.abil.back || 0 : A('back'), drill: X('auger') ? 10 : A('drill'), auger: X('auger'), quake: X('auger') ? 1.5 : A('quake'),
-    cave: X('slide') ? .9 : A('cave'), slide: X('slide'), key: X('slide') ? 1 : A('key'), echo: A('echo'), giant: M('boulder'), giantMul: 5, frac: X('shatter') ? .35 : A('frac'), chain: X('shatter'), brake: A('brake'),
+    split: A('split') * (id === 'comet' ? TWIN : 1), blast: X('cluster') || X('tempest') && !run.abil.blast ? (X('tempest') ? 9 : 0) : A('blast'), cluster: X('cluster'), tempest: X('tempest'), arc: X('storm') ? 6 : A('arc'), arcs: X('storm') ? 2.4 : 2, storm: X('storm'), frost: X('storm') ? ABIL.frost.v[2] : A('frost'), acid: X('vitriol') ? 6 : X('shatter') ? 4 : A('acid'), vitriol: X('vitriol'), shard: A('shard'),
+    tip: M('pierce') ? 2 : 0, bank: M('bank') ? id === 'prism' ? .25 : .4 : 0, lode: M('lode') ? .7 : 0, back: M('back') ? id === 'comet' ? 1 : 5 : 0, diamond: X('diamond'), facet: X('diamond') ? .25 : A('facet'), through: A('through'), hot: A('hot'), under: A('under'), cinder: A('cinder'), keg: A('keg'), geyser: A('geyser'), gold: A('gold'), pace: X('perpetual') ? ABIL.pace.v[2] : A('pace'), perpetual: X('perpetual'), last: A('last'), drill: X('auger') ? 10 : A('drill'), auger: X('auger'), quake: X('auger') ? 2 : A('quake'),
+    cave: X('slide') ? .9 : A('cave'), slide: X('slide'), key: X('slide') ? 1 : A('key'), echo: A('echo'), giant: M('boulder'), giantMul: 5, frac: X('shatter') ? .35 : A('frac'), chain: X('shatter'), brake: X('perpetual') ? 4 : A('brake'),
   };
 }
 export const makeWorld = (run, from) => new World({ gun: run.gun, stats: stats(run), seed: run.seed, heat: run.heat, from, first: run.first, foes: run.foes, seams: run.seams });
@@ -43,7 +43,7 @@ export const canTake = (run, id) => ALLOYS[id] ? ready(run).includes(id) : PARTS
 // at most one plain part to a hand: the rest are abilities
 export function draft(run, { n = 3 + (run.shop.four || 0) } = {}) {
   const R = new Rng(run.rng); run.rng = (R.next() * 4294967296) >>> 0; const r = new Rng(run.rng), out = [], w = {}; const al = ready(run); if (al.length) out.push(r.pick(al));                                   // an alloy you've earned is always shown
-  for (const id of run.pool) if (canTake(run, id)) w[id] = run.abil[id] ? 1.9 : joins(run, id).length ? 1.6 : 1.1; const W = { dense: 1.2, hull: .6, rich: .35 }, plain = {}; for (const id in PARTS) if (canTake(run, id)) plain[id] = W[id];
+  for (const id of run.pool) if (canTake(run, id)) w[id] = run.abil[id] ? 2.1 : joins(run, id).length ? 3 : 1.1; const W = { dense: 1.2, hull: .6, rich: .35 }, plain = {}; for (const id in PARTS) if (canTake(run, id)) plain[id] = W[id];
   const draw = q => { const ids = Object.keys(q).filter(id => !out.includes(id)); if (!ids.length) return false; let x = r.next() * ids.reduce((a, id) => a + q[id], 0), got = ids[ids.length - 1]; for (const id of ids) { x -= q[id]; if (x < 0) { got = id; break; } } out.push(got); return true; };
   if (Object.keys(run.abil).length + run.alloys.length && r.next() < .72) draw(plain); while (out.length < n && draw(w)); while (out.length < n && draw(plain)); return out;
 }
@@ -61,12 +61,14 @@ export function take(run, id) {
 // in the same terms as a skill. A part that is gone altogether is handed back as a choice. have: the parts this gun can be offered now
 const GAVE = { third: { lobs: 1 }, shock: { ring: .57, shock: 1 }, long: { far: 1 }, reach: { deep: 2 }, mirror: { corners: 3 }, turns: { turns: 2 } }, OLDBENCH = ['load', 'part', 'temper', 'load', 'part', 'temper', 'load', 'part', 'temper', 'load'];
 export function migrate(run, have) {
-  if (run.v === 3) return run; const was = {}, add = (k, n) => { if (n) was[k] = (was[k] || 0) + n; }, B = OLDBENCH.slice(0, run.bench || 0), n = k => B.filter(x => x === k).length, L = n('load') + (run.loads || 0) + (run.parts.more || 0), one = { shot: ['n', 1], slug: ['gd', .25], scatter: ['n', 3], needle: ['n', 1], prism: ['burn', .3], comet: ['warm', 1] }[run.gun];
+  if (run.v >= 4) return run; if (run.v === 3) return fitted(run); const was = {}, add = (k, n) => { if (n) was[k] = (was[k] || 0) + n; }, B = OLDBENCH.slice(0, run.bench || 0), n = k => B.filter(x => x === k).length, L = n('load') + (run.loads || 0) + (run.parts.more || 0), one = { shot: ['n', 1], slug: ['gd', .25], scatter: ['n', 3], needle: ['n', 1], prism: ['burn', .3], comet: ['warm', 1] }[run.gun];
   add('gd', .15 * n('temper')); add(one[0], one[1] * L); for (const id of run.mods) if (GAVE[id] && !MODS[run.gun][id]) for (const k in GAVE[id]) add(k, GAVE[id][k]); else if (!MODS[run.gun][id] && !GAVE[id]) run.owed++;
   run.mods = run.mods.filter(id => MODS[run.gun][id]); delete run.parts.more; for (const k of ['bench', 'loads', 'fits', 'offer', 'parts2', 'hand']) delete run[k];
-  const fits = id => ABIL[id] && !ABIL[id].not?.includes(run.gun); run.pool = run.pool.filter(fits); for (const id of Object.keys(run.abil)) if (!fits(id)) { run.owed += run.abil[id]; delete run.abil[id]; }
-  return Object.assign(run, { v: 3, was, tree: [], have, swaps: run.shop.swap || 0, xp0: 0, gx: 0, beat: [], did: {}, n: { dark: 0, gas: 0, ...run.n } });
+  const fits = id => (ABIL[id] || ['bank', 'lode', 'pierce', 'back'].includes(id)) && !ABIL[id]?.not?.includes(run.gun); run.pool = run.pool.filter(fits); for (const id of Object.keys(run.abil)) if (!fits(id)) { run.owed += run.abil[id]; delete run.abil[id]; }
+  return fitted(Object.assign(run, { was, tree: [], have, swaps: run.shop.swap || 0, xp0: 0, gx: 0, beat: [], did: {}, n: { dark: 0, gas: 0, ...run.n } }));
 }
+// a run saved while Tungsten tip, Bank shot, Lodestone and Backstop were abilities. They are on the gun now, and the slot is free again
+function fitted(run) { for (const id of Object.keys(run.abil)) if (!ABIL[id]) { if (!MODS[run.gun][id]) run.owed += run.abil[id]; else if (!run.mods.includes(id)) run.mods.push(id); delete run.abil[id]; } run.pool = run.pool.filter(id => ABIL[id]); run.hand = null; run.n = { fell: 0, gems: 0, vents: 0, brink: 0, streak: 0, row: 0, ...run.n }; return Object.assign(run, { v: 4 }); }
 export function gainXp(run, n, s) { run.xp += n * s.xp; let up = 0; while (run.xp >= xpNeed(run.level)) { run.xp -= xpNeed(run.level); run.level++; run.owed++; up++; } return up; }
 
 // the gun learns by being played: how far it has come so far, this run included
@@ -76,13 +78,14 @@ export function learn(run, w, e) {
   const n = run.n, s = w.s;
   switch (e.type) {
     case 'xp': return gainXp(run, e.n, s) ? 'level' : null;
-    case 'smash': n.rocks++; if (e.r.kind === 'slab') n.slabs++; if (e.r.kind === 'gas') n.gas++; if (e.r.deep) n.dark++; return taught(run, 1, s) ? 'gun' : null;
+    case 'smash': n.rocks++; if (e.r.kind === 'slab') n.slabs++; if (e.r.kind === 'gas') n.gas++; if (e.r.kind === 'vent') n.vents++; if (e.how === 'fall') n.fell++; if (e.r.deep) n.dark++; return taught(run, 1, s) ? 'gun' : null;
     case 'geode': n.geodes++; gainXp(run, xpNeed(run.level) * s.geode, { xp: 1 }); return 'geode';
-    case 'item': { const v = Math.round((3 + w.gen.zone) * s.ore * 2) / 2; run.ore += v; e.v = v; return 'ore'; }
+    case 'item': { const v = Math.round((3 + w.gen.zone) * s.ore * 2) / 2; run.ore += v; e.v = v; n.gems++; return 'ore'; }
     case 'feat': { const q = MODS[run.gun][e.id]?.goal; if (!q) break; run.did[e.id] = q.top ? Math.max(run.did[e.id] || 0, e.n) : (run.did[e.id] || 0) + e.n; break; }
     case 'fire': if (!e.again) n.turns++; break;
     case 'turn': e.best = e.broke >= 8 && e.broke > (n.burst || 0); if (e.best) n.burst = e.broke; n.fellMax = Math.max(n.fellMax, e.fell); n.hitMax = Math.max(n.hitMax, e.hits); break;
-    case 'bossdown': n.bosses++; run.beat.push(e.b.id); if (e.clean) n.clean++; return taught(run, XPBOSS, s) ? 'gun' : null;
+    case 'rise': if (w.boss || !w.tally) break; n.row = w.tally.broke >= GOOD ? n.row + 1 : 0; n.streak = Math.max(n.streak, n.row); break;
+    case 'bossdown': n.bosses++; if (w.hull === 1) n.brink++; run.beat.push(e.b.id); if (e.clean) n.clean++; return taught(run, XPBOSS, s) ? 'gun' : null;
     case 'layer': { const v = Math.round((14 + 7 * e.zone) * s.ore); run.ore += v; e.v = v; if (e.last) run.won = true; return 'layer'; }
   }
   return null;

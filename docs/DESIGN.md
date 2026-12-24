@@ -70,10 +70,14 @@ A second guardian asks for a different plan than the first, not only a different
 | Outer core | The Dynamo: hit the lit pole | The Eddy: shoot with the current |
 
 ## Rules for abilities and parts
-1. **Two names, two things.** If two cards can be described in the same words, one of them goes. An ability must not be a gun's part under another name either.
+Parts change the shot. Abilities change the ground, the turn or you, and so work with every gun. If a new one bends, multiplies or sends back what flies, it is a part.
+
+1. **Two names, two things.** If two cards can be described in the same words, one of them goes. An ability must not be a gun's part under another name either. (Tungsten tip, Bank shot, Lodestone and Backstop were abilities until 1.3, and are parts now.)
 2. **Nothing is switched on.** Abilities and parts always work. The text says when.
 3. **It has to be worth a slot at the start and at the end.** What works by hits grows with the gun. What does a fixed amount a turn grows with depth (`heft`), and its card shows the number as it is now.
-4. **Text is a promise.** `tools/check.js` stages a scene for every card and measures it. `tools/worth.js` says how much each is worth, and finds what does nothing and what does everything.
+4. **Text is a promise.** `tools/check.js` stages a scene for every card and measures it. `tools/worth.js` and `tools/value.js` say how much each is worth, and find what does nothing and what does everything.
+5. **"Break" means you broke it.** Rock that falls is dropped, not broken: nothing that works by breaking works by dropping.
+6. **What comes every few turns shows when it is due.** Its square at the foot is lit while you aim that turn (`due` in sim.js), and so is one that is at work just now.
 
 ## What a player owns, and how each grows
 Three places, three different ways to grow. If something new does not clearly belong to one of them, it does not go in.
@@ -81,7 +85,7 @@ Three places, three different ways to grow. If something new does not clearly be
 | Where | What | How you get more |
 |---|---|---|
 | **Workshop** | You: shields, slots, second looks, what you are paid | Gems. Everything is on show and priced from the start |
-| **Guns** | One gun. **Skills** (circles, a tree) make it better at what it always does. **Parts** (hexagons) change how it works, for one run | Skills: a point for every level, from experience earned with that gun. Parts: three from the start, three by goals done with that gun |
+| **Guns** | One gun. **Skills** (circles, a tree) make it better at what it always does. **Parts** (hexagons) change how it works, for one run | Skills: a point for every level, from experience earned with that gun. Parts: three from the start, the others by goals done with that gun |
 | **Abilities** | Any gun, for one run. Squares, which fill a slot. **Alloys** are two of them made one | Goals. Name, goal and progress are shown once you have met what the goal is about, "?" until then |
 
 - **Experience**: 1 for a rock, 20 for a guardian, the same for all guns. Fifteen levels (`LEVELS`), each dearer than the last, and fifteen points fill the whole tree, so no choice in it can be a mistake: only the order is yours. One point in a skill opens the one below it. During a run a level shows for a moment beside the gun and asks nothing of you.

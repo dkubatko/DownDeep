@@ -1,5 +1,5 @@
 // Every screen that isn't the shaft. Each takes its colours from the layer you are in.
-import { ABIL, PARTS, ALLOYS, MODS, GUNS, TREE, LINKS, UNLOCK, SHOP, KINDS, BOSSES, ZONES, kind, KIND, HEAT, HEATS, heft, zoneAt, RIVALS, say, gunLevel, reachable, LEVELS } from './data.js';
+import { ABIL, PARTS, ALLOYS, MODS, GUNS, TREE, LINKS, UNLOCK, SHOP, KINDS, BOSSES, ZONES, kind, KIND, HEAT, HEATS, zoneAt, RIVALS, say, gunLevel, reachable, LEVELS } from './data.js';
 import { joins, guns, slots as bag, slotsUsed, spare, known as abils } from './run.js';
 import { save, store, wipe, account, buy, price, level, progress, seen, owns, toward, points, treeOf, skill, lookAt, stay, news, seeWares } from './save.js';
 import { mix, alpha, light } from './pen.js';
@@ -18,7 +18,7 @@ export function makeUI(app) {
   // sheets are always dark, tinted by the layer you are in; `on` is what reads on the shaft itself
   ui.paint = Z => { const q = Z ? { bg: Z.light ? '#2a2333' : mix(Z.sky[1], '#0c0b10', .35), top: Z.light ? '#584960' : mix(Z.sky[0], Z.sky[1], .35), on: Z.light ? '#2c2536' : '#fbf3e2', rock: Z.light ? '#d9b98a' : Z.rock } : NIGHT, st = document.documentElement.style; for (const [k, v] of Object.entries({ bg: q.bg, bga: q.bg, top: q.top, on: q.on, accent: light(q.rock, .15) })) st.setProperty('--' + k, v); $('meta[name=theme-color]').content = Z ? Z.sky[0] : '#1c2436'; };
   // what one point of an ability's fixed damage comes to, here and now
-  const worth = () => g.world ? g.world.s.dmg * heft(g.world.gen.zone) : 1;
+  const worth = () => g.world ? g.world.flat() : 1;
   const tile = (id, no) => { const t = tint(id); return no ? '<span class="tile no"></span>' : `<span class="tile ${kind(id)}" style="background:${mix(t, '#14131a', .76)};color:${light(t, .2)}">${icon(id)}</span>`; };
   // A screen that opens by itself, in the middle of play, finds a finger already on its way to the next shot. So a press counts there only if it began once
   // everything had landed: not one that was held as it opened, nor one that came too soon to have been meant for it. Until then nothing on it answers to a touch either
@@ -54,8 +54,10 @@ export function makeUI(app) {
   // the foot of the shaft: what you carry, one chip each, and the places still empty. The view draws the bar above them
   ui.strip = run => {
     const Z = zoneAt(g.world.here()), l = [...run.alloys.map(id => [id, 0]), ...Object.entries(run.abil)], n = bag(run); ui.tip(null); strip.className = Z.light ? 'lit' : ''; strip.style.setProperty('--c', n);
-    strip.innerHTML = Array.from({ length: n }, (_, i) => l[i] ? `<button class="chip ${kind(l[i][0])}" data-id="${l[i][0]}" data-peek="${l[i][0]}" data-in="1" aria-label="${thing(l[i][0]).name}" style="color:${Z.light ? '#2c2536' : light(tint(l[i][0]), .2)}">${icon(l[i][0])}${l[i][1] ? pips(l[i][1], 3) : ''}</button>` : '<span class="chip no"></span>').join('');
+    strip.innerHTML = Array.from({ length: n }, (_, i) => l[i] ? `<button class="chip ${kind(l[i][0])}" data-id="${l[i][0]}" data-peek="${l[i][0]}" data-in="1" aria-label="${thing(l[i][0]).name}" style="color:${Z.light ? '#2c2536' : light(tint(l[i][0]), .2)}">${icon(l[i][0])}${l[i][1] ? pips(l[i][1], 3) : ''}<em></em></button>` : '<span class="chip no"></span>').join(''); ui.due();
   };
+  // a chip is lit on a turn when its ability is about to do something, or is doing it. Momentum also says how much it has come to
+  ui.due = () => { const w = g.world; if (w) strip.querySelectorAll('.chip[data-id]').forEach(e => { const id = e.dataset.id, on = w.due(id), n = (id === 'pace' || id === 'perpetual') && w.mo ? `+${Math.round(w.s.pace * w.mo * 100)}%` : ''; e.classList.toggle('due', on); const m = e.querySelector('em'); if (m.textContent !== n) m.textContent = n; }); };
   // Anything named on a screen can be tapped to see what it is: data-peek holds which thing, data-in that it is the one in this run, at its level.
   // The card opens beside it. Any touch elsewhere puts it away, and does nothing else
   const about = (key, here) => {

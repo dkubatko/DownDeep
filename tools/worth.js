@@ -10,7 +10,7 @@ function measure(f) {
   let dmg = 0, rocks = 0, by = {}; for (let s = 1; s <= +seeds; s++) {
     const run = newRun({ gun, seed: s * 7919, pool: Object.keys(ABIL) }), R = new Rng(s * 31); f(run); const w = makeWorld(run); for (const r of [...w.rocks.values()]) w.remove(r); w.items = []; w.gen = { zone: +layer, k: 0, boss: false }; w.starts = [{ row: 0, zone: +layer }]; w.next = 0; w.top = 0; w.ground(); w.drain();
     for (let t = 0; t < TURNS; t++) { w.hull = 9; let a, tries = 0; do a = R.range(.45, Math.PI - .45); while (!w.trace(a, 1).hit && tries++ < 6); const m = { a, b: a + R.range(-.35, .35), f: R.range(.3, .9), at: 1 }; do { act(w, { ...m, a: m.a + R.range(-.1, .1) }, 1 / 60); for (const e of w.drain()) if (e.type === 'smash') rocks++; } while (w.left); if (w.gen.zone !== +layer || w.boss) break; }
-    for (const k in w.by) { dmg += w.by[k]; by[k] = (by[k] || 0) + w.by[k]; }
+    for (const k in w.by) { /* what makes other damage bigger is in there already */ if (!['key', 'hot', 'facet', 'bank'].includes(k)) dmg += w.by[k]; by[k] = (by[k] || 0) + w.by[k]; }
   } return { dmg, rocks, by };
 }
 const GEAR = (process.env.GEAR || '').split(',').filter(Boolean).map(x => x.split(':')), gear = r => { for (const [id, n = 1] of GEAR) for (let i = 0; i < +n; i++) MODS[gun][id] ? r.mods.push(id) : ALLOYS[id] ? r.alloys.push(id) : take(r, id); };

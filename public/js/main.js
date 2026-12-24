@@ -1,5 +1,5 @@
 // The loop, one finger, and what follows from what.
-import { gunLevel, RIG, X0, X1, ZONES, zoneAt, KINDS, ALLOYS, foe, seamAt, MODS, HEATS } from './data.js';
+import { gunLevel, RIG, X0, X1, ZONES, zoneAt, KINDS, ALLOYS, ABIL, UNLOCK, foe, seamAt, MODS, HEATS } from './data.js';
 import { newRun, fate, migrate, draft, take, makeWorld, stats, learn, mends, gems, fittings, partsOf } from './run.js';
 import { DT, World } from './sim.js';
 import { save, store, earn, bank, treeOf, pool, note, flush } from './save.js';
@@ -66,7 +66,7 @@ function hint() {
 }
 
 // ------------------------------------------------------------ what just happened
-const SND = { cut: 'crack', snap: 'geode', piece: 'geode', close: 'quake', dig: 'rise', jump: 'arc', shift: 'quake', swim: 'rise', calm: 'mend', phase: 'boss', shot: 'shot', wall: 'wall', clang: 'clang', burst: 'burst', arc: 'arc', back: 'back', quake: 'quake', erupt: 'erupt', shatter: 'crack', loose: 'crack', home: 'home', boss: 'boss', mended: 'mend', thump: 'thump', lodge: 'lodge', recall: 'recall', wire: 'arc', echo: 'thump', fed: 'back', veer: 'veer', flip: 'recall', lift: 'back', muzzle: 'burst', dark: 'dark' };
+const SND = { cut: 'crack', snap: 'geode', piece: 'geode', close: 'quake', dig: 'rise', jump: 'arc', shift: 'quake', swim: 'rise', calm: 'mend', phase: 'boss', shot: 'shot', wall: 'wall', clang: 'clang', burst: 'burst', arc: 'arc', back: 'back', quake: 'quake', erupt: 'erupt', shatter: 'crack', loose: 'crack', home: 'home', boss: 'boss', mended: 'mend', thump: 'thump', lodge: 'lodge', recall: 'recall', wire: 'arc', echo: 'thump', fed: 'back', veer: 'veer', flip: 'recall', lift: 'back', muzzle: 'burst', dark: 'dark', under: 'crack', through: 'crack', crack: 'frost', gold: 'gold', geyser: 'geyser', burnt: 'sizzle' };
 const saw = k => { if (!save.saw.includes(k)) save.saw.push(k); };
 function feel(e) {
   const run = g.run, w = g.world, r = learn(run, w, e); view.hear(e, w, run); if (e.type === 'layer' || e.type === 'boss') report('layer'); if (r === 'gun') { view.hear({ type: 'gun', l: gunLevel(run.xp0 + run.gx).l }, w, run); au.play('gun'); app.buzz(14); } if (r === 'level') { view.hear({ type: 'level' }, w, run); au.play('level'); app.buzz(14); } if (r === 'ore') { au.play('ore'); app.buzz(5); } if (r === 'geode') au.play('geode');
@@ -76,7 +76,7 @@ function feel(e) {
     case 'boss': mood(); saw('boss-' + w.boss.id); { const n = w.gen.zone % 14, z = n < 7 ? n : 13 - n; save.met[z] = w.boss.id; if (run.seams?.[z]) save.ground[z] = run.seams[z]; else delete save.ground[z]; } break; case 'bossdown': au.play('bossdown'); slowmo = 1.1; app.buzz([30, 40, 60]); break; case 'layer': passed = e.zone; mood(); save.bestZone = Math.max(save.bestZone, Math.min(6, e.zone)); break;
     case 'ouch': au.play('ouch'); app.buzz([40, 30, 40]); run.by = e.how === 'boss' ? `${(w.boss?.name || 'A guardian').replace(/^Taproot/, 'The Taproot')} reached the line.` : WHY[e.how]; break;
     case 'dead': au.play('dead'); view.dead = .001; ending = { t: 0 }; app.buzz([40, 30, 40, 110, 160]); document.body.classList.add('lost'); g.hint = null; view.says.hidden = true; document.querySelector('#pause').hidden = true; break;
-    case 'ready': for (const r of w.rocks.values()) if (r.kind !== 'rock' && w.seen(r)) saw(r.kind); if (run.won && !run.told) { run.told = true; win(); } else next(); break;
+    case 'pace': case 'mended': ui.due(); break; case 'ready': ui.due(); for (const r of w.rocks.values()) if (r.kind !== 'rock' && w.seen(r)) saw(r.kind); if (run.won && !run.told) { run.told = true; win(); } else next(); break;
   } if (SND[e.type]) au.play(SND[e.type]);
 }
 function win() { const run = g.run, S = save.stats, G = run.gun, first = (save.heatMax[G] || 0) <= run.heat && run.heat < HEATS; S.wins++; S.press = Math.max(S.press, run.heat); if (!S.gunWon.includes(G)) S.gunWon.push(G); if (first) save.heatMax[G] = run.heat + 1; store(); report('win'); au.play('win'); ui.win(run, first, () => app.finish(), () => { ui.hide(); next(); }); }
@@ -104,5 +104,5 @@ function tickWorld(dt) {
 }
 function frame(now) { requestAnimationFrame(frame); let dt = last ? Math.min(.05, (now - last) / 1000) : 1 / 60; last = now; { const q = Math.round(dt / DT) * DT; if (q && Math.abs(dt - q) < .0026) dt = q; }                  // screens keep time better than their clocks: whole steps, or movement stutters
   if (title.on) { if (title.render(dt) && title.then) { const f = title.then; title.then = null; f(); } return; } if (!g.world) return; if (g.playing && !ui.open()) tickWorld(dt); if (g.world) { view.render(g, dt); if (view.procs.length) { for (const id of new Set(view.procs)) ui.proc(id); view.procs.length = 0; } } }
-const ui = makeUI(app); app.ui = ui; app.refresh(); if (new URLSearchParams(location.search).has('dev')) window.dev = { app, ui, g, save, store, view, title, au, begin, next, newRun, stats, take, ZONES, MODS, ALLOYS };
+const ui = makeUI(app); app.ui = ui; app.refresh(); if (new URLSearchParams(location.search).has('dev')) window.dev = { app, ui, g, save, store, view, title, au, begin, next, newRun, stats, take, ZONES, MODS, ALLOYS, ABIL, UNLOCK };
 const start = () => { if (earn().length) store(); view.size(); ui.home(); requestAnimationFrame(frame); report('open'); signOn(app); }; Promise.race([Promise.all([document.fonts.load('800 20px Archivo'), document.fonts.load('600 20px ArchivoE'), document.fonts.load('600 20px ArchivoS')]), new Promise(r => setTimeout(r, 2500))]).then(start, start);

@@ -31,6 +31,7 @@ All of these play the real game without a screen. An ending of 4.0 means the thi
     node tools/bot.js 24 shot new       # many first runs. 0.5 or 1 instead of `new`: that share of upgrades bought
     node tools/curve.js shot 0.5        # damage per turn against the rock, layer by layer
     node tools/worth.js shot 2          # what every ability and part is worth, on the same ground and shots
+    node tools/value.js shot 2          # the same in the middle of real runs, for what lives off breaking rock or staying alive
     node tools/check.js                 # does every card do what it says? Run it after touching sim.js or data.js
 
 Real runs are in `logs/runs.jsonl` (`LOGS` to move it): opened, each layer, each ending, with cards offered and taken and what did the damage. A phone keeps its lines until the server has them. Read it before touching the balance.

@@ -5,6 +5,35 @@ reads it, and only tagged releases go live (README, Releasing).
 
 ## Unreleased
 
+**Ten new abilities, for every gun**
+- Abilities now change the ground, the turn or you, and gun parts change the shot.
+- Hot seam: one column glows each turn, and everything in it takes more damage.
+- Undercut: every few turns the weakest dark rock breaks loose and falls, with all that hangs on it.
+- Follow-through: breaking a rock hurts the one behind it.
+- Frost: rock you hit freezes, and frozen rock cracks the frozen rock beside it when it breaks.
+- Cinders: rock you break leaves a fire that burns the rock around it.
+- Powder keg: some of the rock you break leaves a gas pocket behind, which goes off at the first hit or after the next turn.
+- Geyser: every 3rd turn the column with the most rock erupts.
+- Prospector: every gem you pick up breaks the nearest rocks.
+- Momentum: good turns in a row raise all your damage.
+- Last stand: on your last shield, all your damage goes up.
+- An ability that works every few turns lights up at the foot of the screen on the turn it is due. Momentum shows how much it adds.
+
+**Moved to the guns**
+- Tungsten tip, Bank shot, Lodestone and Backstop are gun parts now: all four for the steel shot, Silvered walls for the light, Lodestone and Backstop for the comet. If you had unlocked them, you have them. A run in progress keeps them on its gun, or gives you another choice if the gun has no such part.
+
+**Alloys**
+- Storm is made of Arc and Frost, Diamond of Facet and Follow-through, Perpetual of Momentum and Brake. All three do something new.
+
+**Goals**
+- New goals for the new abilities, in every layer. What you had unlocked stays unlocked.
+
+**Balance**
+- The rock of the deep layers is a little tougher, to answer the extra strength, and each gun's damage skill is set anew.
+- Tremor hits harder.
+- Choices offer more often what goes together with an ability you carry.
+- Cards with long texts fit small screens.
+
 ## 1.3.1 (2026-12-24)
 
 - Guns: more room for the skill tree. Choosing a skill no longer restarts the picture above, its text stays in one place, and nothing scrolls.

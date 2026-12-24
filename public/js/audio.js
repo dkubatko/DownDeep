@@ -67,6 +67,10 @@ export class Audio {
       case 'rise': this.hiss(t, .3, .2, 170, 'lowpass', 340); this.thud(t, .2, 54, .26); this.rubble(t + .05, .2, .05, 3); break;
       case 'quake': this.thud(t, .7, 44, .8); this.hiss(t, .6, .42, 260, 'lowpass', 60); this.rubble(t + .1, .5, .14, 6); break;
       case 'erupt': this.hiss(t, .55, .55, 260, 'bandpass', 1100, this.fx, .8); this.thud(t, .6, 58, .6); break;
+      case 'geyser': this.hiss(t, .7, .5, 420, 'bandpass', 1500, this.fx, .7); this.hiss(t, .5, .3, 220, 'lowpass', 600); this.thud(t, .5, 66, .5); break;
+      case 'frost': this.hiss(t, .05, .34, 1900, 'bandpass', 900, this.fx, 1.6); [9, 11].forEach((i, j) => this.osc(N(n(i)), t + j * .03, .12, .06, 'triangle', 0, this.fx, .001)); this.rubble(t + .03, .1, .14, 3); break;
+      case 'gold': this.bell(n(9), t, .1, .5); this.thud(t + .02, .3, 140, .1); break;
+      case 'sizzle': this.hiss(t, .32, .26, 1500, 'bandpass', 600, this.fx, .9); this.thud(t, .22, 90, .16); break;
       case 'ouch': this.osc(110, t, .42, .22, 'sawtooth', 44); this.thud(t, .7, 66, .5); this.hiss(t, .22, .4, 800, 'lowpass', 140); this.iron(123, t, .1, .4); break;
       case 'mend': this.iron(165, t, .1, .3); this.bell(n(4), t + .1, .15, 1.1); break;
       case 'boss': this.osc(N(this.place[0] - 12), t, 2.4, .4, 'triangle', 0, this.fx, .3); this.osc(N(this.place[0] - 11), t + .1, 2.2, .16, 'sawtooth', 0, this.fx, .4); this.thud(t, .7, 50, .9); this.hiss(t, 1.4, .24, 160, 'lowpass', 60); break;
