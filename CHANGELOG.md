@@ -5,7 +5,10 @@ reads it, and only tagged releases go live (README, Releasing).
 
 ## Unreleased
 
-- Rocks that hang together are drawn as one piece: one line round the whole of it, quiet seams inside, no spikes at triangles. What would fall with the dark rock you aim at gets one dashed line too, not one for every rock.
+- Rocks that hang together sit on one body with one line round the whole of it. The rocks themselves look as they always did, and triangles leave the same gap as everything else.
+- Aiming no longer outlines rocks: the line shows where the shot goes, and nothing else lights up.
+- Choosing an ability or a part fits on the screen on every phone, without scrolling. These screens now only ask you to choose: the ground ahead is named in the shaft as you enter it, and what you carry is at the bottom.
+- Guns shows all ten steps of the bench: what you have, and what is still to come.
 
 ## 1.2.0 (2026-12-24)
 

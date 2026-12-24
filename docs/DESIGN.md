@@ -52,7 +52,7 @@ The needle's line is a promise: what you see is where every needle goes. Nothing
 
 Abilities do their damage from your **power**, never from the gun's own, and "every so many hits" counts heavy hits for more. An ability that makes no sense on a gun is not offered for it (`not` in data.js).
 
-**What hangs from what.** A pale rock stays up as long as rock it touches side to side leads to a dark one. A triangle touches by its two whole sides only. The edge drawn round a clump (`beds` in view.js) is that rule made visible: one edge, one clump, and it falls together.
+**What hangs from what.** A pale rock stays up as long as rock it touches side to side leads to a dark one. A triangle touches by its two whole sides only. The body under a clump and the line round it (`beds` in view.js, `tissue` in rock.js) are that rule made visible: one body, one clump, and it falls together. Nothing lights up while you aim: marking what would fall read as a rule of its own.
 
 ## No two dives alike
 Two things change from run to run, and only in layers you have been through (`fate` in run.js): the first time, everyone finds the same.

@@ -5,7 +5,7 @@
 import { COLS, CELL, ROWS, W, X0, X1, RIG, UNDER, SEE, zoneAt, GUNS, metres, xpNeed, KINDS, ZONES, seamAt } from './data.js';
 import { orb as steel } from './rigs.js';
 import { type, font, num, mix, alpha, clamp, lerp, ease, light, shade, h2, TAU } from './pen.js';
-import { sprite, fresh, contour, PAD } from './rock.js';
+import { sprite, fresh, tissue, PAD } from './rock.js';
 import { guardian as form, likeness, limb, plate, chunks } from './guardians.js';
 import { rootNode, rootW, road, heart, LINK, HOLES, stoneMid } from './bosses.js';
 import { tint, boulder } from './demos.js';
@@ -138,20 +138,18 @@ export class View {
   // What hangs together is seen to: every clump that holds on to dark rock is one body with one line round all of it. The seams inside stay quiet.
   // Break the dark rock and it is gone, and so is what held the rest
   beds(w, c) {
-    if (this.bedOf !== w || this.bedRev !== w.rev) { this.bedOf = w; this.bedRev = w.rev; this.bedList = []; const seen = new Set(); for (const r of w.rocks.values()) { if (!r.deep || r.shake || seen.has(r)) continue; const l = w.clump(r, seen).filter(q => !q.shake); if (l.length < 2) continue; const top = Math.min(...l.map(q => q.cells[0][1])); this.bedList.push({ top, low: Math.max(...l.flatMap(q => q.cells.map(c => c[1]))), Z: zoneAt(r.zone), path: contour(l, top) }); } }
-    for (const q of this.bedList) { const y = w.y(q.top); if (y > F + (this.vh - this.foot) / this.s || w.y(q.low) + CELL < -this.head) continue; c.save(); c.translate(X0, y); c.lineJoin = 'round'; c.strokeStyle = q.Z.light ? '#2c2536' : shade(q.Z.deep, .55); c.lineWidth = 6.4; c.stroke(q.path); c.fillStyle = mix(q.Z.rock, q.Z.deep, .45); c.fill(q.path); c.restore(); }
+    if (this.bedOf !== w || this.bedRev !== w.rev) { this.bedOf = w; this.bedRev = w.rev; this.bedList = []; const seen = new Set(); for (const r of w.rocks.values()) { if (!r.deep || r.shake || seen.has(r)) continue; const l = w.clump(r, seen).filter(q => !q.shake); if (l.length < 2) continue; const top = Math.min(...l.map(q => q.cells[0][1])); this.bedList.push({ top, low: Math.max(...l.flatMap(q => q.cells.map(c => c[1]))), Z: zoneAt(r.zone), path: tissue(l, top) }); } }
+    for (const q of this.bedList) { const y = w.y(q.top); if (y > F + (this.vh - this.foot) / this.s || w.y(q.low) + CELL < -this.head) continue; c.save(); c.translate(X0, y); c.strokeStyle = q.Z.light ? '#2c2536' : shade(q.Z.deep, .55); c.lineWidth = 3.6; c.stroke(q.path); c.fillStyle = light(q.Z.deep, .16); c.fill(q.path); c.restore(); }
   }
   rocks(w, c, dt, g) {
-    this.turnNo = w.turn;    for (const r of w.rocks.values()) r.at = null; const px = this.s * this.d, danger = w.boss ? 1e9 : w.top; if (g.target !== this.hungFor) { this.hungFor = g.target; this.hung = g.target?.deep && w.rocks.has(g.target.id) ? new Set(w.hung(g.target)) : null; if (this.hung) { this.hungTop = Math.min(...[...this.hung].map(r => r.cells[0][1])); this.hungLine = contour([...this.hung], this.hungTop); } } const hung = this.hung; for (const r of w.rocks.values()) {
+    this.turnNo = w.turn;    for (const r of w.rocks.values()) r.at = null; const px = this.s * this.d, danger = w.boss ? 1e9 : w.top; for (const r of w.rocks.values()) {
       const c0 = Math.min(...r.cells.map(q => q[0])), r0 = Math.min(...r.cells.map(q => q[1])); let x = X0 + c0 * CELL, y = w.y(r0); if (y > F + (this.vh - this.foot) / this.s || y + 240 < -this.head) continue; const Z = zoneAt(r.zone), sp = sprite(r, Z, px);
       r.jolt = Math.max(0, (r.jolt || 0) - dt * 8); if (r.sl) { r.sl = Math.max(0, r.sl - dt * 4.5); x -= (r.slid || 0) * CELL * ease.io(r.sl); } if (r.shake) { x += Math.sin(this.t * 70 + r.id) * 1.6; y += 1.5; }
       const J = r.jolt * r.jolt * 4.5; x += r.kx * J; y += r.ky * J; const k = clamp(r.hp / r.max, 0, 1), born = r.age0 !== undefined ? clamp((this.t - r.age0) / .32) : 1; c.save(); c.translate(x, y); if (born < 1) { const e = ease.back(born); c.translate(sp.w / 2, sp.h / 2); c.scale(e, e); c.translate(-sp.w / 2, -sp.h / 2); }
       if (r.swell > 0) { r.swell -= dt * 2.4; const e = 1 + Math.sin(clamp(r.swell) * Math.PI) * .09; c.translate(sp.w / 2, sp.h / 2); c.scale(e, e); c.translate(-sp.w / 2, -sp.h / 2); }
-      const hang = hung && hung.has(r); if (hang) c.translate(0, 1.5); c.drawImage(sp.cv, -PAD, -PAD, sp.W, sp.H); if (r.kind === 'vent') this.lava(c, r, sp); r.wet = r.soak ? Math.min(1, (r.wet || 0) + dt * 5) : Math.max(0, (r.wet || 0) - dt * 4); if (r.wet) this.slick(c, r, sp); if (r.jolt > .35) { c.fillStyle = alpha('#ffffff', (r.jolt - .35) * .8); c.fill(sp.path); } if (r.mark === w.turn && w.state !== 'aim') { c.strokeStyle = '#ffd38a'; c.lineWidth = 2; c.stroke(sp.path); } if (r === g.target) { c.strokeStyle = this.you; c.lineWidth = 1.7; c.stroke(sp.path); }
+      c.drawImage(sp.cv, -PAD, -PAD, sp.W, sp.H); if (r.kind === 'vent') this.lava(c, r, sp); r.wet = r.soak ? Math.min(1, (r.wet || 0) + dt * 5) : Math.max(0, (r.wet || 0) - dt * 4); if (r.wet) this.slick(c, r, sp); if (r.jolt > .35) { c.fillStyle = alpha('#ffffff', (r.jolt - .35) * .8); c.fill(sp.path); } if (r.mark === w.turn && w.state !== 'aim') { c.strokeStyle = '#ffd38a'; c.lineWidth = 2; c.stroke(sp.path); }
       r.at = [x, y, sp, born < 1]; if (r.cells.some(q => q[1] === danger) && w.state === 'aim') { c.strokeStyle = alpha(BAD(Z), .55 + .45 * Math.sin(this.t * 6)); c.lineWidth = 2.5; c.stroke(sp.path); } c.restore();
     }
-    // what would come down with the dark rock you aim at: one line round all of it that hangs together
-    if (hung && hung.size) { c.save(); c.translate(X0, w.y(this.hungTop) + 1.5); c.strokeStyle = this.you; c.lineWidth = 1.8; c.lineJoin = 'round'; c.setLineDash([5, 5]); c.stroke(this.hungLine); c.restore(); }
   }
   faces(w, c) { for (const r of w.rocks.values()) if (r.at && !r.at[3]) { c.save(); c.translate(r.at[0], r.at[1]); this.face(c, r, r.at[2]); c.restore(); } }
   // acid: a coat that runs down the stone, and eats it when the turn ends
@@ -207,7 +205,7 @@ export class View {
   }
   dots(c, P, o = .9) { let d = this.t * 34 % 13 - 13, total = 0; c.fillStyle = this.you; for (let i = 1; i < P.length; i++) { const [x0, y0] = P[i - 1], [x1, y1] = P[i], L = Math.hypot(x1 - x0, y1 - y0); while (d < L) { if (d >= 0 && total + d > 26) { const q = d / L, k = clamp(1 - (total + d) / 1050); c.globalAlpha = k * o; c.beginPath(); c.arc(x0 + (x1 - x0) * q, y0 + (y1 - y0) * q, 1 + 1.4 * k, 0, TAU); c.fill(); } d += 13; } d -= L; total += L; } c.globalAlpha = 1; }
   aim(g, w, c, dt) {
-    const A = g.aim, G = w.gun, on = A && A.on && w.state === 'aim' ? 1 : 0; g.target = null; if (!on) return; if (A.ok) { const T = this.path = G.lodge ? w.lanes(A.a, A.L, A.h, [0])[0] : w.trace(A.a, SEE); g.target = T.hit && T.hit.cells ? T.hit : null; } const T = this.path; if (!T) return; const P = T.pts, [ex, ey] = P[P.length - 1];
+    const A = g.aim, G = w.gun, on = A && A.on && w.state === 'aim' ? 1 : 0; if (!on) return; if (A.ok) this.path = G.lodge ? w.lanes(A.a, A.L, A.h, [0])[0] : w.trace(A.a, SEE); const T = this.path; if (!T) return; const P = T.pts, [ex, ey] = P[P.length - 1];
     if (G.fan) { const fan = G.fan[0] + (G.fan[1] - G.fan[0]) * clamp(A.f), far = 330 - 150 * (1 - clamp(A.f)), k = clamp(A.f); c.fillStyle = alpha(this.you, .07 + .1 * k); c.beginPath(); c.moveTo(RIG.x, RIG.y); c.arc(RIG.x, RIG.y, far, A.a - fan / 2, A.a + fan / 2); c.fill(); c.strokeStyle = alpha(this.you, .55); c.lineWidth = 1.6; for (const q of [-.5, .5]) { const a = A.a + q * fan; c.beginPath(); c.moveTo(RIG.x + Math.cos(a) * 26, RIG.y + Math.sin(a) * 26); c.lineTo(RIG.x + Math.cos(a) * far, RIG.y + Math.sin(a) * far); c.stroke(); } if (!A.ok) return; this.dots(c, [P[0], P[1]], .7); return; }
     if (G.lodge) { this.lanes(w, A, c); return; } this.dots(c, P, A.ok ? .9 : .25); c.globalAlpha = .9; c.strokeStyle = this.you; c.lineWidth = 1.8; { c.beginPath(); c.arc(ex, ey, Math.max(5, G.r * w.s.size + 1), 0, TAU); c.stroke(); if (G.heavy) { c.globalAlpha = .28; c.setLineDash([3, 5]); c.beginPath(); c.arc(ex, ey, w.s.m.shock ? 104 : 66, 0, TAU); c.stroke(); c.setLineDash([]); } } c.globalAlpha = 1;
   }

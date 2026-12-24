@@ -2,28 +2,30 @@
 import { CELL } from './data.js';
 import { TAU, alpha, light, shade, h2 } from './pen.js';
 export const PAD = 11;
+// Every rock is cut to the same measure: GAP short of its cells on all sides, slopes too, and ROUND at the corners
+const GAP = 1.5, ROUND = 5.5;
 // the outline of a rock: rounded cells, run together where they touch
-export function outline(cells, tri, r = 10, g = 1.5) {
+export function outline(cells, tri, r = ROUND, g = GAP) {
   const p = new Path2D(), has = (c, y) => cells.some(q => q[0] === c && q[1] === y);
-  if (tri) { const a = g + 1, b = CELL - g - 1, P = tri === 1 ? [[a, b], [a, a], [b, b]] : tri === 2 ? [[a, b], [b, a], [b, b]] : tri === 3 ? [[a, a], [b, a], [a, b]] : [[a, a], [b, a], [b, b]], n = P.length; p.moveTo((P[0][0] + P[2][0]) / 2, (P[0][1] + P[2][1]) / 2); for (let i = 0; i < n; i++) p.arcTo(P[i][0], P[i][1], P[(i + 1) % n][0], P[(i + 1) % n][1], 5.5); p.closePath(); return p; }
+  if (tri) { const a = g, b = CELL - g, h = g * (1 + Math.SQRT2), k = CELL - h, P = tri === 1 ? [[a, b], [a, h], [k, b]] : tri === 2 ? [[h, b], [b, h], [b, b]] : tri === 3 ? [[a, a], [k, a], [a, k]] : [[h, a], [b, a], [b, k]], n = P.length; p.moveTo((P[0][0] + P[2][0]) / 2, (P[0][1] + P[2][1]) / 2); for (let i = 0; i < n; i++) p.arcTo(P[i][0], P[i][1], P[(i + 1) % n][0], P[(i + 1) % n][1], r); p.closePath(); return p; }
   const n = cells.length; if (n === 1) { p.roundRect(g, g, CELL - 2 * g, CELL - 2 * g, r); return p; }
   const E = new Map(); for (const [c, y] of cells) { const x0 = c, x1 = c + 1, y0 = y, y1 = y + 1; if (!has(c, y - 1)) E.set(x0 + ',' + y0 + ',0', [x0, y0, x1, y0, 0]); if (!has(c + 1, y)) E.set(x1 + ',' + y0 + ',1', [x1, y0, x1, y1, 1]); if (!has(c, y + 1)) E.set(x1 + ',' + y1 + ',2', [x1, y1, x0, y1, 2]); if (!has(c - 1, y)) E.set(x0 + ',' + y1 + ',3', [x0, y1, x0, y0, 3]); }
   let e = E.values().next().value; const first = e, V = []; do { let nx = null; for (const t of [1, 0, 3]) { const d = (e[4] + t) % 4; if ((nx = E.get(e[2] + ',' + e[3] + ',' + d))) break; } if (nx[4] !== e[4]) V.push([e[2], e[3], e[4], nx[4]]); e = nx; } while (e !== first);
   const D = [[0, 1], [-1, 0], [0, -1], [1, 0]], P = V.map(([x, y, a, b]) => [x * CELL + (D[a][0] + D[b][0]) * g, y * CELL + (D[a][1] + D[b][1]) * g]), m = P.length; p.moveTo((P[m - 1][0] + P[0][0]) / 2, (P[m - 1][1] + P[0][1]) / 2); for (let i = 0; i < m; i++) p.arcTo(P[i][0], P[i][1], P[(i + 1) % m][0], P[(i + 1) % m][1], r); p.closePath(); return p;
 }
-// One line round a whole clump, whatever it is made of: every side two of its rocks share is left out, the rest is followed round, corners rounded.
-// rows are counted from top. For a clump with a hole in it, the hole is a loop of its own
+// What holds a clump together: one body under all of it, a little wider than the rock on it (pad), so it shows as wide round the edge as it does in the gaps between.
+// Its line runs round the whole clump: every side that two of its rocks share is left out. Rows count from top. A hole in it is a loop of its own
 const LEG = { 0: 'nesw', 1: 'ws', 2: 'es', 3: 'wn', 4: 'en' }, SLOPE = { 1: [0, 0, 1, 1], 2: [0, 1, 1, 0], 3: [1, 0, 0, 1], 4: [1, 1, 0, 0] };
-export function contour(rocks, top, r = 6, g = 1.5) {
+export function tissue(rocks, top, pad = GAP) {
   const own = new Map(), E = new Map(), p = new Path2D(); for (const q of rocks) for (const [c, y] of q.cells) own.set(c + ',' + y, q); const has = (c, y, s) => { const q = own.get(c + ',' + y); return q && LEG[q.tri || 0].includes(s); };
-  const add = (x0, y0, x1, y1) => { const k = x0 + ',' + y0; E.has(k) || E.set(k, []); E.get(k).push({ x0, y0, x1, y1, a: Math.atan2(y1 - y0, x1 - x0) }); };      // clockwise: rock is on the right of every line
+  const add = (x0, y0, x1, y1) => { const k = x0 + ',' + y0; E.has(k) || E.set(k, []); E.get(k).push({ x0, y0, x1, y1, a: Math.atan2(y1 - y0, x1 - x0) }); }, spin = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a));      // clockwise: rock is on the right of every line
   for (const q of rocks) for (const [c, y0] of q.cells) { const y = y0 - top, L = LEG[q.tri || 0]; if (L.includes('n') && !has(c, y0 - 1, 's')) add(c, y, c + 1, y); if (L.includes('e') && !has(c + 1, y0, 'w')) add(c + 1, y, c + 1, y + 1); if (L.includes('s') && !has(c, y0 + 1, 'n')) add(c + 1, y + 1, c, y + 1); if (L.includes('w') && !has(c - 1, y0, 'e')) add(c, y + 1, c, y); if (q.tri) { const [a, b, d, e] = SLOPE[q.tri]; add(c + a, y + b, c + d, y + e); } }
   // where two parts of it meet at a point, the line keeps to the same part: the sharpest turn towards the rock
   for (const first of E.values()) while (first.length) {
-    const loop = []; let e = first.pop(); for (;;) { loop.push(e); const l = E.get(e.x1 + ',' + e.y1); if (!l || !l.length) break; const turn = q => { const t = q.a - e.a; return Math.atan2(Math.sin(t), Math.cos(t)); }; let k = 0; for (let i = 1; i < l.length; i++) if (turn(l[i]) > turn(l[k])) k = i; e = l.splice(k, 1)[0]; }
-    const S = loop.filter((q, i) => Math.abs(q.a - loop[(i + loop.length - 1) % loop.length].a) > .01), n = S.length, line = q => { const u = Math.cos(q.a), v = Math.sin(q.a), d = Math.abs(u * v) > .1 ? 0 : g; return [q.x0 * CELL - v * d, q.y0 * CELL + u * d, u, v]; };       // slopes run where the rock's own slope runs, straight sides a little inside
-    const P = S.map((q, i) => { const [ax, ay, au, av] = line(S[(i + n - 1) % n]), [bx, by, bu, bv] = line(q), t = ((bx - ax) * bv - (by - ay) * bu) / (au * bv - av * bu); return [ax + au * t, ay + av * t]; });
-    p.moveTo((P[n - 1][0] + P[0][0]) / 2, (P[n - 1][1] + P[0][1]) / 2); for (let i = 0; i < n; i++) p.arcTo(...P[i], ...P[(i + 1) % n], r); p.closePath();
+    const loop = []; let e = first.pop(); for (;;) { loop.push(e); const l = E.get(e.x1 + ',' + e.y1); if (!l || !l.length) break; let k = 0; for (let i = 1; i < l.length; i++) if (spin(e.a, l[i].a) > spin(e.a, l[k].a)) k = i; e = l.splice(k, 1)[0]; }
+    const S = loop.filter((q, i) => Math.abs(spin(loop[(i + loop.length - 1) % loop.length].a, q.a)) > .01), n = S.length, line = q => { const u = Math.cos(q.a), v = Math.sin(q.a); return [q.x0 * CELL + v * pad, q.y0 * CELL - u * pad, u, v]; };
+    const P = S.map((q, i) => { const [ax, ay, au, av] = line(S[(i + n - 1) % n]), [bx, by, bu, bv] = line(q), t = ((bx - ax) * bv - (by - ay) * bu) / (au * bv - av * bu); return [ax + au * t, ay + av * t, spin(S[(i + n - 1) % n].a, q.a) > 0 ? ROUND + GAP + pad : 3]; });       // round it as the rock on it is
+    p.moveTo((P[n - 1][0] + P[0][0]) / 2, (P[n - 1][1] + P[0][1]) / 2); for (let i = 0; i < n; i++) p.arcTo(P[i][0], P[i][1], P[(i + 1) % n][0], P[(i + 1) % n][1], P[i][2]); p.closePath();
   }
   return p;
 }
@@ -52,7 +54,7 @@ export const worn = r => { const k = r.hp / r.max; return k > .72 ? 0 : k > .4 ?
 export function sprite(r, Z, px) {
   if (px !== scale) { cache.clear(); scale = px; } const c0 = Math.min(...r.cells.map(c => c[0])), r0 = Math.min(...r.cells.map(c => c[1])), cells = r.cells.map(([c, y]) => [c - c0, y - r0]), K = r.kind, seed = r.id % 6, wear = worn(r), col = r.col = K === 'geode' || K === 'vent' || K === 'gas' ? shade(Z.deep, .3) : K === 'pole' ? '#8b94a6' : r.deep && K !== 'grow' ? Z.deep : hueOf(r, Z), k = cells.join(';') + Z.id + K + (r.deep ? 1 : 0) + r.tri + col + seed + wear; let s = cache.get(k); if (s) return s;
   const R = i => h2(seed * 31 + i, i * 7 + 3), w = (Math.max(...cells.map(c => c[0])) + 1) * CELL, h = (Math.max(...cells.map(c => c[1])) + 1) * CELL, cv = document.createElement('canvas'); cv.width = Math.ceil((w + PAD * 2) * px); cv.height = Math.ceil((h + PAD * 2) * px); const c = cv.getContext('2d'); c.scale(px, px); c.translate(PAD, PAD);
-  const path = outline(cells, r.tri, K === 'float' ? 15 : K === 'gas' ? 22 : 5.5);
+  const path = outline(cells, r.tri, K === 'float' ? 15 : K === 'gas' ? 22 : ROUND);
   // where the figure goes: dead centre if there is rock there, else the cell nearest the middle
   const mx = cells.reduce((a, q) => a + q[0] + .5, 0) / cells.length, my = cells.reduce((a, q) => a + q[1] + .5, 0) / cells.length, solid = cells.length === w * h / CELL / CELL; let tx = mx * CELL, ty = my * CELL; if (!solid) { const o = cells.map(q => [Math.hypot(q[0] + .5 - mx, q[1] + .5 - my), q]).sort((a, b) => a[0] - b[0])[0][1]; tx = (o[0] + .5) * CELL; ty = (o[1] + .5) * CELL; } if (r.tri) { tx = CELL * (r.tri % 2 ? .34 : .66); ty = CELL * (r.tri < 3 ? .67 : .33); }
   if (K === 'grow') for (const [i, a, q] of [[0, -.3, .24], [1, .12, .4], [2, .3, .8]]) crystal(c, w * q, 6, 11 + R(i) * 4, 3, a, light(col, .25));
