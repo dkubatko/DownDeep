@@ -11,13 +11,19 @@ export function outline(cells, tri, r = 10, g = 1.5) {
   let e = E.values().next().value; const first = e, V = []; do { let nx = null; for (const t of [1, 0, 3]) { const d = (e[4] + t) % 4; if ((nx = E.get(e[2] + ',' + e[3] + ',' + d))) break; } if (nx[4] !== e[4]) V.push([e[2], e[3], e[4], nx[4]]); e = nx; } while (e !== first);
   const D = [[0, 1], [-1, 0], [0, -1], [1, 0]], P = V.map(([x, y, a, b]) => [x * CELL + (D[a][0] + D[b][0]) * g, y * CELL + (D[a][1] + D[b][1]) * g]), m = P.length; p.moveTo((P[m - 1][0] + P[0][0]) / 2, (P[m - 1][1] + P[0][1]) / 2); for (let i = 0; i < m; i++) p.arcTo(P[i][0], P[i][1], P[(i + 1) % m][0], P[(i + 1) % m][1], r); p.closePath(); return p;
 }
-// one body under a whole clump, e wider than the rock on it. Corners are round enough that two clumps corner to corner stay two
-export function bed(rocks, top, e) {
-  const p = new Path2D(), own = new Map(); for (const r of rocks) for (const [c, y] of r.cells) own.set(c + ',' + y, r);
-  for (const r of rocks) for (const [c, y0] of r.cells) {
-    const x = c * CELL, y = (y0 - top) * CELL; if (r.tri) { const a = x - e, b = x + CELL + e, t = y - e, d = y + CELL + e, P = r.tri === 1 ? [[a, t], [b, d], [a, d]] : r.tri === 2 ? [[b, t], [b, d], [a, d]] : r.tri === 3 ? [[a, t], [b, t], [a, d]] : [[a, t], [b, t], [b, d]]; p.moveTo((P[0][0] + P[2][0]) / 2, (P[0][1] + P[2][1]) / 2); P.forEach((q, i) => p.arcTo(...q, ...P[(i + 1) % 3], 3.5)); p.closePath(); continue; }
-    p.roundRect(x - e, y - e, CELL + e * 2, CELL + e * 2, 7.6 + e); const R = own.get((c + 1) + ',' + y0), B = own.get(c + ',' + (y0 + 1)); if (R && !R.tri) p.rect(x + CELL - 12, y - e, 24, CELL + e * 2); if (B && !B.tri) p.rect(x - e, y + CELL - 12, CELL + e * 2, 24);
-  } return p;
+// One body under a whole clump, following each rock's own outline, with the gaps between joined rocks filled in and inside corners
+// as round as outside ones. It is the rock itself: beds in view.js makes it wider by stroking it
+export function bed(rocks, top) {
+  const p = new Path2D(), own = new Map(), M = 1.5, q = 13; for (const r of rocks) for (const [c, y] of r.cells) own.set(c + ',' + y, r); const at = (c, y) => own.get(c + ',' + y);
+  for (const r of rocks) { const c0 = Math.min(...r.cells.map(x => x[0])), y0 = Math.min(...r.cells.map(x => x[1])); p.addPath(outline(r.cells.map(([c, y]) => [c - c0, y - y0]), r.tri, 5.5), new DOMMatrix([1, 0, 0, 1, c0 * CELL, (y0 - top) * CELL])); }
+  // between two rocks side by side, as far along as both are there. A triangle's side counts from its square corner to where its slope has thinned it out
+  const span = (r, along, far) => { if (!r.tri) return [M, CELL - M]; const low = along === 'y' ? r.tri < 3 : r.tri % 2 === 0; return low ? [CELL * .42, CELL - M - 1] : [M + 1, CELL * .58]; };
+  for (const r of rocks) for (const [c, y] of r.cells) { const x0 = c * CELL, y1 = (y - top) * CELL, R = at(c + 1, y), B = at(c, y + 1);
+    if (R && R !== r && r.tri % 2 === 0 && (!R.tri || R.tri % 2)) { const a = span(r, 'y'), b = span(R, 'y'), f = Math.max(a[0], b[0]), t = Math.min(a[1], b[1]); if (t > f) p.rect(x0 + CELL - 5, y1 + f, 10, t - f); }
+    if (B && B !== r && (!r.tri || r.tri < 3) && (!B.tri || B.tri > 2)) { const a = span(r, 'x'), b = span(B, 'x'), f = Math.max(a[0], b[0]), t = Math.min(a[1], b[1]); if (t > f) p.rect(x0 + f, y1 + CELL - 5, t - f, 10); } }
+  // inside corners: where three of the four squares round a point are rock
+  const seen = new Set(); for (const r of rocks) for (const [c, y] of r.cells) for (const [u, v] of [[0, 0], [1, 0], [0, 1], [1, 1]]) { const X = c + u, Y = y + v, k = X + ',' + Y; if (seen.has(k)) continue; seen.add(k); const Q = [[-1, -1], [0, -1], [-1, 0], [0, 0]].map(([a, b]) => at(X + a, Y + b)); if (Q.filter(Boolean).length !== 3 || Q.some(o => o && o.tri)) continue; const h = Q.findIndex(o => !o), sx = h % 2 ? 1 : -1, sy = h > 1 ? 1 : -1, x = X * CELL - sx * M, z = (Y - top) * CELL - sy * M; p.moveTo(x, z); p.lineTo(x + sx * q, z); p.quadraticCurveTo(x, z, x, z + sy * q); p.closePath(); }
+  return p;
 }
 const shift = (p, x, y) => { const q = new Path2D(); q.addPath(p, new DOMMatrix([1, 0, 0, 1, x, y])); return q; }, round = (c, x, y, r) => { c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill(); };
 // everything but a rim on one side: used for the lit and the shaded edge

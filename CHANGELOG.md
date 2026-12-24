@@ -5,6 +5,8 @@ reads it, and only tagged releases go live (README, Releasing).
 
 ## Unreleased
 
+- The dark edge that joins rocks hanging together follows their shape: no more spikes at triangles, and rounded inside corners.
+
 ## 1.2.0 (2026-12-24)
 
 - Six new guardians. Each layer but the last now has two: the Warren, the Nautilus, the Arch, the Thunderegg, the Swell and the Eddy take turns with the ones you know. You meet them once you have been through a layer.
