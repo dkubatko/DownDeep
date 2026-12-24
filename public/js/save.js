@@ -1,19 +1,32 @@
 // What stays between runs, kept in this browser, one save for each account that plays here (account.js carries it further). Every read is checked: a damaged save becomes a fresh one, never a crash.
 // v2 began everyone again from nothing (new guns, new ground). Only the settings came along.
-import { SHOP, GOALS, GUNS, ALLOYS, ABIL, PARTS, BENCH, BENCHCOST, HEATS, FOES, SEAMS } from './data.js';
-import { guns } from './run.js';
-const GUEST = 'downdeep.v2', WHO = 'downdeep.who', num = (v, d = 0) => Number.isFinite(v) ? v : d, NUMS = ['runs', 'wins', 'rocks', 'geodes', 'slabs', 'fallTurn', 'hitTurn', 'clean', 'ore', 'turns', 'press'];
-const blank = () => ({ v: 2, ore: 0, shop: {}, bench: {}, goals: [], fresh: [], gun: 'shot', heat: {}, heatMax: {}, best: 0, bestZone: 0, seenBest: 0, seenWare: [], told: [], run: null, seenAb: [], seenGun: ['shot'], alloys: [], kinds: [], met: {}, ground: {}, set: { sound: true, music: true, buzz: true, shake: true, nums: true, point: true }, stats: { ...Object.fromEntries(NUMS.map(k => [k, 0])), gunWon: [] } });
+import { SHOP, UNLOCK, GUNS, MODS, TREE, LEVELS, ALLOYS, ABIL, PARTS, HEATS, FOES, BOSSES, SEAMS, BANLEAST, FIRSTWIN, gunLevel, spent, reachable } from './data.js';
+import { guns, known } from './run.js';
+const GUEST = 'downdeep.v2', WHO = 'downdeep.who', num = (v, d = 0) => Number.isFinite(v) ? v : d, NUMS = ['runs', 'wins', 'rocks', 'geodes', 'slabs', 'fallTurn', 'hitTurn', 'clean', 'ore', 'turns', 'press', 'dark', 'gas'];
+const blank = () => ({ v: 2, ore: 0, shop: {}, xp: {}, tree: {}, did: {}, own: {}, got: [], fresh: [], freshGun: [], haveGun: ['shot'], home: [], gun: 'shot', heat: {}, heatMax: {}, best: 0, bestZone: 0, seenBest: 0, seenWare: [], told: [], run: null, seenAb: [], alloys: [], kinds: [], saw: [], met: {}, ground: {}, set: { sound: true, music: true, buzz: true, shake: true, nums: true, point: true }, stats: { ...Object.fromEntries(NUMS.map(k => [k, 0])), gunWon: [], beat: [] } });
 const read = k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
 let who = (w => w && /^\d+$/.test(w.id) ? w : null)(read(WHO)); const keyOf = w => w ? `${GUEST}.${w.id}` : GUEST; let KEY = keyOf(who);
 export function load(key = KEY) { const b = blank(), d = read(key); if (d && typeof d === 'object') return clean(d); const old = read('downdeep.v1')?.set; if (old) for (const k in b.set) if (typeof old[k] === 'boolean') b.set[k] = old[k]; return b; }
-// a save from anywhere, with everything in it checked. Longer sight is no longer sold, as it did nothing for half the guns: everyone has it, and what it cost is given back
+// Before 1.3.0 a gun had a bench and all goals stood in one list. A bench step is a level now, with its point to spend; what goals and benches had opened stays open,
+// and where a part has become a skill its first point is already there
+const WAS = { g1: 'key', g2: 'acid', g4: 'cave', g5: 'arc', g7: 'echo', g8: 'bank', g9: 'facet', g10: 'lode', g12: 'frac', g13: 'pierce', g14: 'brake', g16: 'quake', g17: 'back' }, MADE = { shot: [null, 'floor'], slug: ['sledge'], scatter: [null, 'flech', 'choke'], needle: ['pins', null, 'core'], prism: [null, 'wide', 'glow'], comet: [null, 'ember', 'walls'] };
+function renew(d) {
+  if (d.xp || !(d.bench || d.goals)) return d; const o = { ...d, xp: {}, tree: {}, own: {}, did: {}, got: (Array.isArray(d.goals) ? d.goals : []).map(g => WAS[g]).filter(Boolean), saw: d.kinds, stats: { ...d.stats, beat: BOSSES.slice(0, Math.max(0, num(d.bestZone))).map(b => b.id) } };
+  for (const g in GUNS) { const b = Math.min(LEVELS.length, Math.max(0, num(d.bench?.[g]) | 0)); if (!b) continue; o.xp[g] = LEVELS.slice(0, b).reduce((a, q) => a + q, 0); if (b >= 2 && (g === 'scatter' || g === 'prism')) o.tree[g] = [1, 1]; o.own[g] = MADE[g].filter((id, i) => id && b >= [2, 5, 8][i]); }
+  o.haveGun = Object.keys(GUNS).filter(g => GUNS[g].past <= num(d.bestZone)); return o;
+}
+// a save from anywhere, with everything in it checked. Longer sight is no longer sold in the workshop: what it cost is given back
 function clean(d) {
-  const b = blank();
-  for (const k of ['ore', 'best', 'bestZone']) b[k] = Math.max(0, num(d[k])); for (let i = Math.min(3, num(d.shop?.sight) | 0); i-- > 0;) b.ore += [30, 90, 220][i]; for (const id in SHOP) if (num(d.shop?.[id])) b.shop[id] = Math.min(SHOP[id].cost.length, Math.max(0, d.shop[id] | 0)); for (const g in GUNS) { if (num(d.bench?.[g])) b.bench[g] = Math.min(BENCH.length, Math.max(0, d.bench[g] | 0)); b.heatMax[g] = Math.min(HEATS, Math.max(0, num(d.heatMax?.[g]) | 0)); b.heat[g] = Math.min(b.heatMax[g], Math.max(0, num(d.heat?.[g]) | 0)); }
-  const list = (a, ok) => Array.isArray(a) ? [...new Set(a.filter(x => typeof x === 'string' && ok(x)))] : []; b.goals = list(d.goals, x => GOALS.some(f => f.id === x)); b.fresh = list(d.fresh, x => b.goals.includes(x)); b.alloys = list(d.alloys, x => !!ALLOYS[x]); b.seenAb = list(d.seenAb, x => !!(ABIL[x] || PARTS[x])); b.kinds = list(d.kinds, () => true); b.told = list(d.told, () => true); for (let z = 0; z < 7; z++) { if (FOES.some(f => f.id === d.met?.[z])) b.met[z] = d.met[z]; if (Object.hasOwn(SEAMS, d.ground?.[z] ?? '')) b.ground[z] = d.ground[z]; } b.seenBest = Math.min(b.best, num(d.seenBest, b.best)); b.seenWare = Array.isArray(d.seenWare) ? list(d.seenWare, x => !!SHOP[x]) : b.best > 0 ? Object.keys(SHOP).filter(x => b.bestZone >= SHOP[x].tier) : []; b.seenGun = list(d.seenGun, x => !!GUNS[x]); if (guns(b).includes(d.gun)) b.gun = d.gun;
-  for (const k in b.set) if (typeof d.set?.[k] === 'boolean') b.set[k] = d.set[k]; for (const k of NUMS) b.stats[k] = Math.max(0, num(d.stats?.[k])); b.stats.gunWon = list(d.stats?.gunWon, x => !!GUNS[x]); b.bestZone = Math.min(b.bestZone | 0, 6);
-  if (d.run?.run?.v === 2 && d.run.world && GUNS[d.run.run.gun] && Array.isArray(d.run.world.rocks)) b.run = d.run; return b;
+  d = renew(d); const b = blank(), list = (a, ok) => Array.isArray(a) ? [...new Set(a.filter(x => typeof x === 'string' && ok(x)))] : [];
+  for (const k of ['ore', 'best', 'bestZone']) b[k] = Math.max(0, num(d[k])); b.bestZone = Math.min(b.bestZone | 0, 6); for (let i = Math.min(3, num(d.shop?.sight) | 0); i-- > 0;) b.ore += [30, 90, 220][i]; for (const id in SHOP) if (num(d.shop?.[id])) b.shop[id] = Math.min(SHOP[id].cost.length, Math.max(0, d.shop[id] | 0));
+  for (const g in GUNS) {
+    b.heatMax[g] = Math.min(HEATS, Math.max(0, num(d.heatMax?.[g]) | 0)); b.heat[g] = Math.min(b.heatMax[g], Math.max(0, num(d.heat?.[g]) | 0)); const xp = Math.max(0, num(d.xp?.[g])); if (xp) b.xp[g] = xp;
+    let left = gunLevel(xp).l; const T = TREE[g].map((q, i) => { const n = Math.min(q.v.length, left, Math.max(0, num(d.tree?.[g]?.[i]) | 0)); left -= n; return n; }); T.forEach((n, i) => { if (n && !reachable(T, i)) T[i] = 0; }); if (spent(T)) b.tree[g] = T;
+    const own = list(d.own?.[g], x => !!MODS[g][x]?.goal); if (own.length) b.own[g] = own; for (const id in MODS[g]) if (MODS[g][id].goal && num(d.did?.[g]?.[id]) > 0) (b.did[g] ||= {})[id] = Math.min(MODS[g][id].goal.n, d.did[g][id]);
+  }
+  b.got = list(d.got, x => !!UNLOCK[x]); b.fresh = list(d.fresh, x => b.got.includes(x)); b.freshGun = list(d.freshGun, x => !!GUNS[x]); b.haveGun = [...new Set(['shot', ...list(d.haveGun, x => guns(b).includes(x))])]; b.alloys = list(d.alloys, x => !!ALLOYS[x]); b.seenAb = list(d.seenAb, x => !!(ABIL[x] || PARTS[x])); b.home = list(d.home, x => known(b).includes(x)).slice(0, b.shop.ban || 0); for (const k of ['kinds', 'saw', 'told']) b[k] = list(d[k], () => true); for (let z = 0; z < 7; z++) { if (FOES.some(f => f.id === d.met?.[z])) b.met[z] = d.met[z]; if (Object.hasOwn(SEAMS, d.ground?.[z] ?? '')) b.ground[z] = d.ground[z]; } b.seenBest = Math.min(b.best, num(d.seenBest, b.best)); b.seenWare = list(d.seenWare, x => !!SHOP[x]); if (guns(b).includes(d.gun)) b.gun = d.gun;
+  for (const k in b.set) if (typeof d.set?.[k] === 'boolean') b.set[k] = d.set[k]; for (const k of NUMS) b.stats[k] = Math.max(0, num(d.stats?.[k])); b.stats.gunWon = list(d.stats?.gunWon, x => !!GUNS[x]); b.stats.beat = list(d.stats?.beat, x => FOES.some(f => f.id === x));
+  if ([2, 3].includes(d.run?.run?.v) && d.run.world && GUNS[d.run.run.gun] && Array.isArray(d.run.world.rocks)) b.run = d.run; return b;
 }
 // the game can move to another address: the old one sends the save along in the link, and the new one takes it if it has nothing of its own
 const pack = s => btoa(String.fromCharCode(...new TextEncoder().encode(s))).replace(/\+/g, '-').replace(/\//g, '_'), unpack = s => new TextDecoder().decode(Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0)));
@@ -36,20 +49,36 @@ export function setAccount(w) {
 }
 export function dropGuest() { try { localStorage.removeItem(GUEST); } catch {} }
 export function wipe() { const set = save.set; Object.assign(save, blank(), { set }); store(); }
-// ------------------------------------------------------------ goals: three open at a time, in order
-export const tally = () => ({ ...save.stats, zone: save.bestZone, alloys: save.alloys.length, gunWins: save.stats.gunWon.length });
-export const progress = f => Math.min(f.n, f.at(tally()));
-export const open = (n = 3) => GOALS.filter(f => !save.goals.includes(f.id)).slice(0, n);
-export function newGoals() { const got = GOALS.filter(f => !save.goals.includes(f.id) && progress(f) >= f.n); for (const f of got) { save.goals.push(f.id); save.fresh.push(f.id); if (f.ore) save.ore += f.ore; } return got; }
-// ------------------------------------------------------------ the workshop, and each gun's bench
-export const level = id => save.shop[id] || 0, price = id => SHOP[id].cost[level(id)], forSale = id => save.bestZone >= SHOP[id].tier;
-export const benchOf = g => save.bench[g] || 0, benchPrice = g => BENCHCOST[benchOf(g)];
+// ------------------------------------------------------------ goals. An ability's is shown once you have met what it is about, a part's always is
+export const seen = id => !UNLOCK[id].see || (UNLOCK[id].see === 'boss' ? save.saw.some(k => k.startsWith('boss-')) : save.saw.includes(UNLOCK[id].see)), progress = id => save.got.includes(id) ? UNLOCK[id].n : Math.min(UNLOCK[id].n, UNLOCK[id].at(save.stats));
+export const owns = (g, id) => !MODS[g][id].goal || !!save.own[g]?.includes(id), toward = (g, id) => Math.min(MODS[g][id].goal.n, save.did[g]?.[id] || 0);
+// what has been earned since it was last asked: [sort, id, gun]
+export function earn() {
+  const out = [], news = g => { if (!save.freshGun.includes(g)) save.freshGun.push(g); }; for (const g of guns(save)) if (!save.haveGun.includes(g)) { save.haveGun.push(g); news(g); out.push(['gun', g]); }
+  for (const g in GUNS) for (const id in MODS[g]) if (!owns(g, id) && toward(g, id) >= MODS[g][id].goal.n) { (save.own[g] ||= []).push(id); news(g); out.push(['part', id, g]); }
+  for (const id in UNLOCK) if (!save.got.includes(id) && progress(id) >= UNLOCK[id].n) { save.got.push(id); save.fresh.push(id); out.push(['ability', id]); } return out;
+}
+// the end of a run, however it came: all it brought. Returns what is worth showing
+export function bank(run, w) {
+  const S = save.stats, n = run.n, g = run.gun, was = gunLevel(save.xp[g] || 0); S.runs++; for (const k of ['rocks', 'geodes', 'slabs', 'dark', 'gas', 'clean', 'turns']) S[k] += n[k] || 0; S.ore += run.ore; S.fallTurn = Math.max(S.fallTurn, n.fellMax); S.hitTurn = Math.max(S.hitTurn, n.hitMax); for (const id of run.beat) if (!S.beat.includes(id)) S.beat.push(id);
+  for (const id in run.did) { const q = MODS[g][id].goal, D = save.did[g] ||= {}; D[id] = Math.min(q.n, q.top ? Math.max(D[id] || 0, run.did[id]) : (D[id] || 0) + run.did[id]); }
+  const first = run.won && S.wins === 1 && !run.paid ? FIRSTWIN : 0; run.paid = 1; save.xp[g] = (save.xp[g] || 0) + run.gx; const now = gunLevel(save.xp[g]); if (now.l > was.l && !save.freshGun.includes(g)) save.freshGun.push(g);
+  save.ore += Math.floor(run.ore) + first; save.best = Math.max(save.best, run.won ? 6371000 : 0, w.deep); save.bestZone = Math.max(save.bestZone, Math.min(6, run.won ? 6 : w.gen.zone)); save.run = null; return { got: earn(), was, now, first };
+}
+// ------------------------------------------------------------ guns: a point for every level
+export const treeOf = g => save.tree[g] || [0, 0, 0, 0, 0, 0], points = g => gunLevel(save.xp[g] || 0).l - spent(treeOf(g));
+export function skill(g, i) { const T = [...treeOf(g)]; if (points(g) < 1 || T[i] >= TREE[g][i].v.length || !reachable(T, i)) return false; T[i]++; save.tree[g] = T; store(); return true; }
+export function lookAt(g) { const i = save.freshGun.indexOf(g); if (i < 0) return false; save.freshGun.splice(i, 1); store(); return true; }
+// ------------------------------------------------------------ the workshop
+export const level = id => save.shop[id] || 0, price = id => SHOP[id].cost[level(id)];
 // what is new since you last looked. That is all a red dot ever means: never that something could be bought
-const newWares = () => Object.keys(SHOP).filter(id => forSale(id) && !save.seenWare.includes(id));
-export const news = () => ({ guns: guns(save).some(g => !save.seenGun.includes(g)), shop: newWares().length > 0, goals: save.fresh.length > 0 });
-export function seeWares() { const l = newWares(); if (l.length) { save.seenWare.push(...l); store(); } return l; }
-export function buy(id) { const p = price(id); if (p === undefined || p > save.ore || !forSale(id)) return false; save.ore -= p; save.shop[id] = level(id) + 1; store(); return true; }
-export function work(g) { const p = benchPrice(g); if (p === undefined || p > save.ore) return false; save.ore -= p; save.bench[g] = benchOf(g) + 1; store(); return true; }
+const newWares = () => Object.keys(SHOP).filter(id => !save.seenWare.includes(id));
+export const news = () => ({ guns: save.freshGun.length > 0, shop: newWares().length > 0, goals: save.fresh.length > 0 });
+export function seeWares() { const l = newWares(), some = save.seenWare.length > 0; if (l.length) { save.seenWare.push(...l); store(); } return some ? l : []; }
+export function buy(id) { const p = price(id); if (p === undefined || p > save.ore) return false; save.ore -= p; save.shop[id] = level(id) + 1; store(); return true; }
+// abilities you never want to be offered: as many as were paid for, and never so many that there is nothing left to choose from
+export const pool = () => known(save).filter(id => !save.home.includes(id));
+export function stay(id) { const l = save.home, i = l.indexOf(id); if (i >= 0) l.splice(i, 1); else { if (pool().length <= BANLEAST) return 'few'; if (l.length >= level('ban')) return 'full'; l.push(id); } store(); return ''; }
 // ------------------------------------------------------------ the run log. Kept here until the server says it has it, so nothing is lost to a bad line
 const LOG = 'downdeep.log'; let sending = false;
 export function note(o) { try { const l = read(LOG) || []; l.push(o); while (l.length > 60) l.shift(); localStorage.setItem(LOG, JSON.stringify(l)); } catch {} flush(); }

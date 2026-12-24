@@ -8,7 +8,7 @@ A quiet, lit world underground. Mature and elegant: the atmosphere of Alto's Ody
 3. **Stone is matte.** One hairline of light on top, a slightly darker foot, faint bedding. No gloss, no thick rims, no outlines round letters.
 4. **Pale rock is loose, dark rock with pins is fixed.** Steel edge deflects. Anything else special has one quiet mark of its own.
 5. **No faces, no characters, no hearts, no sparkles, no confetti.** You are an instrument on a line. Guardians are formations or remains: old, large, precise. Each has a silhouette of its own, also beside the other one of its layer. (A fossil skull is a fossil, not a face.)
-6. **One accent at a time.** Cream is you. Pale teal is ore. Red only when something is about to hurt you.
+6. **One accent at a time.** Cream is you. Pale teal is gems. Red only when something is about to hurt you.
 7. **Movement is weight.** Things settle, sink and crumble. Nothing bounces for attention.
 8. **Words last, and plainly set.** If a shape or movement can say it, no label.
 9. **Everything that acts is seen to act.** Every ability has a colour, a flash and an icon that lights up. The ground takes its turn one thing after another. A guardian shows its next move while you aim.
@@ -25,8 +25,8 @@ Colours live in `data.js` (ZONES) and `demos.js` (TINT).
 16. **Nothing moves between screens unless it means something.** What two screens share is one element in one place.
 17. **A red dot is news.** New and not yet seen, never "you could buy this".
 18. **One list of layers.** What lies over what is set once, by the `--z-` variables in `style.css`.
-19. **Shape says what sort of thing it is.** Square: an ability, which fills a slot. Brass nut: a part of the gun. A bare sign: a plain gain. The same on cards, in the slots, in lists (`kind` in data.js).
-20. **Anything named can be asked about.** Tapping it opens the same card everywhere, with its picture (`data-peek`). Things still locked keep their secret.
+19. **Shape says what sort of thing it is.** Square: an ability, which fills a slot. Brass hexagon with a sign of its own: a part of the gun. Circle: a skill in the gun's tree. A bare sign: a plain gain. The same on cards, in the slots, in lists (`kind` in data.js).
+20. **Anything named can be asked about.** Tapping it opens the same card everywhere, with its picture (`data-peek`). Things still locked show their name, their goal and how far you are. Only what you have not met yet stays "?".
 21. **Straight down, straight back.** In card pictures a shot only goes another way when that way is what the card is about.
 22. **A guardian's strength is on its body**, as a number in a place made for it: a hollow, a facet, a maker's plate. No bars pasted on.
 23. **Sound is stone, iron and earth.** The body of a hit sits between 200 and 700 Hz, so a phone can play it. A long streak climbs, but never into chimes. Music may ring, play may not.

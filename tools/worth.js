@@ -1,8 +1,8 @@
 // What is each thing worth? The same ground and the same shots, with it and without it: how much more rock is broken a turn, in per cent.
-// node tools/worth.js [gun] [level] [seeds] [layer]    env: ONLY=ids  ALLOYS=1  GEAR=more:3,dense:2 (what is carried already)
+// node tools/worth.js [gun] [level] [seeds] [layer]    env: ONLY=ids  ALLOYS=1  GEAR=dense:2 (what is carried already)
 //  Not a judge of fun, but it finds what does nothing, what does everything, and two names for one thing.
 import { newRun, take, stats, makeWorld, learn } from '../public/js/run.js';
-import { ABIL, MODS, PARTS, ALLOYS } from '../public/js/data.js';
+import { ABIL, MODS, PARTS, ALLOYS, TREE } from '../public/js/data.js';
 import { Rng } from '../public/js/sim.js';
 import { act } from './player.js';
 const [gun = 'shot', level = 2, seeds = 5, layer = 1] = process.argv.slice(2), TURNS = 14;
@@ -14,10 +14,10 @@ function measure(f) {
   } return { dmg, rocks, by };
 }
 const GEAR = (process.env.GEAR || '').split(',').filter(Boolean).map(x => x.split(':')), gear = r => { for (const [id, n = 1] of GEAR) for (let i = 0; i < +n; i++) MODS[gun][id] ? r.mods.push(id) : ALLOYS[id] ? r.alloys.push(id) : take(r, id); };
-const base = measure(gear), pc = (a, b) => ((a / b - 1) * 100).toFixed(0).padStart(4) + '%', out = [];
-const row = (n, f) => { const q = measure(r => { gear(r); f(r); }); out.push([(q.dmg / base.dmg - 1), `${n.padEnd(12)} damage ${pc(q.dmg, base.dmg)}  rocks ${pc(q.rocks, base.rocks)}`]); };
+const own = q => q.dmg - (q.by.fall || 0) - (q.by.gas || 0), base = measure(gear), pc = (a, b) => ((a / b - 1) * 100).toFixed(0).padStart(4) + '%', out = [];
+const row = (n, f) => { const q = measure(r => { gear(r); f(r); }); out.push([own(q) / own(base), `${n.padEnd(17)} its own damage ${pc(own(q), own(base))}  all ${pc(q.dmg, base.dmg)}  rocks ${pc(q.rocks, base.rocks)}`]); };
 const E = process.env.ONLY?.split(','), want = id => !E || E.includes(id);
 for (const id in ABIL) if (!ABIL[id].not?.includes(gun) && want(id)) row(id, r => { for (let i = 0; i < +level; i++) take(r, id); });
-for (const id in MODS[gun]) if (want(id)) row('+ ' + id, r => r.mods.push(id)); for (const id of ['more', 'dense']) if (want(id)) row('  ' + id, r => take(r, id));
+for (const id in MODS[gun]) if (want(id)) row('+ ' + id, r => r.mods.push(id)); if (want('dense')) row('  dense', r => take(r, 'dense')); for (let i = 0; i < 6; i++) if (want('skills')) row('s ' + TREE[gun][i].name, r => { r.tree = [0, 0, 0, 0, 0, 0]; r.tree[i] = 9; }); if (want('skills')) row('s all', r => { r.tree = [3, 3, 3, 3, 3, 3]; });
 if (process.env.ALLOYS) for (const id in ALLOYS) row('* ' + id, r => r.alloys.push(id));
-out.sort((a, b) => b[0] - a[0]); console.log(`${gun}, level ${level}, layer ${+layer + 1}, alone ${(base.dmg / seeds / TURNS).toFixed(0)} damage a turn, ${(base.rocks / seeds / TURNS).toFixed(1)} rocks\n` + out.map(o => '  ' + o[1]).join('\n'));
+out.sort((a, b) => b[0] - a[0]); console.log("  by:", Object.entries(base.by).map(([k, v]) => k + " " + (v / base.dmg * 100).toFixed(0) + "%").join(", ")); console.log(`${gun}, level ${level}, layer ${+layer + 1}, alone ${(base.dmg / seeds / TURNS).toFixed(0)} damage a turn, ${(base.rocks / seeds / TURNS).toFixed(1)} rocks\n` + out.map(o => '  ' + o[1]).join('\n'));

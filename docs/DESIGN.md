@@ -11,41 +11,40 @@ One objective: touch the centre of the Earth. It should take a good player tens 
 ## What other games do, and what we take from it
 | game | what it does | here |
 |---|---|---|
-| Hades | Boons are general, Daedalus Hammer parts belong to the weapon. At most two hammers a run, 13 or so per weapon, choose one of three | **Abilities** (any gun) and **parts** (this gun only). A part after guardians 1, 3 and 5 |
-| Hades | Mirror of Night is bought in tiers opened by keys | Workshop opens in three tiers, by guardians passed |
+| Hades | Boons are general, Daedalus Hammer parts belong to the weapon. At most two hammers a run, 13 or so per weapon, choose one of three | **Abilities** (any gun) and **parts** (this gun only). A part after any guardian, if you want one |
+| Hades | Weapon aspects are fed by playing | Every gun has a level of its own, and a tree to spend it on |
 | Hades | Six weapons with different movesets, not different stats | Six guns, six different things for your finger to do |
 | Hades, Slay the Spire, Balatro | After the win: a ladder per weapon / class / deck, each step a new rule | **Pressure**, ten steps, climbed separately with each gun |
-| Slay the Spire | New cards arrive a few at a time over the first runs | Four abilities in run one, the rest through goals, three open at a time |
+| Slay the Spire | New cards arrive a few at a time over the first runs | Four abilities in run one, the rest through goals. A goal is named once you have met what it is about |
 | Slay the Spire | Judge a card by how runs go that were offered it at that depth, not by raw win rate | the run log keeps offers as well as picks |
 | Plants vs. Zombies | Never call it a tutorial; one thing at a time; at most eight words; show it when it matters | Hints appear at the moment they are true, once. Buttons on the first screen appear when they mean something |
 | Holedown | You start with a handful of balls and grow. Reviewers: maxed out, upgrades felt useless, and they wished for odder ones | Start with five. Permanent upgrades add options at least as much as power |
-| Ball x Pit | Two balls evolve only when both are worked up. Reviewers: thrilling builds, bloated grind | An alloy needs both halves at level 2. Few currencies: ore, and nothing else |
+| Ball x Pit | Two balls evolve only when both are worked up. Reviewers: thrilling builds, bloated grind | An alloy needs both halves at level 2. One currency, gems. Experience is not spent, it just comes |
 
 Community estimates put a first escape in Hades at about 10 runs for hardcore players, 25 for good ones, 50 on average. No official figure. That is the yardstick for the centre.
 
 ## Targets, checked with `tools/campaign.js`
 - First run ends in the Soil or just after it, in 3-6 minutes.
 - Taproot falls on run 2-4. Something new to use or buy after almost every early run.
-- Centre first reached around run 20-30 by the middling bot (skill 1).
-- With everything bought, every gun gets to the centre fight, and a good player wins about half. Then Pressure starts.
+- Centre first touched around run 15-25 by the middling bot (skill 1), after some four or five hours.
+- With everything bought, every gun gets to the centre fight, and wins it a third to two thirds of the time. Then Pressure starts.
 - A choice about every ten turns, set by how fast the bar fills (`xpNeed`) and by nothing else. A full bar is a choice there and then, also during a guardian. (Until 1.1.6 the bar was held back to keep choices five turns apart. It looked broken.)
-- A run to the centre has some 13 abilities and 3 parts. Every one should be felt.
-- A layer takes 20-30 turns before its guardian.
+- A run to the centre has some 13 to 16 abilities and up to 6 parts. Every one should be felt.
+- A layer takes 5-10 turns at the top and up to 30 deep down, before its guardian.
 
 ## The ground
 Difficulty comes from how hard rock is (`HP`), never from how much of it there is. Rock covers 42-49% of the shaft (`GROUND`), in clumps of 3 to 10 cells, each hung from its own anchor with open ground round it. Over .55 the clumps run together, everything holds everything, and dropping rock stops mattering. Check with `tools/bot.js`: about a third of all rock should be dropped, not broken.
 
 ## Guns: what your finger does
-| gun | the act | grows by (a "load") |
+| gun | the act | its tree adds |
 |---|---|---|
-| Steel shot | aim a stream | one ball |
-| Heavy slug | two lobs a turn, each aimed. Falls, does not bounce. Hits as hard as it falls | weight |
-| Scatter | drag near for wide, far for tight. Strong up close, feeble far off | three pellets |
-| Needles | draw the path: touch to aim, drag to bend it. A row flies along it, sticks, and is pulled straight back to the gun | one needle |
-| Light | hold to burn, steer while it burns, lift to save it | burning time |
-| Comet | one ball, hotter with every hit. Tap to turn it in flight | one hit's heat to start with |
+| Steel shot | aim a stream | balls, five at first and ten at most |
+| Heavy slug | two lobs a turn, each aimed. Falls, does not bounce. Hits as hard as it falls | weight, shockwave, a third lob |
+| Scatter | drag near for wide, far for tight. Strong up close, feeble far off | pellets, reach, bounces |
+| Needles | draw the path: touch to aim, drag to bend it. A row flies along it, sticks, and is pulled straight back to the gun | needles, depth, a harder pull |
+| Light | hold to burn, steer while it burns, lift to save it | burning time, mirrors |
+| Comet | one ball, hotter with every hit. Tap to turn it in flight. Heat stops at 25 hits | turns, heat |
 
-A load is worth about a fifth of what the gun starts with, whichever gun it is. That is what makes the same upgrade fair on all of them.
 The needle's line is a promise: what you see is where every needle goes. Nothing bounces, bends or pulls it, not even a lodestone or a guardian. In exchange it never gets a second pass by luck. It stops only in something solid: if that breaks, whoever broke it, the needle flies on (`held` in sim.js), at the latest into a wall, the floor or the line. The aim is bright into the first rock that can stop a needle, which it always reaches, and faint from there on (`lanes`), as how much farther it flies depends on what breaks on the way. Until 1.1.6 it marked the rock each would stick in, and was often wrong. All are pulled back together, straight to the gun whatever way they went out, and are home together: a bent path cuts twice in two places. A row that would fold over itself in a tight bend closes up (`path`).
 
 **Solid ground.** Blocks collide as full squares with barely rounded corners (`RR` in sim.js), and a side that touches another block is flat. Drawn gaps are only drawn. A ball never passes between two blocks that touch, not even corner to corner, and never leaves a flat run of blocks at an odd angle.
@@ -57,7 +56,7 @@ Abilities do their damage from your **power**, never from the gun's own, and "ev
 ## No two dives alike
 Two things change from run to run, and only in layers you have been through (`fate` in run.js): the first time, everyone finds the same.
 - **Guardians.** Each layer but the last has two. After the first is beaten the second comes next, then mostly (72%) the one you did not meet last. The way up the far side has the other one. The Centre is always the Centre.
-- **Ground** (`SEAMS`). About two layers in three are something else: ore vein, firedamp, crystal cave, hanging rock, columns, beds. Never the same twice in a run, nor the same as last time in that layer.
+- **Ground** (`SEAMS`). About two layers in three are something else: gem vein, firedamp, crystal cave, hanging rock, columns, beds. Never the same twice in a run, nor the same as last time in that layer.
 
 A second guardian asks for a different plan than the first, not only a different look, and takes about as many turns:
 
@@ -76,9 +75,20 @@ A second guardian asks for a different plan than the first, not only a different
 3. **It has to be worth a slot at the start and at the end.** What works by hits grows with the gun. What does a fixed amount a turn grows with depth (`heft`), and its card shows the number as it is now.
 4. **Text is a promise.** `tools/check.js` stages a scene for every card and measures it. `tools/worth.js` says how much each is worth, and finds what does nothing and what does everything.
 
-## Upgrades between runs
-- **Workshop**: about you. Shields, slots, a running start, second looks. Little raw damage. Whatever is sold must do something for every gun: `tools/check.js` tries each on all six.
-- **Bench**: about one gun. A straight track of ten steps: loads, temper, and new parts to find in the shaft.
+## What a player owns, and how each grows
+Three places, three different ways to grow. If something new does not clearly belong to one of them, it does not go in.
+
+| Where | What | How you get more |
+|---|---|---|
+| **Workshop** | You: shields, slots, second looks, what you are paid | Gems. Everything is on show and priced from the start |
+| **Guns** | One gun. **Skills** (circles, a tree) make it better at what it always does. **Parts** (hexagons) change how it works, for one run | Skills: a point for every level, from experience earned with that gun. Parts: three from the start, three by goals done with that gun |
+| **Abilities** | Any gun, for one run. Squares, which fill a slot. **Alloys** are two of them made one | Goals. Name, goal and progress are shown once you have met what the goal is about, "?" until then |
+
+- **Experience**: 1 for a rock, 20 for a guardian, the same for all guns. Fifteen levels (`LEVELS`), each dearer than the last, and fifteen points fill the whole tree, so no choice in it can be a mistake: only the order is yours. One point in a skill opens the one below it. During a run a level shows for a moment beside the gun and asks nothing of you.
+- **Skills never overlap parts.** Extra shots come from the tree and nowhere else (they used to come from four places). A part must be worth taking whatever other parts are on the gun: no two shut each other out.
+- **After every guardian** come the same three choices: Health (two shields), a gun part, or gems. Only then which part, one of up to three, and you can still go back. If none is left the choice says where to unlock more.
+- **No raw damage for sale** beyond Tempering, and whatever is sold must do something for every gun: `tools/check.js` tries each on all six.
+- **How strong a gun starts and how much its tree adds are balanced together.** Slug, needles and light are strong at once, so their trees are worth more; scatter and comet the other way round. Tune with `tools/bot.js` bare, half and full, never one of the three alone. Everything bought, the middling bot should win between a third and two thirds of its runs with any gun.
 
 ## After the centre
 Built: Pressure (10 steps x 6 guns), and the far side, which goes on for ever and keeps your record.

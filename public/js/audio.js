@@ -59,7 +59,7 @@ export class Audio {
       case 'back': this.iron(220, t, .13, .18); break;
       case 'home': this.osc(230, t, .05, .1, 'triangle', 170); this.hiss(t, .02, .12, 600, 'bandpass', 0, this.fx, 1.5); break;
       case 'ore': this.iron(N(n(7)), t, .07, .35); this.bell(n(7), t + .05, .1, .7); break;
-      case 'ball': this.iron(196, t, .11, .22); this.stone(n(5), t + .08, .2, .22); break;
+      case 'gun': this.iron(196, t, .13, .4); this.iron(262, t + .12, .1, .5); break;
       case 'geode': this.hiss(t, .06, .4, 1300, 'bandpass', 500, this.fx, .8); [4, 6, 8].forEach((i, j) => this.bell(n(i), t + .04 + j * .09, .12, 1.4)); break;
       case 'level': this.thud(t, .4, 92, .26); [3, 5, 7].forEach((i, j) => this.bell(n(i), t + j * .1, .15, 1.3)); break;
       case 'pick': this.thud(t, .42, 104, .18); this.iron(147, t + .02, .12, .3); this.stone(n(5), t + .09, .2, .3); break;

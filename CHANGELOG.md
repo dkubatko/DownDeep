@@ -5,6 +5,32 @@ reads it, and only tagged releases go live (README, Releasing).
 
 ## Unreleased
 
+Progress between runs is rebuilt. There are now three places for it, each with one way to grow.
+
+**Guns**
+- Every gun has its own level. You earn experience by breaking rock and beating guardians with it, and see what you gained after the run.
+- Each level gives a point for that gun's skill tree: six skills, all in view from the start. Fifteen levels fill the whole tree.
+- The bench is gone. Every step you had bought there is now a level of that gun, with its points to spend.
+- More balls, pellets and needles now come from the skill tree only.
+- Six parts for every gun, 8 of them new. A few old parts are skills now. You start with three, and unlock three more with goals you do using that gun. The page shows each goal and how far you are.
+- A comet's heat stops at 25 hits.
+
+**After a guardian**
+- You always choose between health, a gun part and gems. Choose a part, and you are shown up to three. You can still go back.
+- Health repairs two shields.
+
+**Abilities**
+- A page of their own, with alloys. You see how to unlock an ability once you have met what its goal is about.
+- Everything you had unlocked stays unlocked.
+
+**Workshop**
+- Everything is for sale from the start. Six new things: Wider catch, Rich geodes, Better repair, Spare parts, Left at home and Good notes.
+- Ore is now called gems. Reaching the centre for the first time pays 1,000 of them.
+
+**Balance and fixes**
+- All six guns were weighed against each other again, bare and with everything bought. The layers' strength was tuned to match.
+- Closing the game while you are choosing no longer costs you the turn, and the same choices are waiting when you return.
+
 ## 1.2.1 (2026-12-24)
 
 - Rocks that hang together sit on one body with one line round the whole of it. Triangles are as big as the squares they are cut from.

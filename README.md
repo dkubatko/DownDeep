@@ -10,7 +10,7 @@ No build step and no dependencies. Progress is kept in the browser (`downdeep.v2
 |---|---|
 | `docs/DESIGN.md` | why the game is built the way it is, targets, what comes next |
 | `docs/ART.md` | the look, and what to leave out |
-| `public/js/data.js` | every number and name: layers, guns and their parts, abilities, alloys, workshop, bench, goals, guardians, Pressure, the strength curve (`HP`) |
+| `public/js/data.js` | every number and name: layers, guns and their parts, abilities, skills, alloys, workshop, goals, guardians, Pressure, the strength curve (`HP`) |
 | `sim.js`, `bosses.js` | the ground, the shots, the guardians. No drawing, same result for the same seed |
 | `run.js` | one run: cards, parts, alloys, what it all adds up to |
 | `view.js`, `scene.js`, `rock.js`, `guardians.js`, `rigs.js` | drawing the shaft |
