@@ -132,6 +132,8 @@ export class World {
   // everything no longer tied to an anchor comes down
   // what would come down if this one went
   hung(x) { const held = new Set([x]); for (const r of this.rocks.values()) if (r !== x && !held.has(r) && this.fixed(r)) this.clump(r, held); return [...this.rocks.values()].filter(r => !held.has(r)); }
+  // the cells an olivine can grow into
+  room(r) { const l = []; for (const [c, y] of r.cells) for (const [a, b] of SIDES) if (c + a >= 0 && c + a < COLS && y + b > this.top + 1 && !this.at(c + a, y + b) && !this.items.some(q => q.c === c + a && q.r === y + b) && !this.inBoss(c + a, y + b)) l.push([c + a, y + b]); return l; }
   fixed(r) { const z = zoneAt(r.zone).id === 'outer'; return r.deep || r.kind === 'float' || z || r.held; }
   collapse() {
     this.loose = false; const held = new Set(); for (const r of this.rocks.values()) if (this.fixed(r)) if (!held.has(r)) this.clump(r, held);
@@ -385,7 +387,7 @@ export class World {
   act() {
     const R = this.luck, live = [...this.rocks.values()].filter(r => this.seen(r)), then = (d, f) => { this.queue.push({ t, f }); t += d; }; let t = .05;
     const green = live.filter(r => r.kind === 'grow'); if (green.length) then(.42, () => { for (const r of green) if (this.rocks.has(r.id)) {
-      const was = r.hp; r.hp = Math.min(r.max * 2, r.hp + r.max * .18); this.emit('grow', { r, n: r.hp - was }); if (this.turn % 3 !== r.id % 3) continue; const free = []; for (const [c, y] of r.cells) for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (c + a >= 0 && c + a < COLS && y + b > this.top + 1 && !this.at(c + a, y + b) && !this.items.some(q => q.c === c + a && q.r === y + b) && !this.inBoss(c + a, y + b)) free.push([c + a, y + b]); if (free.length) { const q = this.add([R.pick(free)], { zone: r.zone, hp: r.max * .45 }); this.emit('sprout', { r: q, by: r }); } } });
+      const was = r.hp; r.hp = Math.min(r.max * 2, r.hp + r.max * .18); this.emit('grow', { r, n: r.hp - was }); if (this.turn % 3 !== r.id % 3) continue; const free = this.room(r); if (free.length) { const q = this.add([R.pick(free)], { zone: r.zone, hp: r.max * .45 }); this.emit('sprout', { r: q, by: r }); } } });
     const vents = live.filter(r => r.kind === 'vent'), hot = vents.filter(r => r.pips <= 1); if (vents.length) then(.2, () => { for (const r of vents) if (!hot.includes(r) && this.rocks.has(r.id)) { r.pips--; this.emit('tick', { r }); } }); for (const r of hot) then(.85, () => { if (!this.rocks.has(r.id)) return; r.pips = 4; const [x, y] = this.mid(r); this.emit('erupt', { x, y, r }); this.ouch(1, 'vent'); });
     const drift = live.filter(r => r.kind === 'float' || r.dir); if (drift.length) then(.24, () => { drift.sort((a, b) => (a.dir > 0 ? -1 : 1) * a.cells[0][0] - (b.dir > 0 ? -1 : 1) * b.cells[0][0]); for (const r of drift) { if (!this.rocks.has(r.id)) continue; const can = d => r.cells.every(([c, y]) => c + d >= 0 && c + d < COLS && (!this.at(c + d, y) || this.at(c + d, y) === r) && !this.inBoss(c + d, y)); if (!can(r.dir)) r.dir *= -1; else this.slide(r, r.dir); } });
     if (this.boss) { then(this.heat >= 10 && this.turn % 3 === 0 ? .7 : 0, () => this.bossTurn()); if (this.heat >= 10 && this.turn % 3 === 0) then(0, () => this.bossTurn()); } return t > .06 ? t : 0;

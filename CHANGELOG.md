@@ -5,7 +5,8 @@ reads it, and only tagged releases go live (README, Releasing).
 
 ## Unreleased
 
-- Rocks that hang together sit on one body with one line round the whole of it. The rocks themselves look as they always did, and triangles leave the same gap as everything else.
+- Rocks that hang together sit on one body with one line round the whole of it. Triangles are as big as the squares they are cut from.
+- Olivine's crystals stand only on the sides it can grow from, and reach out the turn before it does. Glows, shadows and a lodestone's pull no longer cover the rocks beside them.
 - Aiming no longer outlines rocks: the line shows where the shot goes, and nothing else lights up.
 - Choosing an ability or a part fits on the screen on every phone, without scrolling. These screens now only ask you to choose: the ground ahead is named in the shaft as you enter it, and what you carry is at the bottom.
 - Guns shows all ten steps of the bench: what you have, and what is still to come.

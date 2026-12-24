@@ -5,7 +5,7 @@
 import { COLS, CELL, ROWS, W, X0, X1, RIG, UNDER, SEE, zoneAt, GUNS, metres, xpNeed, KINDS, ZONES, seamAt } from './data.js';
 import { orb as steel } from './rigs.js';
 import { type, font, num, mix, alpha, clamp, lerp, ease, light, shade, h2, TAU } from './pen.js';
-import { sprite, fresh, tissue, PAD } from './rock.js';
+import { sprite, fresh, tissue, crystal, PAD } from './rock.js';
 import { guardian as form, likeness, limb, plate, chunks } from './guardians.js';
 import { rootNode, rootW, road, heart, LINK, HOLES, stoneMid } from './bosses.js';
 import { tint, boulder } from './demos.js';
@@ -141,31 +141,53 @@ export class View {
     if (this.bedOf !== w || this.bedRev !== w.rev) { this.bedOf = w; this.bedRev = w.rev; this.bedList = []; const seen = new Set(); for (const r of w.rocks.values()) { if (!r.deep || r.shake || seen.has(r)) continue; const l = w.clump(r, seen).filter(q => !q.shake); if (l.length < 2) continue; const top = Math.min(...l.map(q => q.cells[0][1])); this.bedList.push({ top, low: Math.max(...l.flatMap(q => q.cells.map(c => c[1]))), Z: zoneAt(r.zone), path: tissue(l, top) }); } }
     for (const q of this.bedList) { const y = w.y(q.top); if (y > F + (this.vh - this.foot) / this.s || w.y(q.low) + CELL < -this.head) continue; c.save(); c.translate(X0, y); c.strokeStyle = q.Z.light ? '#2c2536' : shade(q.Z.deep, .55); c.lineWidth = 3.6; c.stroke(q.path); c.fillStyle = light(q.Z.deep, .16); c.fill(q.path); c.restore(); }
   }
+  // what the view keeps about a rock, and the save should not
+  own(r) { this.notes ||= new WeakMap(); let m = this.notes.get(r); if (!m) this.notes.set(r, m = { tuft: {} }); return m; }
+  // What a rock shows outside its own edge, it shows only where nothing is in the way. Clear sides of it: [cell, dx, dy]
+  clear(w, r) { const m = this.own(r); if (m.rev !== w.rev || m.w !== w) { m.rev = w.rev; m.w = w; m.clear = []; for (const [c, y] of r.cells) for (const [a, b] of [[0, -1], [1, 0], [0, 1], [-1, 0]]) if (c + a >= 0 && c + a < COLS && !w.at(c + a, y + b)) m.clear.push([c, y, a, b]); } return m.clear; }
+  // olivine: its crystals stand on the sides it can grow from. The turn before it does, they reach out
+  tufts(c, w, r, sp, dt) {
+    const c0 = Math.min(...r.cells.map(q => q[0])), r0 = Math.min(...r.cells.map(q => q[1])), due = (w.turn + 1) % 3 === r.id % 3, open = this.clear(w, r), room = due ? w.room(r) : [], T = this.own(r).tuft, q = .5 + .5 * Math.sin(this.t * 4), base = light(sp.base, .25);
+    for (const [x, y] of r.cells) for (const [a, b] of [[0, -1], [1, 0], [0, 1], [-1, 0]]) {
+      const id = (x - c0) + ',' + (y - r0) + ',' + a + ',' + b, on = open.some(o => o[0] === x && o[1] === y && o[2] === a && o[3] === b), t = T[id] = T[id] === undefined ? +on : clamp(T[id] + (on ? dt * 3 : -dt * 8)); if (t <= 0) continue;
+      const go = room.some(o => o[0] === x + a && o[1] === y + b), e = ease.out(t) * (go ? 1.12 + .22 * q : 1), col = go ? mix(base, LEAF, .35 + .45 * q) : base; c.save(); c.translate((x - c0 + .5) * CELL, (y - r0 + .5) * CELL); c.rotate(Math.atan2(b, a) + TAU / 4);
+      for (const [i, lean, at] of [[0, -.24, -13], [1, .04, 0], [2, .22, 13]]) crystal(c, at + (h2(r.id + i, a * 3 + b) - .5) * 4, -CELL / 2 + 7, (12 + h2(r.id * 3 + i, a + b * 5) * 4) * e, 2.8, lean, col); c.restore();
+    }
+  }
+  // everything a rock has outside its edge, under all the rocks: a vent's glow, olivine's crystals, a lodestone's pull
+  outside(c, w, r, sp, dt) {
+    if (r.kind === 'vent' && r.pips <= 1) this.scene.halo(c, sp.w / 2, sp.h / 2, Math.max(sp.w, sp.h) / 2 + 22, '#f0703c', .55 + (.5 + .5 * Math.sin(this.t * 6)) * .25);
+    if (r.kind === 'grow') this.tufts(c, w, r, sp, dt);
+    if (r.kind === 'pole') { c.strokeStyle = this.you; c.lineWidth = 1.2; for (const [, , a, b] of this.clear(w, r)) if (a) for (let i = 0; i < 3; i++) { const o = (this.t * .5 + i / 3) % 1, m = a > 0 ? 0 : Math.PI; c.globalAlpha = Math.sin(o * Math.PI) * .5; c.beginPath(); c.arc(sp.w / 2, sp.h / 2, 40 - o * 16, m - .5, m + .5); c.stroke(); } c.globalAlpha = 1; }
+  }
   rocks(w, c, dt, g) {
-    this.turnNo = w.turn;    for (const r of w.rocks.values()) r.at = null; const px = this.s * this.d, danger = w.boss ? 1e9 : w.top; for (const r of w.rocks.values()) {
-      const c0 = Math.min(...r.cells.map(q => q[0])), r0 = Math.min(...r.cells.map(q => q[1])); let x = X0 + c0 * CELL, y = w.y(r0); if (y > F + (this.vh - this.foot) / this.s || y + 240 < -this.head) continue; const Z = zoneAt(r.zone), sp = sprite(r, Z, px);
+    for (const r of w.rocks.values()) r.at = null; const px = this.s * this.d, danger = w.boss ? 1e9 : w.top; for (const r of w.rocks.values()) {
+      const c0 = Math.min(...r.cells.map(q => q[0])), r0 = Math.min(...r.cells.map(q => q[1])); let x = X0 + c0 * CELL, y = w.y(r0); if (y > F + (this.vh - this.foot) / this.s || y + 240 < -this.head) continue; const Z = zoneAt(r.zone), sp = sprite(r, Z, px, r.kind === 'grow' && !this.clear(w, r).length);
       r.jolt = Math.max(0, (r.jolt || 0) - dt * 8); if (r.sl) { r.sl = Math.max(0, r.sl - dt * 4.5); x -= (r.slid || 0) * CELL * ease.io(r.sl); } if (r.shake) { x += Math.sin(this.t * 70 + r.id) * 1.6; y += 1.5; }
       const J = r.jolt * r.jolt * 4.5; x += r.kx * J; y += r.ky * J; const k = clamp(r.hp / r.max, 0, 1), born = r.age0 !== undefined ? clamp((this.t - r.age0) / .32) : 1; c.save(); c.translate(x, y); if (born < 1) { const e = ease.back(born); c.translate(sp.w / 2, sp.h / 2); c.scale(e, e); c.translate(-sp.w / 2, -sp.h / 2); }
       if (r.swell > 0) { r.swell -= dt * 2.4; const e = 1 + Math.sin(clamp(r.swell) * Math.PI) * .09; c.translate(sp.w / 2, sp.h / 2); c.scale(e, e); c.translate(-sp.w / 2, -sp.h / 2); }
+      c.drawImage(sp.sh, -PAD * 2, -PAD * 2); this.outside(c, w, r, sp, dt); r.at = [x, y, sp, born < 1]; this.own(r).m = c.getTransform(); c.restore();
+    }
+    // the rocks themselves, over every shadow and glow
+    for (const r of w.rocks.values()) {
+      if (!r.at) continue; const sp = r.at[2], Z = zoneAt(r.zone); c.save(); c.setTransform(this.own(r).m);
       c.drawImage(sp.cv, -PAD, -PAD, sp.W, sp.H); if (r.kind === 'vent') this.lava(c, r, sp); r.wet = r.soak ? Math.min(1, (r.wet || 0) + dt * 5) : Math.max(0, (r.wet || 0) - dt * 4); if (r.wet) this.slick(c, r, sp); if (r.jolt > .35) { c.fillStyle = alpha('#ffffff', (r.jolt - .35) * .8); c.fill(sp.path); } if (r.mark === w.turn && w.state !== 'aim') { c.strokeStyle = '#ffd38a'; c.lineWidth = 2; c.stroke(sp.path); }
-      r.at = [x, y, sp, born < 1]; if (r.cells.some(q => q[1] === danger) && w.state === 'aim') { c.strokeStyle = alpha(BAD(Z), .55 + .45 * Math.sin(this.t * 6)); c.lineWidth = 2.5; c.stroke(sp.path); } c.restore();
+      if (r.cells.some(q => q[1] === danger) && w.state === 'aim') { c.strokeStyle = alpha(BAD(Z), .55 + .45 * Math.sin(this.t * 6)); c.lineWidth = 2.5; c.stroke(sp.path); } c.restore();
     }
   }
   faces(w, c) { for (const r of w.rocks.values()) if (r.at && !r.at[3]) { c.save(); c.translate(r.at[0], r.at[1]); this.face(c, r, r.at[2]); c.restore(); } }
   // acid: a coat that runs down the stone, and eats it when the turn ends
   slick(c, r, sp) { const k = r.wet, t = this.t; c.save(); c.clip(sp.path); c.fillStyle = alpha(ACID, .42 * k); c.fillRect(0, 0, sp.w, sp.h); c.fillStyle = alpha(LEAF, .85 * k); c.beginPath(); c.moveTo(0, 0); for (let x = 0; x <= sp.w; x += 4) { const q = h2(Math.floor(x / 12), r.id), d = 5 + q * 17 * k * (.7 + .3 * Math.sin(t * 1.4 + q * 9)); c.lineTo(x, d * (.45 + .55 * Math.sin((x / 12 % 1) * Math.PI))); } c.lineTo(sp.w, 0); c.fill(); for (let i = 0; i < 3 + r.cells.length; i++) { const u = (t * .7 + h2(i, r.id)) % 1, x = 6 + h2(i + 9, r.id) * (sp.w - 12); c.globalAlpha = Math.sin(u * Math.PI) * k; c.strokeStyle = '#eaf5b4'; c.lineWidth = 1.1; c.beginPath(); c.arc(x, sp.h * (.95 - u * .6), 1.4 + h2(i, 4) * 2, 0, TAU); c.stroke(); } c.restore(); c.strokeStyle = alpha(LEAF, .9 * k); c.lineWidth = 1.5; c.stroke(sp.path); }
   // a vent fills as its turns run out
-  lava(c, r, sp) { const k = 1 - (r.pips - 1) / 4, hot = r.pips <= 1, y = sp.h - 3 - (sp.h - 6) * clamp(k - .2), t = this.t, q = hot ? .5 + .5 * Math.sin(t * 6) : 0; if (hot) this.scene.halo(c, sp.w / 2, sp.h / 2, 44, '#f0703c', .3 + q * .2); c.save(); c.clip(sp.path); for (const [o, f] of [[0, mix('#d8622f', '#f2a052', .25 + q * .5)], [3, mix('#a83c22', '#d8622f', q)]]) { c.fillStyle = f; c.beginPath(); c.moveTo(0, sp.h); for (let x = 0; x <= sp.w; x += 6) c.lineTo(x, y + o + Math.sin(x * .13 + t * 1.8) * 1.5); c.lineTo(sp.w, sp.h); c.fill(); } c.restore(); }
+  lava(c, r, sp) { const k = 1 - (r.pips - 1) / 4, hot = r.pips <= 1, y = sp.h - 3 - (sp.h - 6) * clamp(k - .2), t = this.t, q = hot ? .5 + .5 * Math.sin(t * 6) : 0; c.save(); c.clip(sp.path); for (const [o, f] of [[0, mix('#d8622f', '#f2a052', .25 + q * .5)], [3, mix('#a83c22', '#d8622f', q)]]) { c.fillStyle = f; c.beginPath(); c.moveTo(0, sp.h); for (let x = 0; x <= sp.w; x += 6) c.lineTo(x, y + o + Math.sin(x * .13 + t * 1.8) * 1.5); c.lineTo(sp.w, sp.h); c.fill(); } c.restore(); }
   // the number, and the one mark that says what kind of rock this is
   face(c, r, sp) {
     const n = num(r.hp), K = r.kind, big = r.cells.length > 1 && !r.tri, size = (r.tri ? 13 : big ? 20 : K === 'gas' ? 15.5 : 18) * (n.length > 3 ? .82 : 1), x = sp.tx; let ty = sp.ty + size * .36;
     if (K === 'slab') ty += r.cells.length === 1 ? 3 : 0; if (K === 'vent') { ty -= 4; for (let i = 0; i < 4; i++) { c.fillStyle = i < r.pips ? '#f7ecd8' : 'rgba(20,5,8,.45)'; c.beginPath(); c.arc(x - 9 + i * 6, sp.ty + 12.5, 1.9, 0, TAU); c.fill(); } }
-    if (K === 'pole') { c.strokeStyle = this.you; c.lineWidth = 1.2; for (const q of [-1, 1]) for (let i = 0; i < 3; i++) { const o = (this.t * .5 + i / 3) % 1; c.globalAlpha = Math.sin(o * Math.PI) * .5; c.beginPath(); c.arc(x, sp.ty, 40 - o * 16, q > 0 ? -.5 : Math.PI - .5, q > 0 ? .5 : Math.PI + .5); c.stroke(); } c.globalAlpha = 1; }
     if (K === 'float' || r.dir) { c.strokeStyle = alpha(sp.ink, .6); c.lineWidth = 2; c.lineCap = 'round'; const q = r.dir || 1, one = sp.w <= CELL, X = one ? sp.w / 2 : q > 0 ? sp.w - 9 : 9, Y = one ? sp.h / 2 + 13 : sp.h / 2, z = one ? 3.4 : 5, o = Math.sin(this.t * 3) * 1.2 * q; if (one) ty -= 4; c.beginPath(); c.moveTo(X - q * z * .45 + o, Y - z); c.lineTo(X + q * z * .45 + o, Y); c.lineTo(X - q * z * .45 + o, Y + z); c.stroke(); }
-    if (K === 'grow' && (this.turnNo + 1) % 3 === r.id % 3) { const q = .5 + .5 * Math.sin(this.t * 4); c.strokeStyle = alpha(LEAF, .4 + .6 * q); c.lineWidth = 1.8; for (const [a, b, d, e] of [[sp.w / 2, 0, 0, -1], [sp.w / 2, sp.h, 0, 1], [0, sp.h / 2, -1, 0], [sp.w, sp.h / 2, 1, 0]]) { c.beginPath(); c.moveTo(a, b); c.lineTo(a + d * (4 + 3 * q), b + e * (4 + 3 * q)); c.stroke(); } }
     type(c, n, x, ty, size, sp.ink, 680, 's', 'center');
   }
-  spooks(c, dt) { for (const q of this.ghosts) { q.t += dt; q.vy += 1500 * dt; q.y += q.vy * dt; q.x += q.vx * dt; q.a += q.va * dt; c.save(); c.globalAlpha = clamp(1.3 - q.t * 1.7) * .9; c.translate(q.x + q.sp.w / 2, q.y + q.sp.h / 2); c.rotate(q.a); c.drawImage(q.sp.cv, -q.sp.W / 2, -q.sp.H / 2, q.sp.W, q.sp.H); c.restore(); } this.ghosts = this.ghosts.filter(q => q.t < .75 && q.y < F + 200); }
+  spooks(c, dt) { for (const q of this.ghosts) { q.t += dt; q.vy += 1500 * dt; q.y += q.vy * dt; q.x += q.vx * dt; q.a += q.va * dt; c.save(); c.globalAlpha = clamp(1.3 - q.t * 1.7) * .9; c.translate(q.x + q.sp.w / 2, q.y + q.sp.h / 2); c.rotate(q.a); c.drawImage(q.sp.sh, -q.sp.w / 2 - PAD * 2, -q.sp.h / 2 - PAD * 2); c.drawImage(q.sp.cv, -q.sp.W / 2, -q.sp.H / 2, q.sp.W, q.sp.H); c.restore(); } this.ghosts = this.ghosts.filter(q => q.t < .75 && q.y < F + 200); }
 
   // ---------------------------------------------------------- shots
   balls(w, c) {
@@ -272,7 +294,7 @@ export class View {
 
   // small portraits for the field guide
   portraits(root) {
-    const Zi = { rock: 0, deep: 0, geode: 0, gas: 1, slab: 2, grow: 3, vent: 4, float: 5, pole: 5 }; for (const cv of root.querySelectorAll('canvas[data-k]')) { const k = cv.dataset.k, c = cv.getContext('2d'); if (!k) { this.blank(c, 0); continue; } const Z = zoneAt(Zi[k]), r = { id: 2, cells: [[0, 0]], kind: k === 'deep' ? 'rock' : k, deep: k === 'deep', tri: 0, hp: 24, max: 24, pips: 3, jolt: 0 }; c.scale(3, 3); c.translate(4, 3); const sp = sprite(r, Z, this.s * this.d); c.drawImage(sp.cv, -PAD, -PAD, sp.W, sp.H); if (k === 'vent') { const v = Object.create(this); v.t = 1; v.lava(c, r, sp); } const v = Object.create(this); v.t = 1; v.face(c, r, sp, Z); }
+    const Zi = { rock: 0, deep: 0, geode: 0, gas: 1, slab: 2, grow: 3, vent: 4, float: 5, pole: 5 }; for (const cv of root.querySelectorAll('canvas[data-k]')) { const k = cv.dataset.k, c = cv.getContext('2d'); if (!k) { this.blank(c, 0); continue; } const Z = zoneAt(Zi[k]), r = { id: 2, cells: [[0, 0]], kind: k === 'deep' ? 'rock' : k, deep: k === 'deep', tri: 0, hp: 24, max: 24, pips: 3, jolt: 0 }; c.scale(3, 3); c.translate(4, 3); const sp = sprite(r, Z, this.s * this.d); c.drawImage(sp.sh, -PAD * 2, -PAD * 2); { const v = Object.create(this); v.t = 1; v.outside(c, { rev: 1, turn: 0, at: (x, y) => k === 'grow' && y >= 0, room: () => [] }, r, sp, 0); } c.drawImage(sp.cv, -PAD, -PAD, sp.W, sp.H); if (k === 'vent') { const v = Object.create(this); v.t = 1; v.lava(c, r, sp); } const v = Object.create(this); v.t = 1; v.face(c, r, sp, Z); }
     root.querySelectorAll('canvas[data-b]').forEach(cv => { const i = cv.dataset.b, c = cv.getContext('2d'); if (i === '') { this.blank(c, 1); return; } const Z = ZONES[cv.dataset.z]; c.beginPath(); c.roundRect(0, 0, 168, 168, 26); c.fillStyle = Z.sky[1]; c.fill(); c.clip(); c.translate(84, 84); likeness(c, i); });
   }
   blank(c, round) { c.strokeStyle = '#3a3e47'; c.lineWidth = 5; c.setLineDash([9, 11]); c.beginPath(); round ? c.arc(84, 84, 66, 0, TAU) : c.roundRect(10, 10, 148, 148, 30); c.stroke(); }
