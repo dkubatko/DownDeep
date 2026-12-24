@@ -5,6 +5,8 @@ reads it, and only tagged releases go live (README, Releasing).
 
 ## Unreleased
 
+## 1.3.0 (2026-12-24)
+
 Progress between runs is rebuilt. There are now three places for it, each with one way to grow.
 
 **Guns**
