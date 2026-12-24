@@ -5,6 +5,15 @@ reads it, and only tagged releases go live (README, Releasing).
 
 ## Unreleased
 
+## 1.4.1 (2026-12-24)
+
+**Easier to read**
+- The price on the Learn and Improve buttons under Guns can be seen again.
+- Numbers on geodes no longer run into their crystals.
+- Numbers on lodestones in the inner core, and on the Garnet's green crystals, are dark on light.
+- Acid bubbles stay clear of the number.
+- What you have to learn first for a skill is written brighter.
+
 ## 1.4.0 (2026-12-24)
 
 **Ten new abilities, for every gun**
