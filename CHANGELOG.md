@@ -5,6 +5,8 @@ reads it, and only tagged releases go live (README, Releasing).
 
 ## Unreleased
 
+## 1.3.1 (2026-12-24)
+
 - Guns: more room for the skill tree. Choosing a skill no longer restarts the picture above, its text stays in one place, and nothing scrolls.
 - Magnets pull on every gun. Lodestones, the Dynamo, the Eddy and the Centre now bend needles too, and the aiming line shows it for every gun.
 - Cave-in: falling rock also hits the rock you can see just below the floor.
