@@ -5,6 +5,8 @@ reads it, and only tagged releases go live (README, Releasing).
 
 ## Unreleased
 
+## 1.2.1 (2026-12-24)
+
 - Rocks that hang together sit on one body with one line round the whole of it. Triangles are as big as the squares they are cut from.
 - Olivine's crystals stand only on the sides it can grow from, and reach out the turn before it does. Glows, shadows and a lodestone's pull no longer cover the rocks beside them.
 - Aiming no longer outlines rocks: the line shows where the shot goes, and nothing else lights up.
