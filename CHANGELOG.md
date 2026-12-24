@@ -5,10 +5,11 @@ reads it, and only tagged releases go live (README, Releasing).
 
 ## Unreleased
 
+## 1.2.0 (2026-12-24)
+
 - Six new guardians. Each layer but the last now has two: the Warren, the Nautilus, the Arch, the Thunderegg, the Swell and the Eddy take turns with the ones you know. You meet them once you have been through a layer.
 - The ground changes too. A layer you have been through may be an ore vein, full of gas or geodes, hanging rock, columns or flat beds. You are told as you enter it.
-- Needles now cut every rock on their path, all the way to the wall and back, exactly as the aim shows. They used to stop inside rock.
-- Needle parts: Whetstone and Second stitch replace Long reach and Pincushion, and Tripwire and Fuse work a new way.
+- The needle aim no longer marks rocks where needles would stop, which was often wrong. The line is bright as far as every needle is sure to get, and faint where it only goes if rock breaks on the way. The outlined rock is now the one your path hits first, also when the path is bent.
 - You can see what holds what. Rocks that hang together share one dark edge, and a rock no longer hangs by the empty corner of a triangle.
 - The ability bar no longer waits at full. It fills more slowly, and you choose as soon as it is full.
 - Light picks up crystals and boosts it shines on.

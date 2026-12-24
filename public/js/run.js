@@ -54,7 +54,7 @@ export function take(run, id) {
   if (PARTS[id]) run.parts[id] = (run.parts[id] || 0) + 1; else run.abil[id] = (run.abil[id] || 0) + 1; return null;
 }
 // a run saved by an older version: parts that were replaced become their successors, and what no longer suits the gun is handed back as a choice
-const MOVED = { shot: { twin: 'tracer' }, slug: { dead: 'sledge' }, needle: { clean: 'stitch', pins: 'stitch', reach: 'whet' }, prism: { longer: 'kindle' }, comet: { orbit: 'ember' } };
+const MOVED = { shot: { twin: 'tracer' }, slug: { dead: 'sledge' }, needle: { clean: 'pins' }, prism: { longer: 'kindle' }, comet: { orbit: 'ember' } };
 export function migrate(run) {
   const M = MOVED[run.gun], now = l => l.map(id => M?.[id] || id), fits = id => !ABIL[id].not?.includes(run.gun); run.mods = now(run.mods); run.parts2 = now(run.parts2); if (run.offer) run.offer = now(run.offer);
   if (run.pool.every(fits) && Object.keys(run.abil).every(fits)) return run; run.pool = run.pool.filter(fits); run.hand = null; for (const id of Object.keys(run.abil)) if (!fits(id)) { run.owed += run.abil[id]; delete run.abil[id]; } return run;
