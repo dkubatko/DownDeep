@@ -78,7 +78,7 @@ function vertebra(c, i, n, w, m) { const K = spine(), k = 1 - .32 * (i / max(6, 
 function levi(c, b, m) {
   const n = b.seg.length, s = b.show ?? b.s, K = spine(), at = i => { const d = s - i * LINK - (b.lag?.[i] || 0), p = road(d), w = m.still ? 0 : sin(m.t * 2.1 - i * .75) * 2.4; return [p[0] - sin(p[2]) * w, p[1] + cos(p[2]) * w, p[2]]; };
   c.save(); if (!m.still) { c.beginPath(); c.rect(X0 - 3, -140, X1 - X0 + 6, 900); c.clip(); }
-  if (m.plan) { const e = b.s + STRIDE + b.shed * 9; c.fillStyle = fade('#f1e7cb', .55); for (let d = b.s + 46 + (m.t * 16 % 12); d < e + 24; d += 12) { const [x, y] = road(d); disc(c, x, y, 2, fade('#f1e7cb', .6)); } const [x, y, a] = road(e + 30); c.save(); c.translate(x, y); c.rotate(a); chevron(c, 0, 0, 1, 7, fade('#f1e7cb', .85), 2.6); c.restore(); }
+  if (m.plan) { const e = b.s + (STRIDE + b.shed * 9) * m.pace; c.fillStyle = fade('#f1e7cb', .55); for (let d = b.s + 46 + (m.t * 16 % 12); d < e + 24; d += 12) { const [x, y] = road(d); disc(c, x, y, 2, fade('#f1e7cb', .6)); } const [x, y, a] = road(e + 30); c.save(); c.translate(x, y); c.rotate(a); chevron(c, 0, 0, 1, 7, fade('#f1e7cb', .85), 2.6); c.restore(); }
   c.strokeStyle = BONE[3]; c.lineWidth = 7; c.lineCap = 'round'; c.beginPath(); for (let d = 0; d <= (n - 1) * LINK; d += 7) { const [x, y] = at(d / LINK); d ? c.lineTo(x, y) : c.moveTo(x, y); } c.stroke(); c.strokeStyle = BONE[2]; c.lineWidth = 3; c.stroke();
   for (let i = n - 1; i > 0; i--) { const [x, y, a] = at(i); c.save(); c.translate(x, y); c.rotate(a); if (Math.cos(a) < 0) c.scale(1, -1); if (i === n - 1) { c.fillStyle = BONE[1]; c.beginPath(); c.moveTo(-10, 0); c.quadraticCurveTo(-26, -4, -36, -20); c.quadraticCurveTo(-30, 0, -36, 18); c.quadraticCurveTo(-24, 4, -10, 0); c.fill(); } vertebra(c, i, n, m.still ? 0 : sin(m.t * 2.1 - i * .75), m); c.restore(); }
   { const [x, y, a] = at(0), open = m.still ? .16 : .1 + .1 * (sin(m.t * 1.1) * .5 + .5) + m.hurt * .1; c.save(); c.translate(x, y); c.rotate(a); if (Math.cos(a) < -.001) c.scale(1, -1);
@@ -298,7 +298,7 @@ function lens(c, b, m) {
 const CAST = { root: taproot, levi, fault, garnet, plume, dynamo, warren, nautilus, arch, egg, swell, eddy, binary, giant, lens };
 // plan: show what it is about to do
 export function guardian(c, b, o = {}) {
-  const m = { t: o.t || 0, still: !!o.still, plan: !!o.plan, back: o.back || 0, hurt: clamp(o.hurt || 0), heat: clamp(o.heat || 0), bad: (o.hp ?? 1) < .35 };
+  const m = { pace: o.pace || 1, t: o.t || 0, still: !!o.still, plan: !!o.plan, back: o.back || 0, hurt: clamp(o.hurt || 0), heat: clamp(o.heat || 0), bad: (o.hp ?? 1) < .35 };
   c.save(); c.lineCap = c.lineJoin = 'round'; if (b.id === 'centre') { c.translate(b.x, b.y + m.hurt * 1.5); centre(c, { gap: 0, phase: 0, ...b }, m); } else (CAST[b.id] || taproot)(c, b, m); c.restore();
 }
 // a small likeness, for the field guide: 156 units square, about the middle

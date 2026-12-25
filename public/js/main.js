@@ -43,8 +43,8 @@ function next() {
   const run = g.run, w = g.world; if (!g.playing) return; if (w.state === 'hole' || w.state === 'out') { gate = .01; return; } if (w.state !== 'aim') return;
   if (run.fits > 0) { outfit(); return; }
   if (passed !== null) { ledge(); return; }
-  if (run.owed > 0) { au.slow(true); const ids = run.hand?.length ? run.hand : run.hand = draft(run); if (!ids.length) { run.owed = 0; run.hand = null; } else { deal(ids); return; } }
-  saveRun(); hint();
+  if (run.owed > 0) { const ids = run.hand?.length ? run.hand : run.hand = draft(run); if (!ids.length) { run.owed = 0; run.hand = null; } else { au.slow(true); deal(ids); return; } }
+  if (ui.open()) ui.hide(); saveRun(); hint();
 }
 // you begin at the black hole: the parts first, since they decide what an ability is worth
 function outfit() { const run = g.run, l = run.offer ||= fittings(run); if (!l.length) { run.fits = 0; run.offer = null; next(); return; } saveRun(); au.slow(true); ui.fit(l, { start: true, swap: () => { run.swaps--; run.offer = fittings(run, run.offer); outfit(); }, done: id => { run.fits--; run.offer = null; run.mods.push(id); g.world.refit(stats(run)); next(); } }); }
@@ -52,7 +52,7 @@ function outfit() { const run = g.run, l = run.offer ||= fittings(run); if (!l.l
 const taken = k => { const run = g.run, T = run.took = [...(run.took || []), k]; g.world.refit(stats(run)); if (T.length < hands(run) && ui.left(T).length) { ledge(T.length); return; } passed = null; run.took = null; go(); };
 const go = () => { g.world.refit(stats(g.run)); if (g.run.owed) { next(); return; } ui.hide(); saveRun(); hint(); };
 function ledge(again) {
-  const run = g.run, w = g.world; au.slow(true); if (again !== true) saveRun(); ui.ledge(passed, k => { if (k === 1) { fit(); return; } run.offer = null; if (k === 0) { w.mend(app.ledgeMend()); au.play('mend'); view.hullPop = 1; } else if (run.far) run.owed++; else { run.ore += app.ledgeOre(); au.play('ore'); } taken(k); }, again);
+  const run = g.run, w = g.world; if (!ui.left(run.took || []).length) { passed = null; run.took = null; go(); return; } au.slow(true); if (again !== true) saveRun(); ui.ledge(passed, k => { if (k === 1) { fit(); return; } run.offer = null; if (k === 0) { w.mend(app.ledgeMend()); au.play('mend'); view.hullPop = 1; } else if (run.far) run.owed++; else { run.ore += app.ledgeOre(); au.play('ore'); } taken(k); }, again);
 }
 // which part. What you are shown stays the same if you go back and look again
 function fit(again) { const run = g.run; run.offer ||= fittings(run); saveRun(); ui.fit(run.offer, { again, back: () => ledge(true), swap: () => { run.swaps--; run.offer = fittings(run, run.offer); fit(true); }, done: id => { run.offer = null; run.mods.push(id); taken(1); } }); }
@@ -85,7 +85,7 @@ let bared = 0;
 const SND = { cut: 'crack', snap: 'geode', piece: 'geode', close: 'quake', dig: 'rise', jump: 'arc', shift: 'quake', swim: 'rise', calm: 'mend', phase: 'boss', shot: 'shot', wall: 'wall', clang: 'clang', burst: 'burst', arc: 'arc', back: 'back', quake: 'quake', erupt: 'erupt', shatter: 'crack', loose: 'crack', home: 'home', boss: 'boss', mended: 'mend', thump: 'thump', lodge: 'lodge', recall: 'recall', wire: 'arc', echo: 'thump', fed: 'back', veer: 'veer', flip: 'recall', lift: 'back', muzzle: 'burst', dark: 'dark', under: 'crack', through: 'crack', crack: 'frost', gold: 'gold', geyser: 'geyser', burnt: 'sizzle', warp: 'warp', pulse: 'pulse', weigh: 'rise', link: 'back', meteor: 'veer', struck: 'burst', anti: 'undo', pit: 'pit', wait: 'still' };
 const saw = k => { if (!save.saw.includes(k)) save.saw.push(k); };
 function feel(e) {
-  const run = g.run, w = g.world, r = learn(run, w, e); view.hear(e, w, run); if (e.type === 'layer' || e.type === 'boss') report('layer'); if (r === 'gun') { view.hear({ type: 'gun', l: gunLevel(run.xp0 + run.gx).l }, w, run); au.play('gun'); app.buzz(14); } if (r === 'level') { view.hear({ type: 'level' }, w, run); au.play('level'); app.buzz(14); } if (r === 'ore') { au.play('ore'); app.buzz(5); } if (r === 'geode') au.play('geode');
+  const run = g.run, w = g.world, owed = run.owed, r = learn(run, w, e); view.hear(e, w, run); if (run.owed > owed && r !== 'level') view.hear({ type: 'level' }, w, run); if (e.type === 'layer' || e.type === 'boss') report('layer'); if (r === 'gun') { view.hear({ type: 'gun', l: gunLevel(run.xp0 + run.gx).l }, w, run); au.play('gun'); app.buzz(14); } if (r === 'level') { view.hear({ type: 'level' }, w, run); au.play('level'); app.buzz(14); } if (r === 'ore' || r === 'gem') { au.play('ore'); app.buzz(5); } if (r === 'geode') au.play('geode');
   switch (e.type) {
     case 'fire': if (!w.gun.light) au.play('fire'); if (!told('gun-' + run.gun)) save.told.push('gun-' + run.gun); if (g.hint) g.hint.drag = null; if (w.gun.turns && !told('veer') && (!g.hint || g.hint.gun)) say('Tap where the comet should go.'); break; case 'veer': if (!told('veer')) save.told.push('veer'); break; case 'hit': if (e.how === 'shot') au.play(e.crit ? 'crit' : 'hit', e.n); else if (e.how === 'burn') au.play('burn', e.n); break; case 'again': saveRun(); hint(); break;
     case 'smash': au.play(e.how === 'fall' ? 'fall' : 'smash', e.n); if (e.r.cells.length > 2) app.buzz(6); break; case 'rise': au.play('rise'); break; case 'bosshit': if (e.how === 'shot') au.play('bosshit', w.tally?.hits || 0); else if (e.how === 'burn') au.play('burn', 20); break;
@@ -129,6 +129,6 @@ function tickWorld(dt) {
 }
 function frame(now) { requestAnimationFrame(frame); let dt = last ? Math.min(.05, (now - last) / 1000) : 1 / 60; last = now; { const q = Math.round(dt / DT) * DT; if (q && Math.abs(dt - q) < .0026) dt = q; }                  // screens keep time better than their clocks: whole steps, or movement stutters
   if (passage) { if (passage.step(dt)) { const p = passage; passage = null; if (g.world) view.render(g, 0); p.then(); } return; }
-  if (title.on) { if (title.render(dt) && title.then) { const f = title.then; title.then = null; f(); } return; } if (!g.world) return; if (g.playing && !ui.open()) tickWorld(dt); if (g.world) { view.render(g, dt); if (view.procs.length) { for (const id of new Set(view.procs)) ui.proc(id); view.procs.length = 0; } } }
+  if (title.on) { if (title.render(dt) && title.then) { const f = title.then; title.then = null; f(); } return; } if (!g.world) return; if (g.playing && !ui.open()) { tickWorld(dt); if (g.playing && g.world && ui.hue !== zoneAt(g.world.here())) { ui.paint(zoneAt(g.world.here())); mood(); } } if (g.world) { view.render(g, dt); if (view.procs.length) { for (const id of new Set(view.procs)) ui.proc(id); view.procs.length = 0; } } }
 const ui = makeUI(app); app.ui = ui; app.refresh(); if (new URLSearchParams(location.search).has('dev')) window.dev = { app, ui, g, save, store, view, title, au, begin, next, newRun, stats, take, ZONES, MODS, ALLOYS, ABIL, UNLOCK };
 const start = () => { if (earn().length) store(); view.size(); ui.home(); requestAnimationFrame(frame); report('open'); signOn(app); }; Promise.race([Promise.all([document.fonts.load('800 20px Archivo'), document.fonts.load('600 20px ArchivoE'), document.fonts.load('600 20px ArchivoS')]), new Promise(r => setTimeout(r, 2500))]).then(start, start);

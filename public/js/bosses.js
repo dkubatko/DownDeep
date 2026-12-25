@@ -104,7 +104,10 @@ const colAt = x => floor((x - X0) / CELL), rowAt = (y, w) => floor(y / CELL) + w
 // the Nautilus: the cell its last chamber stays in, on every other move. The Dynamo: where iron comes loose, every other turn. The Centre: where its crystals reach next
 const wake = (b, w) => (b.turn + 1) % 2 ? null : [colAt(b.x) - b.dir, rowAt(b.y, w)], iron = (b, w) => (b.turn + 1) % 2 ? null : [3, max(w.top + NEAR, rowAt(b.y, w))];
 const REACH = 2, SPIKES = 4, spikes = (b, w) => { const l = []; for (const a of b.arms || []) { const r = w.rocks.get(a.id); if (r && a.n < REACH) l.push([a.q < 0 ? a.n : COLS - 1 - a.n, r.cells[0][1], a]); } if (b.turn % SPIKES === 0) for (const q of [-1, 1]) l.push([q < 0 ? 0 : COLS - 1, w.top + ROWS - 1, { q, n: 0 }]); return l; };
-export const coming = (b, w) => (b.id === 'nautilus' ? [wake(b, w)] : b.id === 'dynamo' ? [iron(b, w)] : b.id === 'centre' ? spikes(b, w) : []).filter(q => q && q[1] >= w.top + NEAR && !w.busy(q[0], q[1]));
+// Under the highest pressure a guardian moves twice every third turn: then what both moves leave is shown
+export const twice = w => w.heat >= 10 && (w.turn + 1) % 3 === 0;
+const both = (b, w) => { const o = [], rocks = new Map([...w.rocks].map(([k, r]) => [k, { ...r }])), v = { heat: w.heat, top: w.top, rocks, emit() {}, ouch() {}, base: () => 1, busy: (c, r) => w.busy(c, r) || o.some(q => q[0] === c && q[1] === r), drop(c, r) { if (c < 0 || c >= COLS || r <= w.top || v.busy(c, r)) return null; const q = { id: -1 - o.length, cells: [[c, r]] }; rocks.set(q.id, q); o.push([c, r]); return q; } }, q = { ...b, arms: b.arms?.map(a => ({ ...a })) }; for (let i = 0; i < 2; i++) { q.turn++; TURN[b.id](q, v); } return o; };
+export const coming = (b, w) => twice(w) && ['nautilus', 'dynamo', 'centre'].includes(b.id) ? both(b, w) : (b.id === 'nautilus' ? [wake(b, w)] : b.id === 'dynamo' ? [iron(b, w)] : b.id === 'centre' ? spikes(b, w) : []).filter(q => q && q[1] >= w.top + NEAR && !w.busy(q[0], q[1]));
 const climb = (b, w, n) => { b.y -= w.heat >= 2 ? n * 1.25 : n; };
 // the Arch: who carries the weight next, and which way it is going
 export const passes = b => { let i = b.load ?? 3, d = b.dir; for (let t = 0; t < 14; t++) { if (i + d < 0 || i + d > 6) d *= -1; i += d; if (b.bits[i]?.hp > 0) break; } return [i, d]; };

@@ -155,7 +155,7 @@ export const MODS = {
     depth: { name: 'Depth charge', text: 'A slug explodes where it stops.' },
     sledge: { name: 'Sledgehammer', text: 'A slug that hits dark rock does the same damage to all the rock joined to it.', goal: { text: 'Break 200 dark rocks', n: 200 } },
     after: { name: 'Aftershock', text: 'Every shockwave of the turn strikes once more when the turn ends.', goal: { text: 'Hit 5 rocks with one shockwave, 40 times', n: 40 } },
-    dead: { name: 'Dead weight', text: 'A slug goes straight through the first rock it hits.', goal: { text: 'Land 300 slugs four rows down or lower', n: 300 } },
+    dead: { name: 'Dead weight', text: 'A slug goes straight through the first rock it hits.', goal: { text: 'Hit rock four rows down or lower with 300 slugs', n: 300 } },
   },
   scatter: {
     barrel: { name: 'Second barrel', text: 'Every shot is followed at once by a second one with half the pellets.' },
@@ -249,7 +249,7 @@ export const PARTS = {
 // Two abilities, each at level 2 or more, become one and hand you back a slot. Known once you are past the Leviathan
 export const ALLOYS = {
   cluster: { of: ['split', 'blast'], name: 'Cluster', text: 'Every first hit explodes and splits in three.' },
-  tempest: { of: ['arc', 'blast'], name: 'Tempest', text: 'Every explosion sends lightning to three more rocks.' },
+  tempest: { of: ['arc', 'blast'], name: 'Tempest', text: 'Every Charge explosion sends lightning to three more rocks.' },
   storm: { of: ['arc', 'frost'], name: 'Storm', text: 'Lightning strikes six rocks at once, twice as often, and freezes them as Frost does.' },
   vitriol: { of: ['acid', 'shard'], name: 'Vitriol', text: 'Broken rock throws out four acid shards. Acid bites half again as hard and spreads.' },
   diamond: { of: ['facet', 'through'], name: 'Diamond', text: 'A quarter of all hits do triple damage, and the rock behind takes it too.' },

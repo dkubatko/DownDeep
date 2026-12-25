@@ -49,6 +49,8 @@ export function draft(run, { n = 3 + (run.shop.four || 0) } = {}) {
   const draw = q => { const ids = Object.keys(q).filter(id => !out.includes(id)); if (!ids.length) return false; let x = r.next() * ids.reduce((a, id) => a + q[id], 0), got = ids[ids.length - 1]; for (const id of ids) { x -= q[id]; if (x < 0) { got = id; break; } } out.push(got); return true; };
   if (Object.keys(run.abil).length + run.alloys.length && r.next() < .72 && !run.twos) draw(plain); while (out.length < n && draw(w)); while (out.length < n && draw(plain)); return out;
 }
+// is there anything left for a choice to offer. It does not use up the luck of the next one
+export const choices = run => draft({ ...run }, { n: 99 }).length, more = run => choices(run) > 0;
 // what could still go on this gun, and the three of them you are shown. not: the ones just turned down
 export const spare = run => run.have.filter(id => !run.mods.includes(id));
 export function fittings(run, not = []) { const R = new Rng(run.rng); run.rng = (R.next() * 4294967296) >>> 0; const all = spare(run), l = all.filter(id => !not.includes(id)), late = all.filter(id => not.includes(id)), out = []; while (l.length && out.length < 3) out.push(l.splice(R.int(l.length), 1)[0]); while (late.length && out.length < 3) out.push(late.splice(R.int(late.length), 1)[0]); return out; }
@@ -85,14 +87,14 @@ export function learn(run, w, e) {
   const n = run.n, s = w.s;
   switch (e.type) {
     case 'xp': return gainXp(run, e.n, s) ? 'level' : null;
-    case 'smash': n.rocks++; if (e.r.kind === 'slab') n.slabs++; if (e.r.kind === 'gas') n.gas++; if (e.r.kind === 'vent') n.vents++; if (e.how === 'fall') n.fell++; if (e.r.kind === 'moon') n.moons = (n.moons || 0) + 1; if (e.r.murk) n.murk = (n.murk || 0) + 1; if (e.r.deep) n.dark++; return taught(run, 1, s) ? 'gun' : null;
+    case 'smash': n.rocks++; if (e.r.kind === 'slab') n.slabs++; if (e.r.kind === 'gas') n.gas++; if (e.r.kind === 'vent') n.vents++; if (e.how === 'fall' && !e.idle) n.fell++; if (e.r.kind === 'moon') n.moons = (n.moons || 0) + 1; if (e.r.murk) n.murk = (n.murk || 0) + 1; if (e.r.deep) n.dark++; return taught(run, 1, s) ? 'gun' : null;
     case 'ignite': n.lit = (n.lit || 0) + 1; break;
     case 'geode': n.geodes++; gainXp(run, xpNeed(run.level) * s.geode, { xp: 1 }); return 'geode';
     case 'item': { n.gems++; if (run.far) { e.v = 0; e.xp = GEMXP; return gainXp(run, GEMXP, s) ? 'level' : 'gem'; } const v = Math.round((3 + w.gen.zone) * s.ore * 2) / 2; run.ore += v; e.v = v; return 'ore'; }
     case 'feat': { const q = MODS[run.gun][e.id]?.goal; if (!q) break; run.did[e.id] = q.top ? Math.max(run.did[e.id] || 0, e.n) : (run.did[e.id] || 0) + e.n; break; }
     case 'fire': if (!e.again) n.turns++; break;
     case 'turn': e.best = e.broke >= 8 && e.broke > (n.burst || 0); if (e.best) n.burst = e.broke; n.fellMax = Math.max(n.fellMax, e.fell); n.hitMax = Math.max(n.hitMax, e.hits); break;
-    case 'rise': if (w.boss || !w.tally) break; n.row = w.tally.broke >= GOOD ? n.row + 1 : 0; n.streak = Math.max(n.streak, n.row); break;
+    case 'rise': if (w.tally) n.fellMax = Math.max(n.fellMax, w.tally.fell); if (w.boss || e.past || !w.tally) break; n.row = w.tally.broke >= GOOD ? n.row + 1 : 0; n.streak = Math.max(n.streak, n.row); break;
     case 'crossed': run.past = true; break;
     case 'bossdown': n.bosses++; if (w.hull === 1) n.brink++; run.beat.push(e.b.id); if (e.clean) n.clean++; return taught(run, XPBOSS, s) ? 'gun' : null;
     case 'layer': { const v = run.far ? 0 : Math.round((14 + 7 * e.zone) * s.ore); run.ore += v; e.v = v; if (e.last) run.won = true; if (e.out) run.out = true; return 'layer'; }

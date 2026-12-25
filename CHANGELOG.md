@@ -5,6 +5,27 @@ reads it, and only tagged releases go live (README, Releasing).
 
 ## Unreleased
 
+## 1.6.1 (2026-12-25)
+
+**Aiming**
+- The aiming line takes exactly the path the shot will. It shows where Dead weight and Flechettes go on through a rock, and Tungsten tip gets a second, fainter line for the balls that go through.
+- Your turn starts when everything has come to rest. Splinters no longer hang in the air while you aim.
+
+**Guardians**
+- At Pressure 10 you are told when a guardian will move twice, and its preview shows both moves.
+- No rock ends up inside a guardian.
+- Acid soaks a guardian only once a shot has touched it, as its card says.
+- Rock at the line is outlined in red during a guardian fight too.
+
+**Fixed**
+- The game could get stuck on "Choose one" with nothing left to choose.
+- In a new layer the depth, the colours and the music are right from the first shot. In the inner core the pause button could not be seen.
+- Closing the game as a rock began to fall left that rock hanging.
+- Dead weight goes through the first rock only.
+- Goals for dropping rock count what falls at the end of a turn, and no longer count what a guardian breaks by moving.
+- Nothing hurts you after your last shield is gone, so the results name what really ended the run.
+- Swap goes away when there is nothing else to swap to.
+
 ## 1.6.0 (2026-12-25)
 
 **The galaxy has its own rules**
