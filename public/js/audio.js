@@ -74,6 +74,7 @@ export class Audio {
       case 'gold': this.bell(n(9), t, .1, .5); this.thud(t + .02, .3, 140, .1); break;
       case 'sizzle': this.hiss(t, .32, .26, 1500, 'bandpass', 600, this.fx, .9); this.thud(t, .22, 90, .16); break;
       case 'ouch': this.osc(110, t, .42, .22, 'sawtooth', 44); this.thud(t, .7, 66, .5); this.hiss(t, .22, .4, 800, 'lowpass', 140); this.iron(123, t, .1, .4); break;
+      case 'wind': this.osc(52, t + .1, .5, .3, 'sawtooth', 210, this.fx, .4); this.thud(t + .5, 1, 46, 1.3); this.hiss(t + .5, .9, .6, 1500, 'lowpass', 90); this.rubble(t + .56, .7, .26, 8); this.iron(165, t + 1.15, .14, .6); this.bell(n(4), t + 1.2, .16, 1.6); break;
       case 'mend': this.iron(165, t, .1, .3); this.bell(n(4), t + .1, .15, 1.1); break;
       case 'boss': this.osc(N(this.place[0] - 12), t, 2.4, .4, 'triangle', 0, this.fx, .3); this.osc(N(this.place[0] - 11), t + .1, 2.2, .16, 'sawtooth', 0, this.fx, .4); this.thud(t, .7, 50, .9); this.hiss(t, 1.4, .24, 160, 'lowpass', 60); break;
       case 'bosshit': this.thud(t, .34, 150, .11); this.stone(n(1 + Math.min(7, a / 5 | 0)), t, .2, .18); break;

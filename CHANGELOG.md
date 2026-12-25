@@ -5,6 +5,25 @@ reads it, and only tagged releases go live (README, Releasing).
 
 ## Unreleased
 
+## 1.5.1 (2026-12-25)
+
+**Guardians**
+- Rock that a guardian throws up no longer lands next to the line. You always have at least five turns to deal with it, three with the Warren's burrows. The Fault throws none any more.
+- The Binary, the Red Giant and the Lens rise a little faster to make up for it.
+
+**Dead man's switch**
+- You can now see it happen: the last shield breaks, everything stops, a blast runs down the shaft, and one shield comes back. Nothing can hurt you while it does.
+
+**Hints**
+- A hint stays for 12 seconds, through aiming, shooting and turns. To put it away sooner, tap the hint itself.
+
+**Scatter**
+- Aiming to the side, you can now draw the spread all the way in before your finger runs out of screen.
+
+**After a run**
+- Gems and gun experience are shown the same way: what the run brought, and what you have to spend. Tap either to spend it.
+- One or two unlocks say what they do right away.
+
 ## 1.5.0 (2026-12-25)
 
 **Beyond the centre**

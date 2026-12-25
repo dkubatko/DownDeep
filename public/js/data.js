@@ -1,4 +1,6 @@
 // Everything there is in Down Deep, and every number that shapes it. No behaviour here: sim.js plays by these.
+// How tight the finger draws the spread, 0 to 1: it has gone q from (x) along (ux). Toward a side there is less screen to drag over, so there it takes less to draw it all the way in
+export const draws = (q, x, ux, near, far) => { const room = ((ux > 0 ? W - x : x) - 26) / Math.max(1e-3, Math.abs(ux)), to = Math.max(80, Math.min(far, room)), at = Math.min(near, to * .45); return Math.min(1, Math.max(0, (q - at) / (to - at))); };
 export const COLS = 7, CELL = 48, ROWS = 9, W = 360, X0 = 12, X1 = X0 + COLS * CELL, RIG = { x: 180, y: -30 };
 
 // ---------------------------------------------------------------- the Earth, top to bottom. Depths in metres, and true.

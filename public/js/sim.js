@@ -23,6 +23,8 @@ const SHAPES = {
   disc: [[1, 1, 3], [2, 1, 3], [1, 2, 2]], arms: [[1, 1, 3], [2, 1, 2], [1, 2, 2], [2, 2, 2]], halo: [[2, 2, 2], [2, 1, 3], [1, 2, 3], [1, 1, 2], [3, 1, 1]],
 };
 
+// the dead man's switch: how long the pause before the blast, in the distance it would cover, and how fast it goes
+const BLAST = [420, 820];
 export class World {
   // stats: see run.js. heat: 0..10. from: a saved world to carry on with. at: the layer to begin in. foes, seams: which guardian and what ground each layer has this time
   constructor({ gun, stats, seed = 1, heat = 0, from, first = false, foes, seams, map, at = 0 }) {
@@ -286,6 +288,7 @@ export class World {
 
   // ------------------------------------------------------------ time
   step(dt = DT) {
+    if (this.blast !== undefined) { this.sweep(dt); return; }
     this.t += dt; for (const q of this.queue) q.t -= dt; if (this.queue.length) { const due = this.queue.filter(q => q.t <= 0); if (due.length) { this.queue = this.queue.filter(q => q.t > 0); for (const q of due) q.f(); } }
     if (this.loose) this.collapse();
     switch (this.state) {
@@ -440,6 +443,11 @@ export class World {
     for (const r of this.rocks.values()) if (r.veil && r.cells.some(c => c[1] < this.top + 3)) { r.veil = false; this.emit('bare', { r }); }                // near enough for your lamp
     const z = this.gen, i = this.here(); if (z.boss && !this.boss && this.top >= this.arenaAt - 3 && ![...this.rocks.values()].some(r => r.cells.some(c => c[1] < this.arenaAt))) this.meet(); else if (z.boss && !this.boss && this.top >= this.arenaAt) this.meet();
     const B = this.boss; if (B && B.hp > 0 && reached(B, this.body)) { this.ouch(1, 'boss'); this.body = bodyOf(B); this.clearBoss(); }
+    if (this.blast === undefined) this.landed();
+  }
+  // down, and yours again
+  landed() {
+    if (this.boss && this.boss.hp <= 0) { this.pass(); return; }
     this.poles = [...this.rocks.values()].filter(r => r.kind === 'pole'); this.seam();
     { const q = this.diary(), low = Math.min(...[...this.rocks.values()].map(r => Math.min(...r.cells.map(c => c[1])) - this.top), 9); if (this.boss) q.b++; else { q.t++; if (low <= 1) q.close++; q.low += Math.min(low, 6); } }
     const d = this.depth(); if (d > this.deep) this.deep = d; this.state = this.hull > 0 ? 'aim' : 'dead'; this.t = 0; if (this.loose) this.collapse(); this.emit(this.hull > 0 ? 'ready' : 'dead');
@@ -448,8 +456,14 @@ export class World {
   here() { return this.zoneOf(this.top + 1); }
   depth() { const s = [...this.starts].reverse().find(s => this.top + 1 >= s.row) || this.starts[0]; return depthAt(s.zone, clamp((this.top + 1 - s.row) / zoneAt(s.zone).rows, 0, this.boss ? .995 : 1)); }
   ouch(n, how) {
-    this.diary().hurt.push(how);    this.hull -= n; if (this.boss) this.hurtBoss = true; if (this.hull <= 0 && this.s.wind && !this.used) { this.used = true; this.hull = 1; this.emit('wind'); for (const r of [...this.rocks.values()]) if (this.seen(r)) this.smash(r, 'fall'); if (this.boss) this.hurtBossBy(this.boss.max * .15, ...heart(this.boss), 'wind'); }
-    this.emit('ouch', { how, hull: this.hull });
+    if (this.blast !== undefined) return; this.diary().hurt.push(how); this.hull -= n; if (this.boss) this.hurtBoss = true; this.emit('ouch', { how, hull: this.hull });
+    if (this.hull <= 0 && this.s.wind && !this.used) { this.used = true; this.hull = 1; this.blast = -BLAST[0]; this.emit('wind'); }
+  }
+  // the dead man's switch: everything holds its breath, then a blast goes down the shaft and breaks what it passes. Nothing else moves, and nothing can hurt you, until it is through
+  sweep(dt) {
+    const F = ROWS * CELL, was = this.blast, y = this.blast += dt * BLAST[1]; if (y <= 0) return; for (const r of [...this.rocks.values()]) if (this.seen(r) && Math.min(...r.cells.map(c => c[1] - this.top)) * CELL < y) this.smash(r, 'fall');
+    if (this.boss) { const h = heart(this.boss), at = clamp(h[1], 1, F); if (Math.max(0, was) < at && y >= at) this.hurtBossBy(this.boss.max * .15, ...h, 'wind'); }
+    if (y < F + CELL) return; this.blast = undefined; this.emit('wound'); if (this.state === 'land') this.landed();
   }
   // the ground's own turn, one thing after another so that each can be seen. Returns how long it takes.
   act() {
