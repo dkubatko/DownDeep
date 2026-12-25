@@ -1,6 +1,7 @@
 // The six rigs: what hangs on the end of the line. Steel and brass, turned, one lamp each. Drawn pointing down, about 44 tall, the line at 0,-22.
 import { TAU, light, shade, mix } from './pen.js';
-const S = ['#e9ebee', '#a9b0bc', '#6d7484', '#3d4352'], B = ['#f1d8a4', '#c69a5c', '#8a6238', '#533823'], D = ['#6d7180', '#434857', '#2b2f3b', '#1b1e28'];
+import { FIN, STEEL, BRASS, metalOf } from './looks.js';
+let S = STEEL, B = BRASS; const D = ['#6d7180', '#434857', '#2b2f3b', '#1b1e28'];
 let c, ghost = null;
 // a turned part: a stack of [y, half-width], shaded as a cylinder lit from the left
 function turned(P, M) {
@@ -21,9 +22,23 @@ const RIGS = {
   // a lamp and a cut lens
   prism(k) { cap(); turned([[-15, 6], [-12, 10.5], [-6, 10.5]], B); if (ghost) { poly(0, [-11.5, -6], [11.5, -6], [0, 18]); return; } poly('#cfd9dd', [-11.5, -6], [11.5, -6], [0, 18]); poly('#f6f8f4', [-11.5, -6], [-3, -6], [0, 18]); poly('#8fa3ad', [11.5, -6], [3.5, -6], [0, 18]); poly(mix('#f0d9a4', '#ffffff', k), [-3, -6], [3.5, -6], [0, 8]); c.fillStyle = B[2]; c.fillRect(-11.5, -7, 23, 1.4); },
   // a cradle holding one ball
-  comet(k) { cap(); turned([[-15, 5], [-12.5, 7], [-10, 7]], B); const ring = (r, w, f, a = 0, b = TAU) => { c.strokeStyle = ghost || f; c.lineWidth = w; c.beginPath(); c.arc(0, 4, r, a, b); c.stroke(); }; ring(14, 3, S[2]); ring(14, 3, S[1], 1.9, 5.2); ring(14.6, 1.2, S[0], 3.1, 4.7); for (const q of [-1, 1]) { c.fillStyle = ghost || (q < 0 ? B[1] : B[2]); c.fillRect(q * 14 - 2, 1, 4, 6); } if (ghost) { c.fillStyle = ghost; c.beginPath(); c.arc(0, 4, 8.5, 0, TAU); c.fill(); } else if (!k) orb(c, 0, 4, 8.5); },
+  comet(k) { cap(); turned([[-15, 5], [-12.5, 7], [-10, 7]], B); const ring = (r, w, f, a = 0, b = TAU) => { c.strokeStyle = ghost || f; c.lineWidth = w; c.beginPath(); c.arc(0, 4, r, a, b); c.stroke(); }; ring(14, 3, S[2]); ring(14, 3, S[1], 1.9, 5.2); ring(14.6, 1.2, S[0], 3.1, 4.7); for (const q of [-1, 1]) { c.fillStyle = ghost || (q < 0 ? B[1] : B[2]); c.fillRect(q * 14 - 2, 1, 4, 6); } if (ghost) { c.fillStyle = ghost; c.beginPath(); c.arc(0, 4, 8.5, 0, TAU); c.fill(); } else if (!k) orb(c, 0, 4, 8.5, S); },
 };
 // a steel ball
-export function orb(cc, x, y, r, M = S) { cc.fillStyle = M[2]; cc.beginPath(); cc.arc(x, y, r, 0, TAU); cc.fill(); cc.fillStyle = M[1]; cc.beginPath(); cc.arc(x - r * .1, y - r * .12, r * .86, 0, TAU); cc.fill(); cc.fillStyle = M[0]; cc.beginPath(); cc.arc(x - r * .28, y - r * .32, r * .42, 0, TAU); cc.fill(); }
-// k: 0..1 how hard it is firing. off: the ball is out. dark: a silhouette, for one you haven't found
-export function rig(cc, id, { k = 0, dark = null, off = false } = {}) { c = cc; ghost = dark; c.save(); c.lineCap = 'butt'; c.lineJoin = 'round'; if (!dark) { c.fillStyle = 'rgba(0,0,0,.18)'; } (RIGS[id] || RIGS.shot)(id === 'comet' ? (off ? 1 : 0) : k); c.restore(); ghost = null; }
+export function orb(cc, x, y, r, M = STEEL) { cc.fillStyle = M[2]; cc.beginPath(); cc.arc(x, y, r, 0, TAU); cc.fill(); cc.fillStyle = M[1]; cc.beginPath(); cc.arc(x - r * .1, y - r * .12, r * .86, 0, TAU); cc.fill(); cc.fillStyle = M[0]; cc.beginPath(); cc.arc(x - r * .28, y - r * .32, r * .42, 0, TAU); cc.fill(); }
+// k: 0..1 how hard it is firing. off: the ball is out. dark: a silhouette, for one you haven't found. fin: a metal other than the one it wears
+export function rig(cc, id, { k = 0, dark = null, off = false, fin = metalOf(id) } = {}) { const F = FIN[fin] || FIN.steel; if (!dark && (F.seam || F.etch || F.halo)) { worked(cc, id, fin, F, k, off); return; } plain(cc, id, dark, F, k, off); }
+function plain(cc, id, dark, F, k, off) { c = cc; ghost = dark; S = F.S; B = F.B; c.save(); c.lineCap = 'butt'; c.lineJoin = 'round'; (RIGS[id] || RIGS.shot)(id === 'comet' ? (off ? 1 : 0) : k); c.restore(); ghost = null; S = STEEL; B = BRASS; }
+// What is worked into the metal has to stay inside its outline, so these are made once, as sharp as they are needed, and kept
+const kept = new Map();
+function worked(cc, id, fin, F, k, off) {
+  const m = cc.getTransform(), R = Math.min(8, Math.ceil(Math.hypot(m.a, m.b) * 2) / 2 || 1), q = id === 'comet' ? +off : Math.round(k * 4) / 4, key = [id, fin, q, R].join(); let P = kept.get(key);
+  if (!P) {
+    P = document.createElement('canvas'); P.width = P.height = Math.ceil(64 * R); const g = P.getContext('2d'); g.scale(R, R); g.translate(32, 32); plain(g, id, null, F, q, off); g.globalCompositeOperation = 'source-atop'; g.lineJoin = 'round';
+    if (F.etch) { g.lineWidth = .7; for (const a of [.35, 1.4, 2.45]) { g.save(); g.rotate(a); for (let i = -30; i < 30; i += 5) { g.strokeStyle = i % 2 ? 'rgba(255,250,238,.26)' : 'rgba(20,18,16,.24)'; g.beginPath(); g.moveTo(-40, i + a * 7 % 2); g.lineTo(40, i + a * 7 % 2); g.stroke(); } g.restore(); } }
+    if (F.seam && id !== 'comet') { g.strokeStyle = 'rgba(247,205,112,.9)'; g.lineWidth = .8; for (const l of [[-14, -9, -6, -4, -8, 2, -1, 8, -3, 17], [12, -13, 7, -8, 10, -1, 5, 6]]) { g.beginPath(); for (let i = 0; i < l.length; i += 2) g.lineTo(l[i], l[i + 1]); g.stroke(); } }
+    if (F.halo) { const o = document.createElement('canvas'); o.width = o.height = P.width; const O = o.getContext('2d'); O.drawImage(P, 0, 0); O.globalCompositeOperation = 'source-in'; O.fillStyle = '#ffb163'; O.fillRect(0, 0, o.width, o.height); g.globalCompositeOperation = 'destination-over'; g.setTransform(1, 0, 0, 1, 0, 0); for (const [d, a] of [[2.4, .1], [1.3, .22], [.55, 1]]) { g.globalAlpha = a / 3; for (let i = 0; i < 12; i++) g.drawImage(o, Math.cos(i / 12 * TAU) * d * R, Math.sin(i / 12 * TAU) * d * R); } }
+    if (kept.size > 60) kept.clear(); kept.set(key, P);
+  }
+  cc.drawImage(P, -32, -32, 64, 64);
+}

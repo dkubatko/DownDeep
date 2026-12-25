@@ -2,7 +2,7 @@
 // Two live in every layer but the last, and a run meets one of them. The Centre is always the Centre.
 // Those made of pieces keep them in b.bits, each with strength of its own; b.hp is what is left of all of them.
 import { COLS, CELL, ROWS, X0, X1 } from './data.js';
-const F = ROWS * CELL, TAU = Math.PI * 2, { hypot, sin, cos, PI, min, max, floor, round } = Math, clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+const F = ROWS * CELL, TAU = Math.PI * 2, { hypot, sin, cos, PI, min, max, floor, round, abs } = Math, clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 
 // ------------------------------------------------------------------ shapes
 // circle {x,y,r} · capsule {a,b,r} · polygon {pts}. mul: how much of a hit gets through. part: which piece it is
@@ -53,7 +53,7 @@ const SWELL = [54, 38, 26], alive = (b, f) => b.bits.map((q, i) => q.hp > 0 ? { 
 const BODY = {
   warren(b) { return alive(b, (q, i) => ({ x: HOLES[i], y: b.y, r: HOLE })); },
   nautilus(b) { return [{ x: b.x, y: b.y, r: SHELL, mul: .3, part: 'core' }, { x: b.x + b.dir * MOUTH[0], y: b.y + MOUTH[1], r: MOUTH[2], mul: b.shut ? .3 : 2, part: 'mouth' }]; },
-  arch(b) { return alive(b, (q, i) => poly(at(stoneOf(i), 0, b.y))); },
+  arch(b) { return alive(b, (q, i) => poly(at(stoneOf(i), 0, b.y))).map(s => s.i === b.load ? { ...s, mul: 2 } : s); },
   egg(b) { const S = [{ x: b.x, y: b.y, r: 28, mul: 1, part: 'core' }]; b.plate.forEach((h, i) => { if (h > 0) S.push({ a: plateAt(b, i, -.42), b: plateAt(b, i, .42), r: 10, mul: 1, part: 'shell', i }); }); return S; },
   swell(b) { return alive(b, q => ({ x: q.x, y: q.y, r: q.r })); },
   eddy(b) { const S = [{ x: b.x, y: b.y, r: 43, mul: 1, part: 'core' }]; for (let i = 0; i < 3; i++) { const [x, y] = moonAt(b, i); S.push({ x, y, r: 15, mul: 0, part: 'plate', i }); } return S; },
@@ -81,7 +81,7 @@ const bits = (b, l) => { b.bits = l.map(([k, o]) => ({ hp: b.max * k, max: b.max
 export const START = {
   warren(b) { b.y = 366; bits(b, [[1 / 3], [1 / 3], [1 / 3]]); },
   nautilus(b) { b.y = 330; b.x = 180; b.shut = 0; },
-  arch(b) { b.y = 372; bits(b, Array.from({ length: 7 }, () => [1 / 7])); },
+  arch(b) { b.y = 372; b.load = 3; bits(b, Array.from({ length: 7 }, () => [1 / 7])); },
   egg(b) { b.y = 322; b.spin = -PI / 2; b.wall = b.max * .05; b.plate = Array(PLATES).fill(b.wall); },
   // it is all there from the start: what the first piece holds, and what its pieces will
   swell(b) { b.y = 342; bits(b, [[.4, { x: 180, y: 342, r: SWELL[0], lv: 0, dir: b.dir }]]); },
@@ -98,23 +98,28 @@ export const START = {
   lens(b) { b.y = 330; b.pull = 1.1; b.lit = 0; },
 };
 // ------------------------------------------------------------------ what each does when the shots are home. Returns seconds to watch it by.
-// Rock a guardian throws up lands where there are still turns to deal with it: never nearer the line than NEAR rows, in one of the
-// columns given, and not under the guardian, where nothing could reach it. Where there is no room, there is no rock
-export const NEAR = 5;
-const SIDE = [0, 1, 5, 6], ANY = [0, 1, 2, 3, 4, 5, 6];
-function toss(b, w, cols, o) { w.body = bodyOf(b); const free = []; for (const c of cols) for (let r = w.top + 1; r < w.top + NEAR + 4 && !w.inBoss(c, r); r++) if (r >= w.top + NEAR && !w.at(c, r)) free.push([c, r]); if (free.length) w.drop(...w.luck.pick(free), o); }
+// No guardian throws rock about: what one leaves in the ground is its own, and where it leaves it can be told (coming)
+export const NEAR = 5;                                                  // rows: what grows by a guardian's doing never starts nearer the line than this
+const colAt = x => floor((x - X0) / CELL), rowAt = (y, w) => floor(y / CELL) + w.top;
+// the Nautilus: the cell its last chamber stays in, on every other move. The Dynamo: where iron comes loose, every other turn. The Centre: where its crystals reach next
+const wake = (b, w) => (b.turn + 1) % 2 ? null : [colAt(b.x) - b.dir, rowAt(b.y, w)], iron = (b, w) => (b.turn + 1) % 2 ? null : [3, max(w.top + NEAR, rowAt(b.y, w))];
+const REACH = 2, SPIKES = 4, spikes = (b, w) => { const l = []; for (const a of b.arms || []) { const r = w.rocks.get(a.id); if (r && a.n < REACH) l.push([a.q < 0 ? a.n : COLS - 1 - a.n, r.cells[0][1], a]); } if (b.turn % SPIKES === 0) for (const q of [-1, 1]) l.push([q < 0 ? 0 : COLS - 1, w.top + ROWS - 1, { q, n: 0 }]); return l; };
+export const coming = (b, w) => (b.id === 'nautilus' ? [wake(b, w)] : b.id === 'dynamo' ? [iron(b, w)] : b.id === 'centre' ? spikes(b, w) : []).filter(q => q && q[1] >= w.top + NEAR && !w.busy(q[0], q[1]));
 const climb = (b, w, n) => { b.y -= w.heat >= 2 ? n * 1.25 : n; };
+// the Arch: who carries the weight next, and which way it is going
+export const passes = b => { let i = b.load ?? 3, d = b.dir; for (let t = 0; t < 14; t++) { if (i + d < 0 || i + d > 6) d *= -1; i += d; if (b.bits[i]?.hp > 0) break; } return [i, d]; };
 export const TURN = {
   // every chamber still open pushes earth up its own column, every other turn, until there is hardly a column left
   warren(b, w) { climb(b, w, 13); if (b.turn % 2) { const row = floor((b.y - HOLE) / CELL) - 1 + w.top; if (row >= w.top + 3) { b.bits.forEach((q, i) => { if (q.hp > 0) w.drop(floor((HOLES[i] - X0) / CELL), row, { deep: true, hp: w.base() * .8 }); }); w.emit('dig', { b, who: b.bits.map((q, i) => i).filter(i => b.bits[i].hp > 0) }); } } return .5; },
-  // swims a column on, mouth first. Every third turn it keeps the mouth shut
-  nautilus(b, w) { climb(b, w, 22); b.x += b.dir * CELL; if (b.x + b.dir * CELL < 78 || b.x + b.dir * CELL > 282) b.dir *= -1; b.shut = b.turn % 3 === 2 ? 1 : 0; w.emit('swim', { b }); if (b.turn % 3 === 0) toss(b, w, SIDE, { deep: true }); return .6; },
-  arch(b, w) { climb(b, w, 22); if (b.turn % 2 === 0) toss(b, w, ANY, { kind: 'slab', deep: true, hp: w.base() }); return .4; },
+  // swims a column on, mouth first, and leaves a chamber it has outgrown behind it. Every third turn it keeps the mouth shut
+  nautilus(b, w) { const left = wake(b, w); climb(b, w, 23); b.x += b.dir * CELL; if (b.x + b.dir * CELL < 78 || b.x + b.dir * CELL > 282) b.dir *= -1; b.shut = b.turn % 3 === 2 ? 1 : 0; w.emit('swim', { b }); if (left && left[1] >= w.top + NEAR) { w.body = bodyOf(b); w.drop(...left, { kind: 'chamber', deep: true }); } return .6; },
+  // the weight it carries goes on to the next stone, end to end and back
+  arch(b, w) { climb(b, w, 23); [b.load, b.dir] = passes(b); w.emit('weigh', { b }); return .4; },
   // turns half a plate on, and closes one hole every other turn
-  egg(b, w) { climb(b, w, 23); b.spin += b.dir * PI / PLATES; if (b.turn % 2 === 0) { const i = b.plate.findIndex(h => h <= 0); if (i >= 0) { b.plate[i] = b.wall * .6; w.emit('close', { b, i }); } } if (b.turn % 3 === 0) toss(b, w, SIDE, { kind: 'grow', deep: true, hp: w.base() * .55 }); w.emit('turned', { b }); return .5; },
+  egg(b, w) { climb(b, w, 25); b.spin += b.dir * PI / PLATES; if (b.turn % 2 === 0) { const i = b.plate.findIndex(h => h <= 0); if (i >= 0) { b.plate[i] = b.wall * .6; w.emit('close', { b, i }); } } w.emit('turned', { b }); return .5; },
   // the smaller, the faster. They wander as they rise
-  swell(b, w) { const n = w.heat >= 2 ? 1.25 : 1; for (const q of b.bits) if (q.hp > 0) { q.y -= [17, 23, 29][q.lv] * n; q.x += q.dir * [14, 24, 34][q.lv]; if (q.x < X0 + q.r + 4 || q.x > X1 - q.r - 4) { q.x = clamp(q.x, X0 + q.r + 4, X1 - q.r - 4); q.dir *= -1; } } b.y = min(...b.bits.filter(q => q.hp > 0).map(q => q.y)); if (b.turn % 2 === 0) toss(b, w, SIDE, { deep: true }); w.emit('swim', { b }); return .5; },
-  eddy(b, w) { climb(b, w, 23); b.dir *= -1; b.spin += b.dir * .9; w.emit('turned', { b }); if (b.turn % 2 === 0) toss(b, w, ANY, { kind: 'float', dir: b.dir }); return .5; },
+  swell(b, w) { const n = w.heat >= 2 ? 1.25 : 1; for (const q of b.bits) if (q.hp > 0) { q.y -= [18.5, 25, 31][q.lv] * n; q.x += q.dir * [14, 24, 34][q.lv]; if (q.x < X0 + q.r + 4 || q.x > X1 - q.r - 4) { q.x = clamp(q.x, X0 + q.r + 4, X1 - q.r - 4); q.dir *= -1; } } b.y = min(...b.bits.filter(q => q.hp > 0).map(q => q.y)); w.emit('swim', { b }); return .5; },
+  eddy(b, w) { climb(b, w, 25); b.dir *= -1; b.spin += b.dir * .9; w.emit('turned', { b }); return .5; },
   // two of its three roots reach a little closer to the line
   root(b, w) { climb(b, w, 5); b.roots.forEach((r, i) => { if (i !== b.turn % 3) r.hp.push(b.cut); }); w.emit('reach', { b, who: [0, 1, 2].filter(i => i !== b.turn % 3) }); return .5; },
   // swims on, up the shaft, faster as it loses bones
@@ -124,16 +129,18 @@ export const TURN = {
   // drinks from the crystals round it, then grows new ones
   garnet(b, w) { climb(b, w, 24); const live = [...w.rocks.values()].filter(r => r.kind === 'grow' && w.seen(r)); if (live.length) { const got = min(b.max - b.hp, b.max * .016 * live.length); b.hp += got; w.emit('mend', { b, n: live.length, got, from: live }); } if (b.turn % 3 === 0) feed(b, w); return live.length ? .85 : .35; },
   // counts down, then blows, unless it has been hurt enough to calm it
-  plume(b, w) { climb(b, w, 22); const blow = --b.pips <= 0; if (blow) { if (b.took < b.need) { w.emit('erupt', { x: b.x, y: b.y - 50, big: true, b }); w.ouch(1, 'plume'); } else w.emit('calm', { b }); b.pips = 4; b.took = 0; } if (b.turn % 2 === 0) toss(b, w, SIDE, { deep: true, kind: 'rock' }); return blow ? 1 : .35; },
-  // the current jumps to the other pole
-  dynamo(b, w) { climb(b, w, 25); b.live *= -1; w.emit('jump', { b }); if (b.turn % 2 === 0) toss(b, w, [2, 3, 4], { kind: 'float', dir: b.live }); return .6; },
+  plume(b, w) { climb(b, w, 23.5); const blow = --b.pips <= 0; if (blow) { if (b.took < b.need) { w.emit('erupt', { x: b.x, y: b.y - 50, big: true, b }); w.ouch(1, 'plume'); } else w.emit('calm', { b }); b.pips = 4; b.took = 0; } return blow ? 1 : .35; },
+  // the current jumps to the other pole. Iron comes loose between them, and all of it goes to whichever is lit
+  dynamo(b, w) { const at = iron(b, w); climb(b, w, 25); b.live *= -1; w.emit('jump', { b }); if (at) w.drop(...at, { kind: 'float', dir: b.live }); for (const r of w.rocks.values()) if (r.kind === 'float') r.dir = b.live; return .6; },
   // round one another, a sixth of a turn at a time. One that has gone out is lit again by the other
-  binary(b, w) { climb(b, w, 20); b.spin += b.dir * PI / 3; b.bits.forEach((q, i) => { if (q.hp > 0 || --q.out > 0) return; const o = b.bits[1 - i]; q.hp = o.hp /= 2; w.emit('relit', { b, i }); }); w.emit('turned', { b }); if (b.turn % 2 === 0) toss(b, w, SIDE, { deep: true }); return .6; },
-  // takes back a little of what it lost, and grows by it
-  giant(b, w) { climb(b, w, 18.5); const got = b.hitAt === w.turn ? b.hit * REGROW : 0; b.hp += got; w.emit('mend', { b, n: 1, got, from: [] }); if (b.turn % 2 === 0) toss(b, w, SIDE, { deep: true }); return .5; },
+  binary(b, w) { climb(b, w, 21.5); b.spin += b.dir * PI / 3; b.bits.forEach((q, i) => { if (q.hp > 0 || --q.out > 0) return; const o = b.bits[1 - i]; q.hp = o.hp /= 2; w.emit('relit', { b, i }); }); w.emit('turned', { b }); return .6; },
+  // what it lost hangs beside it, a turn long. What is left of that then falls back, and it grows by it
+  giant(b, w) { climb(b, w, 18.5); const old = [...w.rocks.values()].filter(r => r.puff && r.puff < w.turn), got = min(b.max - b.hp, old.reduce((a, r) => a + r.hp, 0)); for (const r of old) w.remove(r); b.hp += got; if (old.length) w.emit('mend', { b, n: old.length, got, from: old });
+    w.body = bodyOf(b); const lost = b.hitAt === w.turn && b.shedAt !== w.turn ? b.hit * REGROW : 0; b.shedAt = w.turn; if (lost < 1) return .5; const row = max(w.top + 2, rowAt(b.y, w) + 1), at = []; for (const q of [-1, 1]) { let c = colAt(b.x); while (c >= 0 && c < COLS && (w.busy(c, row) || abs(X0 + (c + .5) * CELL - b.x) < giantR(b) + 27)) c += q; if (c >= 0 && c < COLS) at.push([c, row]); } for (const q of at) w.drop(...q, { kind: 'puff', puff: w.turn, hp: lost / at.length }); return .6; },
   // slips away to another column, unseen again
-  lens(b, w) { climb(b, w, 26); b.lit = 0; const far = w.luck.next() < .5 ? 2 : 1; if (b.x + b.dir * far * CELL < 78 || b.x + b.dir * far * CELL > 282) b.dir *= -1; b.x = clamp(b.x + b.dir * far * CELL, 78, 282); if (b.turn % 2 === 0) toss(b, w, ANY, { deep: true, veil: true }); return .4; },
-  centre(b, w) { climb(b, w, 26); let t = .4; if (b.phase === 0) { b.a += PI / 3; w.emit('turned', { b }); } if (b.phase === 1 && --b.pips <= 0) { if (b.took < b.need) { w.emit('erupt', { x: b.x, y: b.y - 60, big: true, b }); w.ouch(1, 'plume'); t = 1; } else w.emit('calm', { b }); b.pips = 4; b.took = 0; } if (b.phase === 2) { b.pull *= -1; b.spin += .6; } if (b.turn % 2 === 0) for (let i = 0; i < 2; i++) toss(b, w, SIDE, { deep: true, kind: w.luck.pick(['rock', 'gas', 'slab']) }); return t; },
+  lens(b, w) { climb(b, w, 27.5); b.lit = 0; const far = w.luck.next() < .5 ? 2 : 1; if (b.x + b.dir * far * CELL < 78 || b.x + b.dir * far * CELL > 282) b.dir *= -1; b.x = clamp(b.x + b.dir * far * CELL, 78, 282); return .4; },
+  // crystals grow in from the walls, a cell a turn, each held by the one at the wall
+  centre(b, w) { const next = spikes({ ...b, turn: b.turn - 1 }, w); climb(b, w, 26); w.body = bodyOf(b); b.arms ||= []; for (const [c, r, a] of next) { const q = w.drop(c, r, { deep: !a.n, spike: a.q, hp: w.base() * (a.n ? .5 : .9) }); if (!q) continue; if (a.n) a.n++; else b.arms.push({ id: q.id, q: a.q, n: 1 }); } let t = .4; if (b.phase === 0) { b.a += PI / 3; w.emit('turned', { b }); } if (b.phase === 1 && --b.pips <= 0) { if (b.took < b.need) { w.emit('erupt', { x: b.x, y: b.y - 60, big: true, b }); w.ouch(1, 'plume'); t = 1; } else w.emit('calm', { b }); b.pips = 4; b.took = 0; } if (b.phase === 2) { b.pull *= -1; b.spin += .6; } return max(t, .45); },
 };
 // the garnet's crystals: two at a time, one to a side
 export function feed(b, w) { const row = round((b.y - 24) / CELL) + w.top; for (const q of [-1, 1]) { const c = 3 + q * (2 + w.luck.int(2)); w.drop(c, clamp(row + w.luck.int(4) - 2, w.top + NEAR, w.top + ROWS - 1), { kind: 'grow', deep: true, hp: w.base() * .55 }); } }

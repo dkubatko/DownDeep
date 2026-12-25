@@ -54,8 +54,11 @@ export const KINDS = {
   float: { name: 'Molten iron', from: 5, text: 'Drifts sideways every turn. It needs no support, so it never falls.' },
   pole: { name: 'Lodestone', from: 5, text: 'Pulls your shots toward it.' },
   moon: { name: 'Moon', from: 7, text: 'Circles its dark rock, one step every turn. Break the dark rock and all its moons fly off.' },
+  gate: { name: 'Wormhole', from: 7, text: 'What goes in one end comes out of the other, still flying the same way.' },
   star: { name: 'Protostar', from: 8, text: 'Leave it alone. When its dots run out it lights up and burns the rock around it.' },
+  pulsar: { name: 'Pulsar', from: 8, text: 'Its beam strikes the first thing in its way every turn, then swings a quarter round. With nothing between you and it, that is a shield.' },
   veil: { name: 'Dark matter', from: 9, text: 'You cannot see it until it is close or something hits it. Your aiming line still bounces off it.' },
+  stream: { name: 'Star stream', from: 9, text: 'Winds toward the line, one step every turn. Break one star and all those behind it fall.' },
 };
 
 // ---------------------------------------------------------------- guns: six different things for one finger to do. See docs/DESIGN.md
@@ -203,7 +206,7 @@ export const heft = z => 1 + .6 * z;
 const dm = x => x < 10 ? +x.toFixed(1) : Math.round(x), pc = x => Math.round(x * 100) + '%', nth = n => n + (n % 10 === 1 && n !== 11 ? 'st' : n % 10 === 2 && n !== 12 ? 'nd' : n % 10 === 3 && n !== 13 ? 'rd' : 'th');
 const every = (v, g) => { const G = GUNS[g] || GUNS.shot; if (G.light) return `Every ${(v / G.w).toFixed(1)} seconds`; if (G.w > 1) return G.w >= v ? 'Every hit' : `${Math.round(G.w / v * 100)}% of hits`; const n = Math.max(1, Math.round(v / G.w)); return n === 1 ? 'Every hit' : n === 2 ? 'Every other hit' : `Every ${nth(n)} hit`; };
 const many = (v, g) => /%/.test(every(v, g)), round = { slug: 'slug', prism: 'the beam', needle: 'needle', comet: 'comet', scatter: 'pellet', shot: 'ball' }, it = g => round[g] || 'ball';
-export const FIRE = 3, GUSH = 3, GOOD = 4, PACES = 5;                               // Cinders burn so long, the Geyser comes so often, a good turn is so many rocks, and Momentum counts so many of them
+export const FIRE = 3, GUSH = 3, GOOD = 4, PACES = 5, DARK = 4, SHOWER = 4, PIT = 5, STARS = 3;                               // Cinders burn so long, the Geyser comes so often, a good turn is so many rocks, and Momentum counts so many of them. Every so many turns it goes dark, Meteors fall and a Singularity opens. STARS: rocks to a Constellation
 export const TWIN = .6;                                                           // Cleave gives a gun with a single shot another whole gun: it does this much of what the card would say
 export const ABIL = {
   blast: { name: 'Charge', v: [15, 11, 8], text: (v, g) => g === 'prism' ? `${every(v, g)}, the beam sets off an explosion that damages nearby rock.` : `${every(v, g)} explode${many(v, g) ? '' : 's'} and damage${many(v, g) ? '' : 's'} nearby rock.` },
@@ -228,6 +231,13 @@ export const ABIL = {
   gold: { name: 'Prospector', v: [1, 2, 3], text: v => `Each gem you pick up breaks the ${v > 1 ? `${v === 2 ? 'two' : 'three'} nearest rocks` : 'nearest rock'}.` },
   pace: { name: 'Momentum', v: [.06, .1, .16], text: v => `All damage goes up ${pc(v)} for each turn in a row that breaks ${GOOD} rocks or hurts a guardian, up to ${pc(v * PACES)}.` },
   last: { name: 'Last stand', v: [1.2, 1.8, 2.5], text: v => `While you are down to your last shield, all damage goes up ${pc(v)}.` },
+  // from past the black hole: their goals are all out there
+  eclipse: { name: 'Eclipse', v: [.8, 1.4, 2.2], text: v => `Every ${nth(DARK)} turn goes dark, and then dark rock and guardians take ${pc(v)} more damage.` },
+  link: { name: 'Constellation', v: [.2, .3, .45], text: v => `The first three rocks you hit each turn are linked. What hurts one does ${pc(v)} of it to the others.` },
+  meteor: { name: 'Meteors', v: [8, 14, 22], text: (v, g, k = 1) => `Every ${nth(SHOWER)} turn, three meteors strike the strongest things in view for ${dm(v * k)} damage each. Grows with depth.` },
+  anti: { name: 'Antimatter', v: [.15, .25, .4], text: v => `When a rock breaks, rock touching it breaks too if its strength was within ${pc(v)} of the same.` },
+  hole: { name: 'Singularity', v: [3, 4, 6], text: v => `Every ${nth(PIT)} turn, a black hole opens where rock is thickest and swallows the ${['three', 'four', 'five', 'six'][v - 3]} rocks nearest to it.` },
+  time: { name: 'Time dilation', v: [1, 2, 3], text: v => `${['Once', 'Twice', 'Three times'][v - 1]} in every layer, when rock is about to cross the line, the ground does not rise.` },
   quake: { name: 'Tremor', v: [.7, 1.2, 2], text: (v, g, k = 1) => `Each turn ends with a tremor that does ${dm(v * k)} damage to all rock above the floor. Grows with depth.` },
 };
 // What anyone can be offered beside abilities. They take no slot
@@ -271,6 +281,13 @@ export const SHOP = {
   four: { name: 'Fourth card', text: () => 'Choose from four cards, not three.', cost: [700] },
   wind: { name: 'Dead man’s switch', text: () => 'Once per run, losing your last shield blasts the shaft clear and you carry on.', cost: [900] },
   swap: { name: 'Spare parts', text: () => 'Once per run, swap the gun parts you are offered.', cost: [900] },
+  // the second shelf: what is on it works past the Centre and nowhere else
+  map: { far: 1, name: 'Star map', text: l => `Choose ${['nine', 'ten'][l]} abilities at the black hole, not ${['eight', 'nine'][l]}.`, cost: [1500, 3000] },
+  fifth: { far: 1, name: 'Fifth part', text: () => 'Choose five gun parts at the black hole, not four.', cost: [2500] },
+  third: { far: 1, name: 'Third skin', text: () => 'One more shield past the Centre.', cost: [3000] },
+  disc: { far: 1, name: 'Star forged', text: () => 'All damage goes up 10% past the Centre.', cost: [2500, 3500] },
+  hands: { far: 1, name: 'Two hands', text: () => 'Take two rewards after each guardian past the Centre.', cost: [3500] },
+  again: { far: 1, needs: 'wind', name: 'Second switch', text: () => 'The dead man’s switch works once more past the Centre.', cost: [4000] },
 };
 export const CATCH = [14, 34, 58, 86], BANLEAST = 6, FIRSTWIN = 1000, FIRSTOUT = 2000, PAY = [50, 25], PACK = { abil: 8, part: 4, dense: 2, level: 17 };                 // PACK: what you choose at the start when you begin at the black hole, and how far on you are. PAY: gems on the ledge, and how many more for every layer. CATCH: how near a shot must pass to pick something up. BANLEAST: abilities that must be left to be offered
 
@@ -296,6 +313,31 @@ export const UNLOCK = {
   cinder: { text: 'Break 15 vents', n: 15, at: s => s.vents, see: 'vent' },
   brake: { text: 'Beat the Plume', n: 1, at: down('plume'), see: 'boss-plume' },
   geyser: { text: 'Beat the Swell', n: 1, at: down('swell'), see: 'boss-swell' },
+  eclipse: { text: 'Beat the Binary', n: 1, at: down('binary'), see: 'boss-binary' },
+  link: { text: 'Break 60 moons', n: 60, at: s => s.moons, see: 'moon' },
+  meteor: { text: 'Leave 30 protostars until they light up', n: 30, at: s => s.lit, see: 'star' },
+  anti: { text: 'Break 40 rocks of dark matter', n: 40, at: s => s.murk, see: 'veil' },
+  hole: { text: 'Beat the Lens', n: 1, at: down('lens'), see: 'boss-lens' },
+  time: { text: 'Get out of the galaxy', n: 1, at: s => s.outs, see: 'boss-lens' },
+};
+
+// ---------------------------------------------------------------- looks. What they look like is in looks.js; here is what they are called, what opens each and what it costs then.
+// A metal is for one gun, and opens as that gun is played. Shots and trails fit them all. see: as with abilities, what you must have met to be told
+export const LOOKS = {
+  metal: {
+    steel: { name: 'Steel and brass' }, blued: { name: 'Blued steel', level: 4, cost: 400 }, copper: { name: 'Old copper', level: 8, cost: 900 }, obsidian: { name: 'Obsidian and gold', level: 12, cost: 1800 },
+    meteor: { name: 'Meteorite iron', level: 15, cost: 3000 }, horizon: { name: 'Event horizon', out: 1, cost: 4000 },
+  },
+  shot: {
+    plain: { name: 'Plain' }, pearl: { name: 'Pearl', text: 'Break 10 geodes', n: 10, at: s => s.geodes, see: 'geode', cost: 300 }, ice: { name: 'Ice', text: 'Break 5,000 rocks', n: 5000, at: s => s.rocks, cost: 600 },
+    onyx: { name: 'Onyx', text: 'Beat the Centre', n: 1, at: down('centre'), see: 'boss-centre', cost: 900 }, moon: { name: 'Moon', text: 'Break 60 moons', n: 60, at: s => s.moons, see: 'moon', cost: 1200 },
+    ringed: { name: 'Ringed planet', text: 'Beat the Binary', n: 1, at: down('binary'), see: 'boss-binary', cost: 1800 }, corona: { name: 'Corona', text: 'Beat the Lens', n: 1, at: down('lens'), see: 'boss-lens', cost: 2500 },
+  },
+  trail: {
+    plain: { name: 'Plain' }, dust: { name: 'Dust', text: 'Drop 1,000 rocks', n: 1000, at: s => s.fell, cost: 300 }, ember: { name: 'Embers', text: 'Break 40 vents', n: 40, at: s => s.vents, see: 'vent', cost: 600 },
+    frost: { name: 'Frost', text: 'Beat the Nautilus', n: 1, at: down('nautilus'), see: 'boss-nautilus', cost: 900 }, star: { name: 'Stardust', text: 'Leave 30 protostars until they light up', n: 30, at: s => s.lit, see: 'star', cost: 1200 },
+    aurora: { name: 'Aurora', text: 'Beat the Red Giant', n: 1, at: down('giant'), see: 'boss-giant', cost: 1800 }, shift: { name: 'Redshift', text: 'Get out of the galaxy', n: 1, at: s => s.outs, see: 'boss-lens', cost: 2500 },
+  },
 };
 
 // ---------------------------------------------------------------- guardians. Bodies and behaviour are in bosses.js
@@ -306,17 +348,17 @@ export const BOSSES = [
   { id: 'fault', name: 'The Fault', text: 'Solid rock with one gap, and the gap moves. Shoot through it to reach the core.', r: 60, hp: .85 },
   { id: 'garnet', name: 'The Garnet', text: 'The green crystals feed and shield it. Break them first.', r: 60, hp: .7 },
   { id: 'plume', name: 'The Plume', text: 'It erupts after four turns. Do enough damage to calm it.', r: 60, hp: 1 },
-  { id: 'dynamo', name: 'The Dynamo', text: 'Only the lit pole takes damage, and it pushes your shots aside.', r: 60, hp: 1 },
-  { id: 'centre', name: 'The Centre', text: 'Its plates block your shots, and its pull bends them.', r: 72, hp: 1.1 },
+  { id: 'dynamo', name: 'The Dynamo', text: 'Only the lit pole takes damage. It pushes your shots aside, and draws loose iron in front of it.', r: 60, hp: 1 },
+  { id: 'centre', name: 'The Centre', text: 'Its plates block your shots, and its pull bends them. Crystals grow in from the walls, each row held by the one at the wall.', r: 72, hp: 1.1 },
   { id: 'binary', name: 'The Binary', text: 'Put one star out, and four turns later the other gives it half of its own strength. Put out both.', r: 36, hp: 1.15 },
-  { id: 'giant', name: 'The Red Giant', text: 'Every hit shrinks it. At the end of the turn it swells again, by a third of what it lost.', r: 86, hp: .95 },
+  { id: 'giant', name: 'The Red Giant', text: 'A third of what you knock off hangs beside it as gas. Break that next turn, or it falls back in.', r: 86, hp: .95 },
   { id: 'lens', name: 'The Lens', text: 'You cannot see it, but it bends your aiming line. Shoot where the line curls.', r: 40, hp: 1.15 },
 ];
 // and the ones that may be there instead, once you have been through that layer
 export const RIVALS = [
   { id: 'warren', name: 'The Warren', text: 'Every open burrow pushes earth up at you. Close them one at a time.', r: 60, hp: .55 },
-  { id: 'nautilus', name: 'The Nautilus', text: 'Its shell stops most damage. Hit the soft mouth, on the side it moves toward.', r: 60, hp: .75 },
-  { id: 'arch', name: 'The Arch', text: 'Each stone leans on the next. Break the stones on both sides of one, and it falls.', r: 60, hp: 1.05 },
+  { id: 'nautilus', name: 'The Nautilus', text: 'Its shell stops most damage. Hit the soft mouth, on the side it moves toward. It leaves old chambers behind it.', r: 60, hp: .75 },
+  { id: 'arch', name: 'The Arch', text: 'The lit stone carries the weight and takes double damage. Break the stones on both sides of one, and it falls.', r: 60, hp: 1.25 },
   { id: 'egg', name: 'The Thunderegg', text: 'Break a hole in the shell and hit the crystal inside. The shell turns, and slowly closes.', r: 60, hp: .62 },
   { id: 'swell', name: 'The Swell', text: 'Break it and it splits in two. The smaller ones rise faster.', r: 60, hp: .72 },
   { id: 'eddy', name: 'The Eddy', text: 'It carries your shots round with it, the other way every turn. The iron moons block them.', r: 60, hp: .78 },
@@ -331,7 +373,7 @@ export const heatHp = h => h >= 6 ? 1.28 : h >= 1 ? 1.12 : 1;
 
 // ---------------------------------------------------------------- balance
 // Strength of an ordinary rock where each layer begins; it climbs evenly between
-export const HP = { at: [4.2, 12, 32, 66, 135, 260, 485, 840, 900, 1100, 1380], boss: 17 }, ROOM = [3, 3, 2, 2, 2, 2, 2];   // ROOM: rows of clear ground you are let fall to, layer by layer
+export const HP = { at: [4.2, 12, 32, 66, 135, 260, 485, 840, 1030, 1580, 2550], boss: 17 }, ROOM = [3, 3, 2, 2, 2, 2, 2];   // ROOM: rows of clear ground you are let fall to, layer by layer
 // What the ground is made of, layer by layer. cover: the share of it that is rock. size: cells to a clump. bury: how far the rock that holds a clump
 // tends to sit behind the rest of it. dark: the odds of any other rock being fixed as well. Keep cover well under .55, or clumps run together. soft: weaker than its depth, for those who begin there
 export const GROUND = {
@@ -340,7 +382,7 @@ export const GROUND = {
   disc: { cover: .38, size: [2, 5], bury: .3, soft: .85 }, arms: { cover: .45, size: [4, 8], bury: .6 }, halo: { cover: .45, size: [4, 9], bury: .5 },
 };
 // Once you have been through a layer it may be different ground the next time. Never the same twice in one run. not: the layers it does not suit
-const FLOATS = [5, 7];
+const FLOATS = [5];
 export const SEAMS = {
   vein: { name: 'Gem vein', line: 'More than twice the gems, in harder rock.' },
   damp: { name: 'Firedamp', line: 'Gas pockets everywhere.' },
@@ -349,6 +391,15 @@ export const SEAMS = {
   cols: { name: 'Columns', line: 'Tall rock with narrow gaps.', not: FLOATS, shapes: [[1, 1, 1], [1, 2, 3], [1, 3, 4], [1, 4, 1]] },
   beds: { name: 'Beds', line: 'Wide, flat rock. The way through is round the ends.', not: FLOATS, shapes: [[1, 1, 1], [2, 1, 2], [3, 1, 4], [4, 1, 2]] },
 };
-export const seamAt = (zone, seams) => SEAMS[seams?.[zone]];
+// Past the black hole the ground is of other kinds: each brings something that belongs to one layer into the others. add: what, and how often to a stretch
+export const FARSEAMS = {
+  warp: { name: 'Folded space', line: 'Wormholes everywhere.', add: 'gate' },
+  swarm: { name: 'Moon swarm', line: 'Dark rock with moons of its own.', add: 'moon', not: [7] },
+  nursery: { name: 'Star nursery', line: 'Protostars everywhere.', add: 'star', not: [8] },
+  field: { name: 'Pulsar field', line: 'Pulsars, one to every stretch.', add: 'pulsar', not: [8] },
+  murk: { name: 'Dark cloud', line: 'Some of the rock cannot be seen.', add: 'veil', not: [9] },
+  shoal: { name: 'Star streams', line: 'Streams wind through every stretch.', add: 'stream', not: [9] },
+};
+export const seamAt = (zone, seams) => SEAMS[seams?.[zone]] || FARSEAMS[seams?.[zone]];
 export const hpAt = (i, k) => { const A = HP.at, n = A.length - 1, g = i + k, q = Math.min(n - 1, Math.floor(g)); return A[q] * Math.pow(A[q + 1] / A[q], g - q); };
 export const xpNeed = l => 41 + l * 22;

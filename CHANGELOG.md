@@ -5,6 +5,26 @@ reads it, and only tagged releases go live (README, Releasing).
 
 ## Unreleased
 
+## 1.6.0 (2026-12-25)
+
+**The galaxy has its own rules**
+- Wormholes in the accretion disc: a shot that goes in at one end comes out of the other, and so does your aiming line.
+- Pulsars in the spiral arms: a beam that strikes the first thing in its way, you included, and swings a quarter round every turn.
+- Star streams in the dark halo: rows of stars that wind toward the line. Break one, and those behind it fall.
+- Six abilities to unlock out there, for use anywhere: Eclipse, Constellation, Meteors, Antimatter, Singularity and Time dilation.
+
+**Guardians**
+- No guardian throws ordinary rock about any more. What a few of them leave behind is now their own, plays a part in the fight, and is outlined before it comes.
+
+**Workshop**
+- A second shelf opens once you have been through the black hole. What is on it works only past the Centre.
+
+**Looks**
+- Guns, shots and trails can look different. Five metals for each gun, six shots and six trails: a goal opens each, gems buy it, and you can mix them as you like. You find them under Guns, after your first guardian, and can try on any you have discovered. A trail is left behind in the shaft: dust falls, embers rise and burn out, flakes sink. None of it changes anything but the look.
+
+**Fixed**
+- On the choice screens, your shields and gun parts no longer run into each other when you carry five parts or more.
+
 ## 1.5.6 (2026-12-25)
 
 - What a Powder keg leaves behind is a block again, as it was before 1.5.4.

@@ -38,3 +38,8 @@ Colours live in `data.js` (ZONES) and `demos.js` (TINT).
 - The black hole is the one warm light out there, the same colour as the lamp on the drill.
 - The turned view turns the ground only. Numbers, names and guardians stand upright, and the depth and the bar stay where they were.
 - A countdown is dots on rock and ring segments on a guardian. Two dots next to each other look like eyes.
+
+## Looks
+- A gun keeps its shape: only its two metals change. Gold runs in cracks, iron from the sky has its grain, and something black gets a rim of light, or it is lost against the dark.
+- A shot is one thing you can name at a glance at the size of a pea. Under that size it is one flat colour.
+- A trail is two things. The streak hangs on the shot: one shape with one gradient. The grains do not: each is left in the shaft where the shot was and lives its own life there (dust falls, embers rise and cool, flakes sink and turn, waves spread). Nothing that is loose may ride along with the shot. Fewer grains when the air is full. On pale ground both are drawn toward ink.

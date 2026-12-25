@@ -1,8 +1,9 @@
 // The loop, one finger, and what follows from what.
 import { gunLevel, draws, RIG, X0, X1, W, ROWS, CELL, ZONES, HOLE, LAST, CENTRE, zoneAt, KINDS, ALLOYS, ABIL, UNLOCK, foe, seamAt, MODS, HEATS } from './data.js';
-import { newRun, fate, migrate, draft, take, makeWorld, stats, learn, mends, gems, fittings, partsOf } from './run.js';
+import { newRun, fate, migrate, draft, take, makeWorld, stats, learn, mends, gems, hands, fittings, partsOf } from './run.js';
 import { DT, World } from './sim.js';
 import { save, store, earn, bank, treeOf, pool, note, flush } from './save.js';
+import { dress } from './looks.js';
 import { View } from './view.js';
 import { Home } from './home.js';
 import { Passage } from './hole.js';
@@ -11,6 +12,7 @@ import { makeUI } from './ui.js';
 import { start as signOn, haptic } from './account.js';
 const cv = document.querySelector('#cv'), g = { world: null, run: null, playing: false, aim: { on: false, a: Math.PI / 2, f: .5, ok: false }, hint: null }, view = new View(cv), title = new Home(view), au = new Audio(save.set);
 let acc = 0, last = 0, hold = 0, slowmo = 0, ending = null, flyT = 0, passed = null, passage = null, gate = 0;
+dress(() => save.looks);
 const app = { g, au, view };
 app.buzz = p => { if (save.set.buzz && !haptic(p)) try { navigator.vibrate?.(p); } catch {} };
 app.refresh = () => { au.levels(); au.wake(); view.calm = !save.set.shake; view.nums = save.set.nums; };
@@ -33,7 +35,7 @@ const mood = () => { const w = g.world; au.go(zoneAt(w.here()).id, w.boss ? 1 : 
 app.finish = by => {
   const run = g.run, w = g.world; if (!by && !run.won && !run.n.turns) { save.run = null; store(); ui.home(); return; } const d = Math.max(w.deep, run.won ? CENTRE : 0), best = save.best, zone = w.state === 'hole' ? HOLE - 1 : w.here(), got = bank(run, w); store(); report('end', by || 'quit'); au.slow(true); ui.over(run, { d, best, by, zone, ...got }); g.playing = false; if (got.got.length) au.play('geode');
 };
-const WHY = { rock: 'Rock reached the line.', vent: 'A vent erupted.', plume: 'The Plume erupted.' };
+const WHY = { rock: 'Rock reached the line.', vent: 'A vent erupted.', plume: 'The Plume erupted.', pulsar: 'A pulsar’s beam hit you.' };
 
 // ------------------------------------------------------------ between turns: the choices you have earned, then the hint worth giving
 // Past a guardian there is one thing to take: shields, a part for the gun, or gems. A full bar never waits
@@ -46,12 +48,14 @@ function next() {
 }
 // you begin at the black hole: the parts first, since they decide what an ability is worth
 function outfit() { const run = g.run, l = run.offer ||= fittings(run); if (!l.length) { run.fits = 0; run.offer = null; next(); return; } saveRun(); au.slow(true); ui.fit(l, { start: true, swap: () => { run.swaps--; run.offer = fittings(run, run.offer); outfit(); }, done: id => { run.fits--; run.offer = null; run.mods.push(id); g.world.refit(stats(run)); next(); } }); }
+// one of the three is taken. With two hands there is another to take, if anything is left; what the first one was is kept with the run
+const taken = k => { const run = g.run, T = run.took = [...(run.took || []), k]; g.world.refit(stats(run)); if (T.length < hands(run) && ui.left(T).length) { ledge(T.length); return; } passed = null; run.took = null; go(); };
 const go = () => { g.world.refit(stats(g.run)); if (g.run.owed) { next(); return; } ui.hide(); saveRun(); hint(); };
 function ledge(again) {
-  const run = g.run, w = g.world, z = passed; au.slow(true); if (!again) saveRun(); ui.ledge(z, k => { if (k === 1) { fit(); return; } passed = null; run.offer = null; if (k === 0) { w.mend(app.ledgeMend()); au.play('mend'); view.hullPop = 1; } else if (run.far) { run.owed++; } else { run.ore += app.ledgeOre(); au.play('ore'); } go(); }, again);
+  const run = g.run, w = g.world; au.slow(true); if (again !== true) saveRun(); ui.ledge(passed, k => { if (k === 1) { fit(); return; } run.offer = null; if (k === 0) { w.mend(app.ledgeMend()); au.play('mend'); view.hullPop = 1; } else if (run.far) run.owed++; else { run.ore += app.ledgeOre(); au.play('ore'); } taken(k); }, again);
 }
 // which part. What you are shown stays the same if you go back and look again
-function fit(again) { const run = g.run; run.offer ||= fittings(run); saveRun(); ui.fit(run.offer, { again, back: () => ledge(true), swap: () => { run.swaps--; run.offer = fittings(run, run.offer); fit(true); }, done: id => { passed = null; run.offer = null; run.mods.push(id); go(); } }); }
+function fit(again) { const run = g.run; run.offer ||= fittings(run); saveRun(); ui.fit(run.offer, { again, back: () => ledge(true), swap: () => { run.swaps--; run.offer = fittings(run, run.offer); fit(true); }, done: id => { run.offer = null; run.mods.push(id); taken(1); } }); }
 // a line in the game's own log on the server it came from, so balance can be judged by real runs. Nothing about you, only the run
 const born = Date.now(); function report(what, by) { try { const run = g.run, w = g.world, S = save.stats; note({ v: 2, what, by, at: new Date().toISOString(), mins: Math.round((Date.now() - born) / 6e3) / 10, run: run && { id: run.seed, far: run.far, out: run.out, gun: run.gun, tree: run.tree.join(''), xp: Math.round(run.xp0 + run.gx), have: run.have.length, heat: run.heat, level: run.level, turns: run.n.turns, rocks: run.n.rocks, ore: Math.floor(run.ore), secs: Math.round(run.secs || 0), picks: run.picks, offers: run.offers, foes: run.foes, seams: run.seams, abil: run.abil, alloys: run.alloys, parts: run.parts, mods: run.mods, won: run.won }, world: w && { zone: w.gen.zone, boss: w.boss?.id, hp: w.boss && Math.round(w.boss.hp / w.boss.max * 100), hull: w.hull, deep: Math.round(w.deep), log: w.log, dmg: Object.fromEntries(Object.entries(w.by).map(([k, v]) => [k, Math.round(v)])) }, save: { shop: save.shop, tree: save.tree, got: save.got.length, own: save.own, runs: S.runs, wins: S.wins, turns: S.turns, best: Math.round(save.best), ore: save.ore } }); } catch {} }
 function deal(ids) {
@@ -72,12 +76,13 @@ function hint() {
   const X = !run.n.turns && seamAt(w.gen.zone, run.seams); if (X && !told('seam-' + X.name)) { save.told.push('seam-' + X.name); store(); say(`${X.name}. ${X.line}`); return; }
   if (w.boss) { const k = 'boss-' + w.boss.id; if (!save.kinds.includes(k)) { save.kinds.push(k); say(foe(w.boss.id).text, { foe: 1 }); } return; }
   for (const r of w.rocks.values()) if (r.kind !== 'rock' && !r.veil && KINDS[r.kind] && !save.kinds.includes(r.kind) && r.cells.every(c => c[1] < w.top + 8)) { save.kinds.push(r.kind); say(`${KINDS[r.kind].name}. ${KINDS[r.kind].text}`, { r }); return; }
+  const Q = w.gates.find(q => Math.max(q.a[1], q.b[1]) < w.top + 8); if (Q && !save.kinds.includes('gate')) { save.kinds.push('gate'); say(`${KINDS.gate.name}. ${KINDS.gate.text}`, { cells: [Q.a, Q.b] }); return; }
   const V = bared && w.rocks.get(bared); if (V && !save.kinds.includes('veil')) { save.kinds.push('veil'); say(`${KINDS.veil.name}. ${KINDS.veil.text}`, { r: V }); }
 }
 let bared = 0;
 
 // ------------------------------------------------------------ what just happened
-const SND = { cut: 'crack', snap: 'geode', piece: 'geode', close: 'quake', dig: 'rise', jump: 'arc', shift: 'quake', swim: 'rise', calm: 'mend', phase: 'boss', shot: 'shot', wall: 'wall', clang: 'clang', burst: 'burst', arc: 'arc', back: 'back', quake: 'quake', erupt: 'erupt', shatter: 'crack', loose: 'crack', home: 'home', boss: 'boss', mended: 'mend', thump: 'thump', lodge: 'lodge', recall: 'recall', wire: 'arc', echo: 'thump', fed: 'back', veer: 'veer', flip: 'recall', lift: 'back', muzzle: 'burst', dark: 'dark', under: 'crack', through: 'crack', crack: 'frost', gold: 'gold', geyser: 'geyser', burnt: 'sizzle' };
+const SND = { cut: 'crack', snap: 'geode', piece: 'geode', close: 'quake', dig: 'rise', jump: 'arc', shift: 'quake', swim: 'rise', calm: 'mend', phase: 'boss', shot: 'shot', wall: 'wall', clang: 'clang', burst: 'burst', arc: 'arc', back: 'back', quake: 'quake', erupt: 'erupt', shatter: 'crack', loose: 'crack', home: 'home', boss: 'boss', mended: 'mend', thump: 'thump', lodge: 'lodge', recall: 'recall', wire: 'arc', echo: 'thump', fed: 'back', veer: 'veer', flip: 'recall', lift: 'back', muzzle: 'burst', dark: 'dark', under: 'crack', through: 'crack', crack: 'frost', gold: 'gold', geyser: 'geyser', burnt: 'sizzle', warp: 'warp', pulse: 'pulse', weigh: 'rise', link: 'back', meteor: 'veer', struck: 'burst', anti: 'undo', pit: 'pit', wait: 'still' };
 const saw = k => { if (!save.saw.includes(k)) save.saw.push(k); };
 function feel(e) {
   const run = g.run, w = g.world, r = learn(run, w, e); view.hear(e, w, run); if (e.type === 'layer' || e.type === 'boss') report('layer'); if (r === 'gun') { view.hear({ type: 'gun', l: gunLevel(run.xp0 + run.gx).l }, w, run); au.play('gun'); app.buzz(14); } if (r === 'level') { view.hear({ type: 'level' }, w, run); au.play('level'); app.buzz(14); } if (r === 'ore') { au.play('ore'); app.buzz(5); } if (r === 'geode') au.play('geode');
@@ -85,8 +90,8 @@ function feel(e) {
     case 'fire': if (!w.gun.light) au.play('fire'); if (!told('gun-' + run.gun)) save.told.push('gun-' + run.gun); if (g.hint) g.hint.drag = null; if (w.gun.turns && !told('veer') && (!g.hint || g.hint.gun)) say('Tap where the comet should go.'); break; case 'veer': if (!told('veer')) save.told.push('veer'); break; case 'hit': if (e.how === 'shot') au.play(e.crit ? 'crit' : 'hit', e.n); else if (e.how === 'burn') au.play('burn', e.n); break; case 'again': saveRun(); hint(); break;
     case 'smash': au.play(e.how === 'fall' ? 'fall' : 'smash', e.n); if (e.r.cells.length > 2) app.buzz(6); break; case 'rise': au.play('rise'); break; case 'bosshit': if (e.how === 'shot') au.play('bosshit', w.tally?.hits || 0); else if (e.how === 'burn') au.play('burn', 20); break;
     case 'boss': g.hint = null; mood(); saw('boss-' + w.boss.id); { const z = w.gen.zone; if (z < HOLE) save.met[z] = w.boss.id; if (run.seams?.[z]) save.ground[z] = run.seams[z]; else delete save.ground[z]; } break; case 'bossdown': if (g.hint?.foe) g.hint = null; au.play('bossdown'); slowmo = 1.1; app.buzz([30, 40, 60]); break; case 'layer': passed = e.zone; mood(); save.bestZone = Math.max(save.bestZone, e.last ? HOLE - 1 : e.zone); break;
-    case 'hole': gate = 1.9; saveRun(); if (!run.told) { run.told = true; won(); } break; case 'out': gate = 1.7; if (!run.gone) { run.gone = true; save.stats.outs++; report('out'); } saveRun(); break;
-    case 'crossed': save.bestZone = Math.max(save.bestZone, HOLE); mood(); break; case 'bare': bared = e.r.id; saw('veil'); break;
+    case 'hole': gate = 1.9; saveRun(); if (!run.told) { run.told = true; won(); } break; case 'out': gate = 1.7; if (!run.gone) { run.gone = true; save.stats.outs++; if (!save.stats.gunOut.includes(run.gun)) save.stats.gunOut.push(run.gun); report('out'); } saveRun(); break;
+    case 'crossed': w.refit(stats(run)); save.bestZone = Math.max(save.bestZone, HOLE); mood(); break; case 'bare': bared = e.r.id; saw('veil'); break;
     case 'ouch': au.play('ouch'); app.buzz([40, 30, 40]); run.by = e.how === 'boss' ? `${(w.boss?.name || 'A guardian').replace(/^Taproot/, 'The Taproot')} reached the line.` : WHY[e.how]; break; case 'wind': au.play('wind'); app.buzz([60, 260, 120]); break;
     case 'dead': au.play('dead'); view.dead = .001; ending = { t: 0 }; app.buzz([40, 30, 40, 110, 160]); document.body.classList.add('lost'); g.hint = null; view.says.hidden = true; document.querySelector('#pause').hidden = true; break;
     case 'pace': case 'mended': ui.due(); break; case 'ready': ui.due(); for (const r of w.rocks.values()) if (r.kind !== 'rock' && w.seen(r)) saw(r.kind); next(); break;

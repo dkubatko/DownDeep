@@ -53,6 +53,9 @@ Abilities do their damage from your **power**, never from the gun's own, and "ev
 
 **What hangs from what.** A pale rock stays up as long as rock it touches side to side leads to a dark one. A triangle touches by its two whole sides only. The body under a clump and the line round it (`beds` in view.js, `tissue` in rock.js) are that rule made visible: one body, one clump, and it falls together. Nothing lights up while you aim: marking what would fall read as a rule of its own.
 
+## Guardians leave only what is theirs
+A guardian does not throw rock about to give your abilities something to do. Most leave nothing. Five have something of their own in the ground, and each is part of the fight: the Nautilus's old chambers, loose iron the Dynamo pulls to its lit pole, crystals that grow in from the Centre's walls, the weight the Arch passes from stone to stone, and the gas the Red Giant takes back unless you break it. Where the next one comes is outlined while you aim, never nearer to the line than five rows.
+
 ## No two dives alike
 Two things change from run to run, and only in layers you have been through (`fate` in run.js): the first time, everyone finds the same.
 - **Guardians.** Each layer but the last has two. After the first is beaten the second comes next, then mostly (72%) the one you did not meet last. Past the black hole every layer has one. The Centre is always the Centre.
@@ -84,7 +87,7 @@ Three places, three different ways to grow. If something new does not clearly be
 
 | Where | What | How you get more |
 |---|---|---|
-| **Workshop** | You: shields, slots, second looks, what you are paid | Gems. Everything is on show and priced from the start |
+| **Workshop** | You: shields, slots, second looks, what you are paid. Its second shelf, once you have been through the black hole, works past the Centre and nowhere else | Gems. Everything on a shelf is on show and priced from the start |
 | **Guns** | One gun. **Skills** (circles, a tree) make it better at what it always does. **Parts** (hexagons) change how it works, for one run | Skills: a point for every level, from experience earned with that gun. Parts: three from the start, the others by goals done with that gun |
 | **Abilities** | Any gun, for one run. Squares, which fill a slot. **Alloys** are two of them made one | Goals. Name, goal and progress are shown once you have met what the goal is about, "?" until then |
 
@@ -94,6 +97,8 @@ Three places, three different ways to grow. If something new does not clearly be
 - **No raw damage for sale** beyond Tempering, and whatever is sold must do something for every gun: `tools/check.js` tries each on all six.
 - **How strong a gun starts and how much its tree adds are balanced together.** Slug, needles and light are strong at once, so their trees are worth more; scatter and comet the other way round. Tune with `tools/bot.js` bare, half and full, never one of the three alone. Everything bought, the middling bot should win between a third and two thirds of its runs with any gun.
 
+**Looks** are the fourth place, and the only one that changes nothing: a metal for each gun, a shot and a trail for all of them. A goal opens one, gems buy it, and from then on it is worn as soon as it stands in the middle. They are what gems are for when the workshop is empty, so they are dear, and nobody needs them all. Three rules: what tells you something (acid, marked, split, hot) is never covered up; size, aim and damage stay the same; whatever is not yet yours can be tried on. The page takes one kind at a time (metal, shot, trail) on one wheel, so there is no limit to how many there can be; what you have not discovered is a single place at its end.
+
 ## After the centre
 The Centre is the win. It is counted when the core breaks, so nothing is lost by going on, and the panel says so. Where the core was there is a black hole; through it the ground is turned round and you go outwards.
 
@@ -101,11 +106,17 @@ The Centre is the win. It is counted when the core breaks, so nothing is lost by
 
 Rules out there:
 - Only the picture is turned. The simulation, the aim and every ability work as they do in the Earth.
-- One new idea per layer, and the rock itself shows it: paths and running lights for moons, dots for protostars, a gap where the aim bends or bounces for what cannot be seen.
+- The Earth asks *what is holding this up?* The galaxy asks *where does it go, and when?* Every layer has two things that no layer of the Earth has, and the picture itself shows how they work while you aim:
+
+| Layer | On the move | In the way |
+|---|---|---|
+| Accretion disc | Moons go round the rock they belong to | Wormholes: in at one end, out at the other, the aim included |
+| Spiral arms | Protostars light up and burn what is round them | Pulsars: a beam that turns a quarter each turn, and strikes rock, a guardian or you |
+| Dark halo | Star streams wind toward the line; break one star and those behind it fall | Dark matter: seen only once it is hit |
 - No guardian may get back a fixed amount every turn. Slow guns could never win against that (the slug lost every fight with the first Binary). What comes back is a share: half of the other star, a third of what the giant lost this turn.
 
-**Starting there:** from the black hole in the sky at home, once you have been through. Four parts (all of them, if you own no more), eight abilities at level two at once, two power cores, level 17. No gems, so the surface stays the way to earn; loose gems fill the ability bar, and the ledge offers an ability in place of gems. The surface stays the button in the middle.
+**Starting there:** from the black hole in the sky at home, once you have been through. Four parts (all of them, if you own no more), eight abilities at level two at once, two power cores, level 17; the second shelf adds to the parts and the abilities. No gems, so the surface stays the way to earn; loose gems fill the ability bar, and the ledge offers an ability in place of gems. The surface stays the button in the middle.
 
-**Measured with bots that own everything:** of those who start at the black hole half get out (27 of 54), and every gun does sometimes (2 to 7 of 9). The three guardians each stop about the same number of runs.
+**Measured with bots of middling skill that own everything the Earth has to offer** (36 runs each, starting at the black hole): with nothing from the second shelf 5 get out, with half of it 20, with all of it 34, and at pressure 3 with all of it 24. Most that fail reach the Lens. So the shelf is what carries you through the galaxy, and pressure is what is left when you own it.
 
 Also built: Pressure (10 steps x 6 guns). Ideas for later: second forms of each gun; a daily shaft, same ground for everyone.
