@@ -34,7 +34,7 @@ Colours live in `data.js` (ZONES) and `demos.js` (TINT).
 
 ## Added past the black hole
 - Space is dark, so what lies behind the rock is *lighter* than the sky, never darker: bands of dust, clouds, far galaxies. Dark shapes there read as cracks.
-- One hue per layer as before: blue disc, rose nursery, grey-green halo.
+- One hue per layer as before: blue disc, rose spiral arms, grey-green halo.
 - The black hole is the one warm light out there, the same colour as the lamp on the drill.
 - The turned view turns the ground only. Numbers, names and guardians stand upright, and the depth and the bar stay where they were.
 - A countdown is dots on rock and ring segments on a guardian. Two dots next to each other look like eyes.

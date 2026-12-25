@@ -8,7 +8,7 @@ reads it, and only tagged releases go live (README, Releasing).
 **Beyond the centre**
 - When the core breaks, a black hole is left where it was. Go in, or come up: reaching the centre counts either way.
 - On the other side everything is turned round. The drill is at the bottom and you shoot upwards, out through the galaxy.
-- Three new layers: the Accretion disc, the Stellar nursery and the Dark halo. They replace the far side, where the seven layers of the Earth began again.
+- Three new layers: the Accretion disc, the Spiral arms and the Dark halo. They replace the far side, where the seven layers of the Earth began again.
 - New rock: moons that circle a dark rock, protostars that light up when you leave them alone, and dark matter you cannot see until it is close or something hits it.
 - Three new guardians: the Binary, the Red Giant and the Lens.
 - Beat all three to leave the galaxy. The first time brings 2,000 gems.

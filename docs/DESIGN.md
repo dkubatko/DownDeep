@@ -97,7 +97,7 @@ Three places, three different ways to grow. If something new does not clearly be
 ## After the centre
 The Centre is the win. It is counted when the core breaks, so nothing is lost by going on, and the panel says so. Where the core was there is a black hole; through it the ground is turned round and you go outwards.
 
-**Chapter one, the galaxy:** Accretion disc (moons, the Binary), Stellar nursery (protostars, the Red Giant), Dark halo (dark matter, the Lens). It ends with leaving the galaxy. Later chapters go further out, up to the edge of the universe; each is a few entries in `SPACE` and `BOSSES`.
+**Chapter one, the galaxy:** Accretion disc (moons, the Binary), Spiral arms (protostars, the Red Giant), Dark halo (dark matter, the Lens). It ends with leaving the galaxy. Later chapters go further out, up to the edge of the universe; each is a few entries in `SPACE` and `BOSSES`.
 
 Rules out there:
 - Only the picture is turned. The simulation, the aim and every ability work as they do in the Earth.
@@ -106,6 +106,6 @@ Rules out there:
 
 **Starting there:** from the black hole in the sky at home, once you have been through. Four parts (all of them, if you own no more), eight abilities at level two at once, two power cores, level 17. No gems, so the surface stays the way to earn; loose gems fill the ability bar, and the ledge offers an ability in place of gems. The surface stays the button in the middle.
 
-**Measured with bots that own everything:** of those who start at the black hole about four in ten get out (22 of 54), and every gun does sometimes (2 to 6 of 9). The three guardians each stop about the same number of runs.
+**Measured with bots that own everything:** of those who start at the black hole half get out (27 of 54), and every gun does sometimes (2 to 7 of 9). The three guardians each stop about the same number of runs.
 
 Also built: Pressure (10 steps x 6 guns). Ideas for later: second forms of each gun; a daily shaft, same ground for everyone.
