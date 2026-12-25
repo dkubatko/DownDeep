@@ -16,6 +16,7 @@ No build step and no dependencies. Progress is kept in the browser (`downdeep.v2
 | `view.js`, `scene.js`, `rock.js`, `guardians.js`, `rigs.js` | drawing the shaft |
 | `demos.js` | the pictures on cards: one small scene per ability, part and alloy, fired by the gun you hold. Check a new one frame by frame at card size |
 | `ui.js`, `home.js`, `icons.js` | screens |
+| `hole.js` | the black hole, the galaxy, and the way through |
 | `save.js` | progress, goals, buying, and the run log queue |
 | `audio.js` | all sound, made in code |
 | `account.js` | signing in, carrying progress between devices, and running inside Telegram |

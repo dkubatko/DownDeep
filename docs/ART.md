@@ -31,3 +31,10 @@ Colours live in `data.js` (ZONES) and `demos.js` (TINT).
 22. **A guardian's strength is on its body**, as a number in a place made for it: a hollow, a facet, a maker's plate. No bars pasted on.
 23. **Sound is stone, iron and earth.** The body of a hit sits between 200 and 700 Hz, so a phone can play it. A long streak climbs, but never into chimes. Music may ring, play may not.
 24. **A rock keeps to its own ground.** What it shows outside its edge lies under all rocks, and only on sides where nothing is in the way (`outside` in view.js). If that side means something in play, all the better: olivine's crystals point where it can grow.
+
+## Added past the black hole
+- Space is dark, so what lies behind the rock is *lighter* than the sky, never darker: bands of dust, clouds, far galaxies. Dark shapes there read as cracks.
+- One hue per layer as before: blue disc, rose nursery, grey-green halo.
+- The black hole is the one warm light out there, the same colour as the lamp on the drill.
+- The turned view turns the ground only. Numbers, names and guardians stand upright, and the depth and the bar stay where they were.
+- A countdown is dots on rock and ring segments on a guardian. Two dots next to each other look like eyes.

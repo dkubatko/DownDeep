@@ -55,7 +55,7 @@ Abilities do their damage from your **power**, never from the gun's own, and "ev
 
 ## No two dives alike
 Two things change from run to run, and only in layers you have been through (`fate` in run.js): the first time, everyone finds the same.
-- **Guardians.** Each layer but the last has two. After the first is beaten the second comes next, then mostly (72%) the one you did not meet last. The way up the far side has the other one. The Centre is always the Centre.
+- **Guardians.** Each layer but the last has two. After the first is beaten the second comes next, then mostly (72%) the one you did not meet last. Past the black hole every layer has one. The Centre is always the Centre.
 - **Ground** (`SEAMS`). About two layers in three are something else: gem vein, firedamp, crystal cave, hanging rock, columns, beds. Never the same twice in a run, nor the same as last time in that layer.
 
 A second guardian asks for a different plan than the first, not only a different look, and takes about as many turns:
@@ -95,5 +95,17 @@ Three places, three different ways to grow. If something new does not clearly be
 - **How strong a gun starts and how much its tree adds are balanced together.** Slug, needles and light are strong at once, so their trees are worth more; scatter and comet the other way round. Tune with `tools/bot.js` bare, half and full, never one of the three alone. Everything bought, the middling bot should win between a third and two thirds of its runs with any gun.
 
 ## After the centre
-Built: Pressure (10 steps x 6 guns), and the far side, which goes on for ever and keeps your record.
-Next, in this order: second forms of each gun (a twist, not a boost, paid for with Pressure wins); a daily shaft, same ground for everyone, gun and bag chosen for you; a guardian that waits on the far side.
+The Centre is the win. It is counted when the core breaks, so nothing is lost by going on, and the panel says so. Where the core was there is a black hole; through it the ground is turned round and you go outwards.
+
+**Chapter one, the galaxy:** Accretion disc (moons, the Binary), Stellar nursery (protostars, the Red Giant), Dark halo (dark matter, the Lens). It ends with leaving the galaxy. Later chapters go further out, up to the edge of the universe; each is a few entries in `SPACE` and `BOSSES`.
+
+Rules out there:
+- Only the picture is turned. The simulation, the aim and every ability work as they do in the Earth.
+- One new idea per layer, and the rock itself shows it: paths and running lights for moons, dots for protostars, a gap where the aim bends or bounces for what cannot be seen.
+- No guardian may get back a fixed amount every turn. Slow guns could never win against that (the slug lost every fight with the first Binary). What comes back is a share: half of the other star, a third of what the giant lost this turn.
+
+**Starting there:** from the black hole in the sky at home, once you have been through. Four parts (all of them, if you own no more), eight abilities at level two at once, two power cores, level 17. No gems, so the surface stays the way to earn; loose gems fill the ability bar, and the ledge offers an ability in place of gems. The surface stays the button in the middle.
+
+**Measured with bots that own everything:** of those who start at the black hole about four in ten get out (22 of 54), and every gun does sometimes (2 to 6 of 9). The three guardians each stop about the same number of runs.
+
+Also built: Pressure (10 steps x 6 guns). Ideas for later: second forms of each gun; a daily shaft, same ground for everyone.
