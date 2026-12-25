@@ -18,7 +18,8 @@ function renew(d) {
 // a save from anywhere, with everything in it checked. Longer sight is no longer sold in the workshop: what it cost is given back
 function clean(d) {
   d = renew(d); const b = blank(), list = (a, ok) => Array.isArray(a) ? [...new Set(a.filter(x => typeof x === 'string' && ok(x)))] : [];
-  for (const k of ['ore', 'best', 'bestZone']) b[k] = Math.max(0, num(d[k])); b.bestZone = Math.min(b.bestZone | 0, LAST); if (b.best > CENTRE && b.best < SPACE[0].from) b.best = CENTRE;      // before there was a black hole you could go on past the centre, back up for (let i = Math.min(3, num(d.shop?.sight) | 0); i-- > 0;) b.ore += [30, 90, 220][i]; for (const id in SHOP) if (num(d.shop?.[id])) b.shop[id] = Math.min(SHOP[id].cost.length, Math.max(0, d.shop[id] | 0));
+  // before there was a black hole you could go on past the centre, back up
+  for (const k of ['ore', 'best', 'bestZone']) b[k] = Math.max(0, num(d[k])); b.bestZone = Math.min(b.bestZone | 0, LAST); if (b.best > CENTRE && b.best < SPACE[0].from) b.best = CENTRE; for (let i = Math.min(3, num(d.shop?.sight) | 0); i-- > 0;) b.ore += [30, 90, 220][i]; for (const id in SHOP) if (num(d.shop?.[id])) b.shop[id] = Math.min(SHOP[id].cost.length, Math.max(0, d.shop[id] | 0));
   for (const g in GUNS) {
     b.heatMax[g] = Math.min(HEATS, Math.max(0, num(d.heatMax?.[g]) | 0)); b.heat[g] = Math.min(b.heatMax[g], Math.max(0, num(d.heat?.[g]) | 0)); const xp = Math.max(0, num(d.xp?.[g])); if (xp) b.xp[g] = xp;
     let left = gunLevel(xp).l; const T = TREE[g].map((q, i) => { const n = Math.min(q.v.length, left, Math.max(0, num(d.tree?.[g]?.[i]) | 0)); left -= n; return n; }); T.forEach((n, i) => { if (n && !reachable(T, i)) T[i] = 0; }); if (spent(T)) b.tree[g] = T;
@@ -65,7 +66,7 @@ export function bank(run, w) {
   const S = save.stats, n = run.n, g = run.gun, was = gunLevel(save.xp[g] || 0); S.runs++; for (const k of ['rocks', 'geodes', 'slabs', 'dark', 'gas', 'clean', 'turns', 'fell', 'gems', 'vents', 'brink']) S[k] += n[k] || 0; S.streak = Math.max(S.streak, n.streak || 0); S.ore += run.ore; S.fallTurn = Math.max(S.fallTurn, n.fellMax); S.hitTurn = Math.max(S.hitTurn, n.hitMax); for (const id of run.beat) if (!S.beat.includes(id)) S.beat.push(id);
   for (const id in run.did) { const q = MODS[g][id].goal, D = save.did[g] ||= {}; D[id] = Math.min(q.n, q.top ? Math.max(D[id] || 0, run.did[id]) : (D[id] || 0) + run.did[id]); }
   const first = (run.won && S.wins === 1 && !run.paid ? FIRSTWIN : 0) + (run.out && S.outs === 1 && !run.paid ? FIRSTOUT : 0); run.paid = 1; save.xp[g] = (save.xp[g] || 0) + run.gx; const now = gunLevel(save.xp[g]); if (now.l > was.l && !save.freshGun.includes(g)) save.freshGun.push(g);
-  save.ore += Math.floor(run.ore) + first; save.best = Math.max(save.best, run.won ? CENTRE : 0, w.deep); save.bestZone = Math.max(save.bestZone, w.state === 'hole' ? HOLE - 1 : w.gen.zone); save.run = null; return { got: earn(), was, now, first };
+  save.ore += Math.floor(run.ore) + first; save.best = Math.max(save.best, run.won ? CENTRE : 0, w.deep); save.bestZone = Math.max(save.bestZone, run.won ? HOLE - 1 : 0, w.state === 'hole' ? 0 : w.gen.zone); save.run = null; return { got: earn(), was, now, first };
 }
 // ------------------------------------------------------------ guns: a point for every level
 export const treeOf = g => save.tree[g] || [0, 0, 0, 0, 0, 0], points = g => gunLevel(save.xp[g] || 0).l - spent(treeOf(g));

@@ -15,12 +15,15 @@ export function hole(c, x, y, r, t, { a = 1, glow = 1, warm = '#ffcf8a' } = {}) 
   c.fillStyle = '#04040a'; c.beginPath(); c.arc(0, 0, r, 0, TAU); c.fill(); c.strokeStyle = alpha(hot, .95); c.lineWidth = Math.max(.7, r * .035); c.beginPath(); c.arc(0, 0, r * 1.02, 0, TAU); c.stroke(); half(false); c.restore();
 }
 
-// a spiral galaxy, a little from the side
-export function galaxy(c, x, y, r, t) {
-  c.save(); c.translate(x, y); c.rotate(-.32); c.scale(1, .44); for (const [q, f, a] of [[1, '#6d5fa8', .3], [.55, '#c98aa8', .34], [.24, '#ffe2b8', .9]]) { const g = c.createRadialGradient(0, 0, 0, 0, 0, r * q); g.addColorStop(0, alpha(f, a)); g.addColorStop(1, alpha(f, 0)); c.fillStyle = g; c.beginPath(); c.arc(0, 0, r * q, 0, TAU); c.fill(); }
-  for (let i = 0; i < 760; i++) { const k = h2(i, 1) ** .7, arm = i % 2 * Math.PI, wide = (h2(i, 2) + h2(i, 3) - 1) * (.5 + .3 * (1 - k)), an = arm + 4.1 * k ** .8 + wide + t * .035, q = r * (.07 + .93 * k), s = h2(i, 5) ** 4; c.fillStyle = alpha(['#dfe6ff', '#ffd9c0', '#e6a6c4'][i % 3], (.3 + .7 * s) * (1.05 - k * .75)); c.beginPath(); c.ellipse(Math.cos(an) * q, Math.sin(an) * q, .7 + s * 1.5, (.7 + s * 1.5) / .44 * .8, 0, 0, TAU); c.fill(); }
-  c.fillStyle = '#fff6e2'; c.beginPath(); c.arc(0, 0, r * .055, 0, TAU); c.fill(); c.restore();
+// a spiral galaxy, a little from the side. It is drawn once, lying flat, and the picture is what turns
+let flat = null; const FLAT = 620;
+function spiral() {
+  const q = document.createElement('canvas'); q.width = q.height = FLAT; const c = q.getContext('2d'), R = FLAT / 2; c.translate(R, R);
+  for (const [k, f, a] of [[1, '#6d5fa8', .3], [.55, '#c98aa8', .34], [.24, '#ffe2b8', .9]]) { const g = c.createRadialGradient(0, 0, 0, 0, 0, R * k); g.addColorStop(0, alpha(f, a)); g.addColorStop(1, alpha(f, 0)); c.fillStyle = g; c.beginPath(); c.arc(0, 0, R * k, 0, TAU); c.fill(); }
+  for (let i = 0; i < 900; i++) { const k = h2(i, 1) ** .7, wide = (h2(i, 2) + h2(i, 3) - 1) * (.5 + .3 * (1 - k)), an = i % 2 * Math.PI + 4.1 * k ** .8 + wide, d = R * (.07 + .91 * k), s = h2(i, 5) ** 4; c.fillStyle = alpha(['#dfe6ff', '#ffd9c0', '#e6a6c4'][i % 3], (.3 + .7 * s) * (1.05 - k * .75)); c.beginPath(); c.arc(Math.cos(an) * d, Math.sin(an) * d, 1.7 + s * 3.4, 0, TAU); c.fill(); }
+  return q;
 }
+export function galaxy(c, x, y, r, t) { flat ||= spiral(); c.save(); c.translate(x, y); c.rotate(-.32); c.scale(1, .44); c.rotate(t * .05); c.drawImage(flat, -r, -r, r * 2, r * 2); c.fillStyle = '#fff6e2'; c.beginPath(); c.arc(0, 0, r * .055, 0, TAU); c.fill(); c.restore(); }
 
 // Through it. What the screen showed goes round and down the middle; then you do; then the other side opens out of the dark.
 // make: puts the other side on the screen, called once, in the dark. x, y: where on the screen the hole is

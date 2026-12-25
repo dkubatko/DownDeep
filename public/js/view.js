@@ -10,7 +10,7 @@ import { orb as steel } from './rigs.js';
 import { type, font, num, mix, alpha, clamp, lerp, ease, light, shade, h2, TAU } from './pen.js';
 import { sprite, fresh, tissue, crystal, PAD } from './rock.js';
 import { guardian as form, likeness, limb, plate, chunks } from './guardians.js';
-import { rootNode, rootW, road, heart, LINK, HOLES, stoneMid, starAt, giantR } from './bosses.js';
+import { rootNode, rootW, road, heart, LINK, HOLES, stoneMid, starAt, giantR, REGROW } from './bosses.js';
 import { tint, boulder } from './demos.js';
 import { rig } from './rigs.js';
 import { Scene } from './scene.js';
@@ -149,7 +149,7 @@ export class View {
   }
   // the ground itself, and the name of the next layer set in the open ground above it
   earth(w, c) {
-    this.scene.render(c, this, w, this.t); const st = w.starts;
+    this.scene.render(c, this, w, this.t); const st = w.lands();
     for (const m of w.marks) { const y = w.y(m.row); if (y < 0 || y > F) continue; c.fillStyle = alpha(this.fg, .1); c.fillRect(X0, y - .5, X1 - X0, 1); }
     for (const q of st) if (q.zone || q.row) { const y = w.y(q.row - UNDER), N = zoneAt(q.zone); if (y > F + 80 || y < -330) continue; const f = N.light ? '#2c2536' : '#fbf3e2', V = this.flip, Y = V ? -145 : 0, a = clamp((y + (V ? 40 : 44)) / 34), b = clamp((y + (V ? 34 : 94)) / 26); c.save(); if (V) { c.translate(W, y); c.scale(-1, -1); } else c.translate(0, y); if (a > 0) type(c, N.name, X0 + 10, Y + 82, this.fit(c, N.name, 316, 44, 600, 'e'), alpha(f, a), 600, 'e'); if (b > 0) { const X = seamAt(q.zone, w.seams), s = X ? X.name + '. ' + X.line : N.line; type(c, s, X0 + 11, Y + 107, this.fit(c, s, 318, 15.5, 450), alpha(f, (X ? .95 : .74) * b), X ? 560 : 450); } c.restore(); }   // gone before it can run under the figures at the top
   }
@@ -341,7 +341,7 @@ export class View {
     if (b.id === 'giant') V.rad = q(was.rad ?? giantR(b), giantR(b), .004); if (b.id === 'lens') V.glim = q(was.glim ?? 0, b.lit ? 1 : 0, .003); if (b.hp <= 0) return; const t = this.t, aim = w.state === 'aim', dark = '#f7ecd8', heat = b.pips ? (4 - b.pips) / 3 * .8 + .2 * (b.pips === 1 ? .5 + .5 * Math.sin(t * 7) : 0) : 0;
     // what feeds the garnet
     if (b.id === 'garnet') for (const r of w.rocks.values()) if (r.kind === 'grow' && w.seen(r)) { let [x0, y0] = w.mid(r); const D = Math.hypot(V.x - x0, V.y - y0) || 1; x0 += (V.x - x0) / D * 25; y0 += (V.y - y0) / D * 25; const mx = (x0 + V.x) / 2, my = (y0 + V.y) / 2 + 26; c.lineCap = 'round'; for (const [lw, f] of [[7, alpha(ACID, .22)], [2.2, alpha(LEAF, .8)]]) { c.strokeStyle = f; c.lineWidth = lw; c.beginPath(); c.moveTo(x0, y0); c.quadraticCurveTo(mx, my, V.x, V.y); c.stroke(); } for (let i = 0; i < 3; i++) { const u = (t * .8 + i / 3) % 1, v = 1 - u; c.fillStyle = '#eef6bd'; c.beginPath(); c.arc(v * v * x0 + 2 * v * u * mx + u * u * V.x, v * v * y0 + 2 * v * u * my + u * u * V.y, 2.8, 0, TAU); c.fill(); } }
-    form(c, V, { t, plan: aim, hurt: (this.bossJolt || 0) * .8, hp: b.hp / b.max, heat });
+    form(c, V, { t, plan: aim, hurt: (this.bossJolt || 0) * .8, hp: b.hp / b.max, heat, back: b.id === 'giant' && !aim && b.hitAt === w.turn ? b.hit * REGROW : 0 });
     if (b.plates) for (let i = 0; i < b.plates; i++) { const o = V.spin + i / b.plates * TAU; c.save(); c.translate(V.x + Math.cos(o) * (b.r + 30), V.y + Math.sin(o) * (b.r + 30)); plate(c, b.pull > 0 ? 1 : -1, t); c.restore(); } if (b.id === 'centre' && b.pull) for (let i = 0; i < 2; i++) { const k = ((t * .55 * -b.pull + i * .5) % 1 + 1) % 1; c.strokeStyle = alpha(this.fg, .3 * Math.sin(k * Math.PI)); c.lineWidth = 1.6; c.beginPath(); c.arc(V.x, V.y, b.r + 18 + k * 44, 0, TAU); c.stroke(); }
     // its strength: a figure, like on any rock, in the place its body has for one. The leviathan carries one on every bone
     const n = num(b.hp); if (b.seg) { b.seg.forEach((h, i) => { let [x, y, a] = road(V.s - i * LINK - (lag[i] || 0)); if (x < X0 + 4) return; const n = num(h), hot = t - (b.hot?.[i] ?? -9) < .1; if (!i) { const f = Math.cos(a) < -.001 ? -1 : 1; x -= Math.cos(a) * 12 + Math.sin(a) * -2 * f; y -= Math.sin(a) * 12 - Math.cos(a) * -2 * f; } this.put(c, n, x, y, n.length > 3 ? 10.5 : 12.5, hot ? '#a33a22' : '#2b2a26', 720, 's'); }); return; }
@@ -354,7 +354,7 @@ export class View {
 
   // small portraits for the field guide
   portraits(root) {
-    const Zi = { rock: 0, deep: 0, geode: 0, gas: 1, slab: 2, grow: 3, vent: 4, float: 5, pole: 5 }; for (const cv of root.querySelectorAll('canvas[data-k]')) { const k = cv.dataset.k, c = cv.getContext('2d'); if (!k) { this.blank(c, 0); continue; } const Z = zoneAt(Zi[k]), r = { id: 2, cells: [[0, 0]], kind: k === 'deep' ? 'rock' : k, deep: k === 'deep', tri: 0, hp: 24, max: 24, pips: 3, jolt: 0 }; if (k === 'grow') { c.scale(2.75, 2.75); c.translate(6.5, 11.5); } else { c.scale(3, 3); c.translate(4, 3); } const sp = sprite(r, Z, this.s * this.d); c.drawImage(sp.sh, -PAD * 2, -PAD * 2); { const v = Object.create(this); v.t = 1; v.outside(c, { rev: 1, turn: 0, at: (x, y) => k === 'grow' && y >= 0, room: () => [] }, r, sp, 0); } c.drawImage(sp.cv, -PAD, -PAD, sp.W, sp.H); if (k === 'vent') { const v = Object.create(this); v.t = 1; v.lava(c, r, sp); } const v = Object.create(this); v.t = 1; v.face(c, r, sp, Z); }
+    const Zi = { rock: 0, deep: 0, geode: 0, gas: 1, slab: 2, grow: 3, vent: 4, float: 5, pole: 5, moon: 7, star: 8, veil: 9 }; for (const cv of root.querySelectorAll('canvas[data-k]')) { const k = cv.dataset.k, c = cv.getContext('2d'); if (!k) { this.blank(c, 0); continue; } const Z = zoneAt(Zi[k]), r = { id: 2, cells: [[0, 0]], kind: k === 'deep' ? 'rock' : k, deep: k === 'deep', tri: 0, hp: 24, max: 24, pips: 3, jolt: 0 }; if (k === 'grow') { c.scale(2.75, 2.75); c.translate(6.5, 11.5); } else { c.scale(3, 3); c.translate(4, 3); } const sp = sprite(r, Z, this.s * this.d); c.drawImage(sp.sh, -PAD * 2, -PAD * 2); { const v = Object.create(this); v.t = 1; v.outside(c, { rev: 1, turn: 0, at: (x, y) => k === 'grow' && y >= 0, room: () => [] }, r, sp, 0); } c.drawImage(sp.cv, -PAD, -PAD, sp.W, sp.H); if (k === 'vent') { const v = Object.create(this); v.t = 1; v.lava(c, r, sp); } const v = Object.create(this); v.t = 1; v.face(c, r, sp, Z); }
     root.querySelectorAll('canvas[data-b]').forEach(cv => { const i = cv.dataset.b, c = cv.getContext('2d'); if (i === '') { this.blank(c, 1); return; } const Z = LAYERS[cv.dataset.z]; c.beginPath(); c.roundRect(0, 0, 168, 168, 26); c.fillStyle = Z.sky[1]; c.fill(); c.clip(); c.translate(84, 84); likeness(c, i); });
   }
   blank(c, round) { c.strokeStyle = '#3a3e47'; c.lineWidth = 5; c.setLineDash([9, 11]); c.beginPath(); round ? c.arc(84, 84, 66, 0, TAU) : c.roundRect(10, 10, 148, 148, 30); c.stroke(); }

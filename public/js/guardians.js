@@ -282,8 +282,8 @@ function giant(c, b, m) {
   // cells as wide as planets' orbits, coming up and going under
   giantCut().forEach(([x, y, q, p, k]) => { const s = .5 + .5 * sin(T * .5 + p * 2), e = hypot(x, y); const z = sqrt(max(.12, 1 - e * e)); c.fillStyle = fade(k < .5 ? '#ffd2b4' : '#5a1834', (.07 + .15 * s) * z); c.beginPath(); c.ellipse(x * r, y * r, q * r * (1.1 + s * .5) * z, q * r * 1.3, atan2(y, x), 0, TAU); c.fill(); }); c.restore();
   disc(c, 0, 0, min(r * .62, 34), 'rgba(60,16,38,.55)'); c.strokeStyle = fade('#ffd2b4', .7); c.lineWidth = 1.8; c.beginPath(); c.arc(0, 0, r - 1.5, PI * 1, PI * 1.6); c.stroke(); if (m.bad) crack(c, line([P(.4, r), P(.5, r * .8)], [P(2.6, r), P(2.5, r * .78)], [P(4.3, r), P(4.45, r * .8)]), '#3c1026', '#ffd2b4', 2);
-  // how big it will be when the turn is over, if you leave it alone
-  if (m.plan && b.hp < b.max) { const n = giantR({ hp: min(b.max, b.hp + b.max * .045), max: b.max }), p = T * .7 % 1; c.strokeStyle = fade('#ffd2b4', sin(p * PI) * .8); c.lineWidth = 2; c.setLineDash([4, 7]); c.beginPath(); c.arc(0, 0, r + (n - r) * p + 2 + p * 5, 0, TAU); c.stroke(); c.setLineDash([]); } c.restore();
+  // how big it will be again when the turn is over
+  if (m.back > 0) { c.strokeStyle = fade('#ffd2b4', .75); c.lineWidth = 2; c.setLineDash([4, 7]); c.beginPath(); c.arc(0, 0, max(r + 3, giantR({ hp: b.hp + m.back, max: b.max }) + 3), 0, TAU); c.stroke(); c.setLineDash([]); } c.restore();
 }
 
 // ------------------------------------------------------------------ The Lens: nothing to see. The dust that drifts past goes round it, as your line does. A hit shows it until the turn is over
@@ -298,7 +298,7 @@ function lens(c, b, m) {
 const CAST = { root: taproot, levi, fault, garnet, plume, dynamo, warren, nautilus, arch, egg, swell, eddy, binary, giant, lens };
 // plan: show what it is about to do
 export function guardian(c, b, o = {}) {
-  const m = { t: o.t || 0, still: !!o.still, plan: !!o.plan, hurt: clamp(o.hurt || 0), heat: clamp(o.heat || 0), bad: (o.hp ?? 1) < .35 };
+  const m = { t: o.t || 0, still: !!o.still, plan: !!o.plan, back: o.back || 0, hurt: clamp(o.hurt || 0), heat: clamp(o.heat || 0), bad: (o.hp ?? 1) < .35 };
   c.save(); c.lineCap = c.lineJoin = 'round'; if (b.id === 'centre') { c.translate(b.x, b.y + m.hurt * 1.5); centre(c, { gap: 0, phase: 0, ...b }, m); } else (CAST[b.id] || taproot)(c, b, m); c.restore();
 }
 // a small likeness, for the field guide: 156 units square, about the middle

@@ -94,7 +94,7 @@ function feel(e) {
 function won() { const run = g.run, S = save.stats, G = run.gun, first = run.fresh = (save.heatMax[G] || 0) <= run.heat && run.heat < HEATS; S.wins++; S.press = Math.max(S.press, run.heat); if (!S.gunWon.includes(G)) S.gunWon.push(G); if (first) save.heatMax[G] = run.heat + 1; store(); report('win'); }
 function arrived() {
   const run = g.run, w = g.world; if (w.state === 'out') { au.play('win'); ui.out(run, () => app.finish()); return; }
-  au.play('win'); ui.win(run, run.fresh, () => app.finish(), () => { ui.hide(); view.render(g, 0); const [x, y] = view.spot(); through(x, y, () => { w.cross(); for (const e of w.drain()) feel(e); view.render(g, 0); }, () => {}); });
+  au.play('win'); ui.win(run, run.fresh, () => app.finish(), () => { ui.hide(); view.render(g, 0); const [x, y] = view.spot(); through(x, y, () => { w.cross(); for (const e of w.drain()) feel(e); view.shown = undefined; view.render(g, 0); }, () => {}); });
 }
 
 // ------------------------------------------------------------ one finger. Most guns: drag, let go. The light burns while you hold; the comet turns where you tap

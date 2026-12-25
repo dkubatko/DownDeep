@@ -41,7 +41,8 @@ export class World {
   // ------------------------------------------------------------ the ground
   at(c, r) { return c < 0 || c >= COLS ? undefined : this.grid.get(key(c, r)); }
   y(r) { return (r - this.top) * CELL + this.rise; }
-  zoneOf(row) { let z = 0; for (const s of this.starts) if (row >= s.row) z = s.zone; return z; }
+  zoneOf(row) { const l = this.lands(); let z = l[0].zone; for (const s of l) if (row >= s.row) z = s.zone; return z; }
+  lands() { return this.state === 'hole' && this.starts.length > 1 ? this.starts.slice(0, -1) : this.starts; }   // what the other side looks like is not seen before you are through
   add(cells, o) {
     const r = { id: this.id++, cells, kind: 'rock', deep: false, tri: 0, hp: 1, zone: 0, flash: 0, kx: 0, ky: 0, ox: 0, age: 0, soak: 0, ...o }; r.hp = r.max = Math.max(1, Math.round(r.hp)); this.rocks.set(r.id, r); for (const [c, y] of cells) this.grid.set(key(c, y), r); this.rev = (this.rev || 0) + 1; return r;
   }
@@ -358,7 +359,7 @@ export class World {
   }
   thump(b, h, F) {
     const x = b.x - h.nx * b.r, y = b.y - h.ny * b.r, first = b.hits === 0, m = this.s.m; if (h.boss) { b.hits++; this.hits++; this.tally.hits++; if (h.s.mul) this.hurtBossBy(b.dmg * F, x, y, 'shot', false, h.s, b.src); else this.emit('clang', { x, y }); } else this.land1(b, h.r, x, y, h.nx, h.ny, F); if (b.gone) return;
-    if (F > .72) { const R = SHOCK * this.s.ring; this.emit('thump', { x, y, F, R }); const d = b.dmg * F * .35 * this.s.shock; let n = 0; if (m.after) this.shocks.push({ x, y, R, d, F, boss: !!h.boss }); for (const r of [...this.rocks.values()]) { if (r === h.r || !this.seen(r)) continue; const [a, c] = this.closest(r, x, y); if (Math.hypot(a - x, c - y) < R) { n++; this.hurt(r, d, { how: 'shock' }); } } if (this.boss && !h.boss && this.boss.hp > 0) { const [q, e] = nearest(this.body, x, y); if (e < R) this.hurtBossBy(d, x, y, 'shock', false, q); } if (n >= 5) this.feat('after'); }
+    if (F > .72) { const R = SHOCK * this.s.ring; this.emit('thump', { x, y, F, R }); const d = b.dmg * F * .35 * this.s.shock; let n = 0; if (m.after) this.shocks.push({ x, y, R, d, F, boss: !!h.boss }); for (const r of [...this.rocks.values()]) { if (r === h.r || !this.seen(r)) continue; const [a, c] = this.closest(r, x, y); if (Math.hypot(a - x, c - y) < R) { n++; this.hurt(r, d, { how: 'shock' }); } } if (this.boss && this.boss.hp > 0) { const [q, e] = nearest(this.body, x, y); if (e < R) this.hurtBossBy(d, x, y, 'shock', false, q); } if (n >= 5) this.feat('after'); }
     if (first && b.split) { this.proc('split'); const k = this.s.cluster ? 2 : 1; for (let i = 0; i < k; i++) this.shots.push({ ...b, vx: (i ? -1 : 1) * (b.vx < 0 ? -1 : 1) * .75, vy: -.65, sp: 330, dmg: b.dmg * (this.s.cluster ? .8 : b.split), split: 0, hits: 1, src: 'split', r: b.r * .85 }); if (this.s.cluster) this.burst(x, y, 56, this.power() * 4, 'blast'); }
   }
   closest(r, x, y) { let D = 1e9, o = [x, y]; for (const [c, q] of r.cells) { const l = X0 + c * CELL, t = this.y(q), a = clamp(x, l, l + CELL), b = clamp(y, t, t + CELL), d = Math.hypot(a - x, b - y); if (d < D) { D = d; o = [a, b]; } } return o; }
@@ -473,7 +474,7 @@ export class World {
   clearBoss() { const b = this.boss; for (const r of [...this.rocks.values()]) if (r.cells.some(([c, y]) => this.inBoss(c, y))) b.id === 'fault' && r.cells.every(([, y]) => (y - this.top) * CELL > b.y - 30) ? this.remove(r) : this.smash(r, 'fall'); this.items = this.items.filter(q => !this.inBoss(q.c, q.r)); }
   settleBoss() { const b = this.boss; if (b.id === 'garnet') b.fed = [...this.rocks.values()].filter(r => r.kind === 'grow' && this.seen(r)).length; this.body = bodyOf(b); }
   hurtBossBy(d, x, y, how, crit, part, src) {
-    const b = this.boss; if (!b || b.hp <= 0) return; const direct = how === 'shot' || how === 'shard' || how === 'burn'; if (b.id === 'garnet') this.settleBoss(); part ||= nearest(this.body, x, y)[0]; let mul = part.mul; if (!direct && b.id !== 'levi') mul = part.part === 'core' && b.plate?.every(h => h > 0) ? .5 : Math.max(mul, .5); let broke = null;
+    const b = this.boss; if (!b || b.hp <= 0) return; const direct = how === 'shot' || how === 'shard' || how === 'burn'; if (this.gun.foe && (how === 'shot' || how === 'shock' || how === 'depth')) d *= this.gun.foe; if (b.id === 'garnet') this.settleBoss(); part ||= nearest(this.body, x, y)[0]; let mul = part.mul; if (!direct && b.id !== 'levi') mul = part.part === 'core' && b.plate?.every(h => h > 0) ? .5 : Math.max(mul, .5); let broke = null;
     if (b.gap && direct) { let a = Math.atan2(y - b.y, x - b.x) - b.a; a = Math.atan2(Math.sin(a), Math.cos(a)); mul = Math.abs(a) > b.gap / 2 ? .3 : 2.2; } d *= mul; if (b.mark === this.turn) d *= MARK; if (this.s.hot && Math.floor((x - X0) / CELL) === this.col) { this.proc('hot'); this.credit('hot', d * this.s.hot); d *= 1 + this.s.hot; } const weak = mul < .6;
     if (part.part === 'root') { const h = b.roots[part.i].hp; if (h[part.j] === undefined) return; h[part.j] -= d; this.credit(src || how, Math.min(d, b.cut)); this.emit('bosshit', { x, y, dmg: d, how, b, part }); if (h[part.j] > 0) return; const n = h.length - part.j; this.emit('cut', { b, i: part.i, j: part.j, n, x, y }); h.length = part.j; d = b.max * .05; }
     else if (part.part === 'seg') { const i = part.i; if (b.seg[i] === undefined) return; d = Math.min(d, b.seg[i]); b.seg[i] -= d; if (b.seg[i] <= .001) { const [X, Y] = [part.x, part.y]; b.seg.splice(i, 1); b.full.splice(i, 1); b.shed++; this.emit('snap', { b, x: X, y: Y, i }); } }

@@ -60,7 +60,7 @@ export const KINDS = {
 // n shots, dmg each, w: how much one hit counts toward "every so many hits". past: how many layers you must have been through to find it
 export const GUNS = {
   shot: { name: 'Steel shot', act: 'Drag to aim, release to fire.', text: 'Fires a stream of steel balls that bounce until they return.', past: 0, n: 5, dmg: 1, r: 5, speed: 640, gap: .08, w: 1 },
-  slug: { name: 'Heavy slug', act: 'Two lobs per turn. Aim each one.', text: 'Falls hard and does not return. The longer the drop, the harder it hits.', past: 1, n: 1, lobs: 2, dmg: 6.4, r: 10, speed: 430, gap: .1, fall: 1350, heavy: true, wear: 7, w: 5 },
+  slug: { name: 'Heavy slug', act: 'Two lobs per turn. Aim each one.', text: 'Falls hard and does not return. The longer the drop, the harder it hits, and guardians take double.', past: 1, n: 1, lobs: 2, dmg: 6.4, r: 10, speed: 430, gap: .1, fall: 1350, heavy: true, foe: 2, wear: 7, w: 5 },
   scatter: { name: 'Scatter', act: 'Drag far for a tight spread, near for a wide one.', text: 'Fires 14 pellets at once. Strong up close, weak at a distance.', past: 2, n: 14, dmg: 1, r: 3.8, speed: 780, gap: 0, fan: [1.15, .14], wear: 4, reach: true, w: .5 },
   needle: { name: 'Needles', act: 'Draw the path your needles take.', text: 'Touch to aim, drag to bend the path. Needles go through two rocks and stick in the next one that holds, then are pulled straight back to the gun, cutting again.', past: 3, n: 5, dmg: 3.2, r: 3.4, speed: 900, gap: 0, pierce: 2, lodge: true, w: 1.5 },
   prism: { name: 'Light', act: 'Hold to fire the beam, move to steer it.', text: 'The beam reflects three times. Lift your finger to put it out and save the rest for this turn.', past: 4, n: 0, dmg: 14, r: 2.5, burn: 1.7, corners: 3, light: true, w: 20 },
@@ -306,9 +306,9 @@ export const BOSSES = [
   { id: 'plume', name: 'The Plume', text: 'It erupts after four turns. Do enough damage to calm it.', r: 60, hp: 1 },
   { id: 'dynamo', name: 'The Dynamo', text: 'Only the lit pole takes damage, and it pushes your shots aside.', r: 60, hp: 1 },
   { id: 'centre', name: 'The Centre', text: 'Its plates block your shots, and its pull bends them.', r: 72, hp: 1.1 },
-  { id: 'binary', name: 'The Binary', text: 'Put one star out, and the other lights it again four turns later. Put out both.', r: 36, hp: .7 },
-  { id: 'giant', name: 'The Red Giant', text: 'It swells every turn. Every hit shrinks it.', r: 86, hp: .7 },
-  { id: 'lens', name: 'The Lens', text: 'You cannot see it, but it bends your aiming line. Shoot where the line curls.', r: 40, hp: .9 },
+  { id: 'binary', name: 'The Binary', text: 'Put one star out, and four turns later the other gives it half of its own strength. Put out both.', r: 36, hp: 1.15 },
+  { id: 'giant', name: 'The Red Giant', text: 'Every hit shrinks it. At the end of the turn it swells again, by a third of what it lost.', r: 86, hp: .95 },
+  { id: 'lens', name: 'The Lens', text: 'You cannot see it, but it bends your aiming line. Shoot where the line curls.', r: 40, hp: 1.15 },
 ];
 // and the ones that may be there instead, once you have been through that layer
 export const RIVALS = [

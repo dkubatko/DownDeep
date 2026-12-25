@@ -52,12 +52,12 @@ export class Scene {
   halo(c, x, y, r, col, a) { if (a <= .01) return; const o = c.globalAlpha, m = c.globalCompositeOperation; c.globalAlpha = a; c.globalCompositeOperation = 'lighter'; c.drawImage(this.glow(col), x - r, y - r, r * 2, r * 2); c.globalAlpha = o; c.globalCompositeOperation = m; }
   // the ground only moves between turns, so while it holds still the whole picture is kept and stamped
   render(c, v, w, t) {
-    const k = [w.top, w.rise, v.vw, v.vh, v.s, v.d, v.near, v.epoch, w.starts.length].join(); if (w.rise || w.state === 'rise') { this.held = null; this.paint(c, v, w); return; }
+    const k = [w.top, w.rise, v.vw, v.vh, v.s, v.d, v.near, v.epoch, w.starts.length, w.state === 'hole'].join(); if (w.rise || w.state === 'rise') { this.held = null; this.paint(c, v, w); return; }
     if (this.held !== k) { const q = this.pic ||= document.createElement('canvas'), W = Math.round((v.vw + 24) * v.d), H = Math.round((v.vh + 24) * v.d); if (q.width !== W || q.height !== H) { q.width = W; q.height = H; } const x = q.getContext('2d', { alpha: false }); x.setTransform(v.d * v.s, 0, 0, v.d * v.s, (v.ox + 12) * v.d, (12 - v.near * v.s) * v.d); this.paint(x, v, w); this.held = k; }
     c.drawImage(this.pic, -(v.ox + 12) / v.s, v.near - 12 / v.s, (v.vw + 24) / v.s, (v.vh + 24) / v.s);
   }
   paint(c, v, w) {
-    const k = [v.vw, v.vh, v.s, v.d].join(); if (k !== this.key) { this.key = k; this.tiles.clear(); this.back.clear(); } const L = -v.ox / v.s - 2, Wd = v.vw / v.s + 4, top = v.near - 12, bot = v.far + 12, st = w.starts, off = w.top * CELL - w.rise;
+    const k = [v.vw, v.vh, v.s, v.d].join(); if (k !== this.key) { this.key = k; this.tiles.clear(); this.back.clear(); } const L = -v.ox / v.s - 2, Wd = v.vw / v.s + 4, top = v.near - 12, bot = v.far + 12, st = w.lands(), off = w.top * CELL - w.rise;
     for (let i = 0; i < st.length; i++) {
       const Z = zoneAt(st[i].zone), y0 = i ? w.y(st[i].row - UNDER) : -1e5, y1 = i + 1 < st.length ? w.y(st[i + 1].row - UNDER) : 1e5; if (y1 < top || y0 > bot + 30) continue; c.save(); c.beginPath(); if (y0 > top - 30) { c.moveTo(L, bot + 9); c.lineTo(L, y0); for (let x = L; x <= L + Wd + 12; x += 12) c.lineTo(x, y0 + Math.sin(x * .045 + st[i].zone) * 7 + Math.sin(x * .13) * 3); c.lineTo(L + Wd + 12, bot + 9); } else c.rect(L, top, Wd, bot - top); c.clip(); c.drawImage(this.haze(v, Z), L, top, Wd, bot - top); for (const d of [0, 1]) { const T = this.tile(v, Z, d), q = ((-off * (d ? .55 : .28)) % H + H) % H; for (let y = q - H + Math.floor((top + H) / H) * 0; y < bot; y += H) if (y + H > top) c.drawImage(T, L, y, Wd, H); if (q > 0 && q - H > top) c.drawImage(T, L, q - 2 * H, Wd, H); if (!d) { c.globalAlpha = Z.light ? .3 : .2; c.drawImage(this.haze(v, Z), L, top, Wd, bot - top); c.globalAlpha = 1; } } c.restore();
       // the seam between two layers: one lit edge
