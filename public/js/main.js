@@ -2,6 +2,7 @@
 import { gunLevel, RIG, X0, X1, W, ROWS, CELL, ZONES, HOLE, LAST, CENTRE, zoneAt, KINDS, ALLOYS, ABIL, UNLOCK, foe, seamAt, MODS, HEATS } from './data.js';
 import { newRun, fate, migrate, draft, take, makeWorld, stats, learn, mends, gems, fittings, partsOf } from './run.js';
 import { DT, World } from './sim.js';
+import { heart } from './bosses.js';
 import { save, store, earn, bank, treeOf, pool, note, flush } from './save.js';
 import { View } from './view.js';
 import { Home } from './home.js';
@@ -62,13 +63,15 @@ function deal(ids) {
 // what is worth saying, said once, when it is true
 const say = (s, o = {}) => { g.hint = { s, ...o }; }, told = k => save.told.includes(k), once = (k, s, o) => { if (told(k)) return false; save.told.push(k); store(); say(s, o); return true; };
 const HOW = { shot: ['Drag to aim, release to fire.', 'drag'], slug: ['You get two lobs per turn. Aim each one.', 'drag'], scatter: ['Drag farther to tighten the spread.', 'far'], needle: ['Touch where the needles should strike. Drag to bend their path.', 'thread'], prism: ['Hold to fire the beam, move to steer it.', 'sweep'], comet: ['Fire, then tap to turn the comet.', 'tap'] };
+// It stays for the whole turn, aiming and all. What a guardian does stays for the first fight with it, until something needs the room
+let kept = null; const roomy = w => heart(w.boss)[1] > 150 && ![...w.rocks.values()].some(r => r.cells.some(c => c[1] < w.top + 2));
 function hint() {
-  const w = g.world, run = g.run; g.hint = null; if (!told('gun-' + run.gun)) { say(HOW[run.gun][0], { drag: HOW[run.gun][1] }); return; }
+  const w = g.world, run = g.run; if (kept && kept.b === w.boss && roomy(w)) { g.hint = kept.h; return; } kept = null; g.hint = null; if (!told('gun-' + run.gun)) { say(HOW[run.gun][0], { drag: HOW[run.gun][1] }); return; }
   const near = !w.boss && [...w.rocks.values()].some(r => r.cells.some(c => c[1] <= w.top + 1)); if (run.n.turns >= 1 && once('rise', 'The ground rises one row every turn.')) return; if (near && told('rise') && once('line', 'Rock that reaches the line breaks a shield.', { line: 1 })) return;
   if (run.n.turns >= 2 && !w.boss) { const d = [...w.rocks.values()].filter(r => r.deep && r.cells.every(c => c[1] < w.top + 8)).map(r => [r, w.hung(r).length]).sort((a, b) => b[1] - a[1])[0]; if (d && d[1] > 1 && !told('deep')) { save.told.push('deep'); store(); view.point = d[0]; say('Dark rock holds up the rock around it. Break it to drop the rest.', { r: d[0] }); return; } }
   if (run.xp > 22 && run.level === 1 && !run.picks.length && once('bar', 'Break rock to earn your next ability.', { bar: 1 })) return;
   const X = !run.n.turns && seamAt(w.gen.zone, run.seams); if (X) { say(`${X.name}. ${X.line}`); return; }
-  if (w.boss) { const k = 'boss-' + w.boss.id; if (!save.kinds.includes(k)) { save.kinds.push(k); say(foe(w.boss.id).text); } return; }
+  if (w.boss) { const k = 'boss-' + w.boss.id; if (!save.kinds.includes(k)) { save.kinds.push(k); say(foe(w.boss.id).text); kept = { b: w.boss, h: g.hint }; } return; }
   for (const r of w.rocks.values()) if (r.kind !== 'rock' && !r.veil && KINDS[r.kind] && !save.kinds.includes(r.kind) && r.cells.every(c => c[1] < w.top + 8)) { save.kinds.push(r.kind); say(`${KINDS[r.kind].name}. ${KINDS[r.kind].text}`, { r }); return; }
   const V = bared && w.rocks.get(bared); if (V && !save.kinds.includes('veil')) { save.kinds.push('veil'); say(`${KINDS.veil.name}. ${KINDS.veil.text}`, { r: V }); }
 }
@@ -80,9 +83,9 @@ const saw = k => { if (!save.saw.includes(k)) save.saw.push(k); };
 function feel(e) {
   const run = g.run, w = g.world, r = learn(run, w, e); view.hear(e, w, run); if (e.type === 'layer' || e.type === 'boss') report('layer'); if (r === 'gun') { view.hear({ type: 'gun', l: gunLevel(run.xp0 + run.gx).l }, w, run); au.play('gun'); app.buzz(14); } if (r === 'level') { view.hear({ type: 'level' }, w, run); au.play('level'); app.buzz(14); } if (r === 'ore') { au.play('ore'); app.buzz(5); } if (r === 'geode') au.play('geode');
   switch (e.type) {
-    case 'fire': if (!w.gun.light) au.play('fire'); g.hint = null; if (!told('gun-' + run.gun)) save.told.push('gun-' + run.gun); if (w.gun.turns && !told('veer')) say('Tap where the comet should go.'); break; case 'veer': g.hint = null; if (!told('veer')) save.told.push('veer'); break; case 'hit': if (e.how === 'shot') au.play(e.crit ? 'crit' : 'hit', e.n); else if (e.how === 'burn') au.play('burn', e.n); break; case 'again': saveRun(); hint(); break;
+    case 'fire': if (!w.gun.light) au.play('fire'); if (!told('gun-' + run.gun)) save.told.push('gun-' + run.gun); if (w.gun.turns && !told('veer')) say('Tap where the comet should go.'); break; case 'veer': g.hint = null; if (!told('veer')) save.told.push('veer'); break; case 'hit': if (e.how === 'shot') au.play(e.crit ? 'crit' : 'hit', e.n); else if (e.how === 'burn') au.play('burn', e.n); break; case 'again': saveRun(); if (!g.hint) hint(); break;
     case 'smash': au.play(e.how === 'fall' ? 'fall' : 'smash', e.n); if (e.r.cells.length > 2) app.buzz(6); break; case 'rise': au.play('rise'); break; case 'bosshit': if (e.how === 'shot') au.play('bosshit', w.tally?.hits || 0); else if (e.how === 'burn') au.play('burn', 20); break;
-    case 'boss': mood(); saw('boss-' + w.boss.id); { const z = w.gen.zone; if (z < HOLE) save.met[z] = w.boss.id; if (run.seams?.[z]) save.ground[z] = run.seams[z]; else delete save.ground[z]; } break; case 'bossdown': au.play('bossdown'); slowmo = 1.1; app.buzz([30, 40, 60]); break; case 'layer': passed = e.zone; mood(); save.bestZone = Math.max(save.bestZone, e.last ? HOLE - 1 : e.zone); break;
+    case 'boss': mood(); saw('boss-' + w.boss.id); { const z = w.gen.zone; if (z < HOLE) save.met[z] = w.boss.id; if (run.seams?.[z]) save.ground[z] = run.seams[z]; else delete save.ground[z]; } break; case 'bossdown': g.hint = kept = null; au.play('bossdown'); slowmo = 1.1; app.buzz([30, 40, 60]); break; case 'layer': passed = e.zone; mood(); save.bestZone = Math.max(save.bestZone, e.last ? HOLE - 1 : e.zone); break;
     case 'hole': gate = 1.9; saveRun(); if (!run.told) { run.told = true; won(); } break; case 'out': gate = 1.7; if (!run.gone) { run.gone = true; save.stats.outs++; report('out'); } saveRun(); break;
     case 'crossed': save.bestZone = Math.max(save.bestZone, HOLE); mood(); break; case 'bare': bared = e.r.id; saw('veil'); break;
     case 'ouch': au.play('ouch'); app.buzz([40, 30, 40]); run.by = e.how === 'boss' ? `${(w.boss?.name || 'A guardian').replace(/^Taproot/, 'The Taproot')} reached the line.` : WHY[e.how]; break;

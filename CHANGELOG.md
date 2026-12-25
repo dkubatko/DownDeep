@@ -5,6 +5,8 @@ reads it, and only tagged releases go live (README, Releasing).
 
 ## Unreleased
 
+## 1.5.0 (2026-12-25)
+
 **Beyond the centre**
 - When the core breaks, a black hole is left where it was. Go in, or come up: reaching the centre counts either way.
 - On the other side everything is turned round. The drill is at the bottom and you shoot upwards, out through the galaxy.
@@ -16,6 +18,9 @@ reads it, and only tagged releases go live (README, Releasing).
 **Start at the black hole**
 - Once you have been through, the black hole hangs in the sky above the drill. Tap it to start there.
 - You choose four gun parts and eight abilities first. These runs bring no gems, but your gun gains experience and goals count.
+
+**Hints**
+- Hints stay up while you aim and shoot. What a new guardian does stays on screen through your first fight with it.
 
 **Heavy slug**
 - Slugs do double damage to guardians, and their shockwave now also hits the guardian they land on.
