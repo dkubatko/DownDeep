@@ -1,19 +1,22 @@
 // The way in: dusk above, the Earth cut open below. Layers you have reached are lit; the rest is still dark. Its centre is the button.
-import { W, ZONES, depthAt, say } from './data.js';
+import { W, ZONES, HOLE, CENTRE, depthAt, say } from './data.js';
 import { type, mix, alpha, clamp, lerp, ease, h2, light, shade, TAU } from './pen.js';
 import { rig } from './rigs.js';
+import { hole } from './hole.js';
 const SKY = [[0, '#1c2438'], [.42, '#4b4560'], [.74, '#a96f68'], [.94, '#e7ab7c'], [1, '#f0c391']], INK = '#fbf3e2', STILL = !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 export class Home {
   constructor(view) { this.v = view; this.on = false; this.t = 0; this.go = 0; this.spin = 0; this.from = this.to = null; this.move = 1; }
   // The line hangs where your best run got to. It only moves when a run has just gone deeper, once, from the old mark to the new one:
   // not on opening the game, not on coming back from a menu. True if there was something new to show, so that it can be remembered.
   show(save) {
-    this.on = true; this.go = 0; const seen = save.stats.runs + (save.run ? 1 : 0) > 0, look = [save.bestZone, seen].join(); if (this.save !== save || look !== this.look) this.key = ''; this.look = look; this.save = save; this.zone = save.bestZone; if (save.best === this.to) return false;
-    const deeper = save.best > save.seenBest; this.from = deeper ? save.seenBest : save.best; this.to = save.best; this.move = deeper ? 0 : 1; save.seenBest = save.best; return deeper;
+    this.on = true; this.go = 0; const seen = save.stats.runs + (save.run ? 1 : 0) > 0, look = [save.bestZone, seen].join(); if (this.save !== save || look !== this.look) this.key = ''; this.look = look; this.save = save; this.zone = Math.min(HOLE - 1, save.bestZone); const best = Math.min(CENTRE, save.best); if (best === this.to) return false;
+    const deeper = save.best > save.seenBest; this.from = Math.min(CENTRE, deeper ? save.seenBest : save.best); this.to = best; this.move = deeper && this.from < best ? 0 : 1; save.seenBest = save.best; return deeper;
   }
   // how far down the picture a depth is
   hang(m) { let z = 0; while (z < 6 && ZONES[z].to < m) z++; let k = 0; while (k < 1 && depthAt(z, k) < m) k += .01; return m > 0 ? clamp(this.cy - lerp(this.R[z], z < 6 ? this.R[z + 1] : 40, k), this.top + 34, this.cy - 78) : this.top + 34; }
-  lay() { const v = this.v, H = (v.vh - v.safeB) / v.s, T = v.safeT / v.s; this.cy = H - 76 / v.s; this.top = T + Math.max(206, Math.min(286, H * .37)); const R = this.cy - this.top, w = [.066, .105, .12, .15, .165, .165]; let r = R; this.R = [R]; for (const q of w) this.R.push(r -= q * (R - 50) / .771); this.T = T; }
+  lay() { const v = this.v, H = (v.vh - v.safeB) / v.s, T = v.safeT / v.s; this.cy = H - 76 / v.s; this.top = T + Math.max(206, Math.min(286, H * .37)); const R = this.cy - this.top, w = [.066, .105, .12, .15, .165, .165]; let r = R; this.R = [R]; for (const q of w) this.R.push(r -= q * (R - 50) / .771); this.T = T; this.far = [236, T + 106]; const st = document.documentElement.style, [x, y] = this.spot(); st.setProperty('--fx', x + 'px'); st.setProperty('--fy', y + 'px'); }
+  // the way to the other side hangs in the sky, once you have been through it. Where it is, in the window
+  spot() { const v = this.v; return [v.ox + this.far[0] * v.s, this.far[1] * v.s]; }
   // everything that holds still, painted once
   still() {
     const v = this.v, k = [v.vw, v.vh, this.zone, v.safeT].join(); if (k === this.key) return; this.key = k; const cv = this.pic ||= document.createElement('canvas'), px = Math.min(v.d, 2) * v.s, L = this.L = -v.ox / v.s - 2, Wd = this.Wd = v.vw / v.s + 4, H = this.H = v.vh / v.s + 2; cv.width = Math.ceil(Wd * px); cv.height = Math.ceil(H * px); const c = cv.getContext('2d'), cx = 180, cy = this.cy, top = this.top, R = this.R; c.setTransform(px, 0, 0, px, -L * px, 0);
@@ -37,12 +40,12 @@ export class Home {
   }
   render(dt) {
     const v = this.v, c = v.c, D = v.d, s = v.s; this.t += dt; this.move = Math.min(1, this.move + dt / 1.5); this.spin += dt * (this.move < 1 ? 4 : .25); this.lay(); this.still(); const cx = 180, cy = this.cy, R = this.R, top = this.top; if (this.go) this.go = Math.min(1, this.go + dt / .9); const G = ease.io(this.go), Q = 1 + G * G * 16; c.setTransform(D * s, 0, 0, D * s, v.ox * D, 0); c.save(); c.translate(cx, top); c.scale(Q, Q); c.translate(-cx, -top); c.drawImage(this.pic, this.L, 0, this.Wd, this.H);
-    this.alive(c, G);
+    this.alive(c, G); if (this.save.bestZone >= HOLE) { const [x, y] = this.far; hole(c, x, y, 11, STILL ? 1 : this.t * .8, { glow: .7 }); if (this.save.best > CENTRE && top - this.T > 250) type(c, say(this.save.best), x, y + 38, 13.5, alpha(INK, .8 * (1 - clamp(this.go * 5))), 550, 'n', 'center'); }
     c.strokeStyle = '#231f33'; c.lineWidth = 1.6; c.beginPath(); c.arc(cx, top - 43, 6, 0, TAU); for (let i = 0; i < 3; i++) { const a = this.spin + i * TAU / 3; c.moveTo(cx, top - 43); c.lineTo(cx + Math.cos(a) * 6, top - 43 + Math.sin(a) * 6); } c.stroke();
     // the line, as far as you have been
     const y = lerp(this.hang(this.from), this.hang(this.to), ease.io(this.move)); c.strokeStyle = 'rgba(8,8,16,.45)'; c.lineWidth = 7; c.beginPath(); c.moveTo(cx, top + 1); c.lineTo(cx, Math.max(top + 1, y - 10)); c.stroke(); const lamp = STILL ? .5 : .5 - Math.cos(this.t * TAU / 4.6) * .5, sway = STILL ? 0 : Math.sin(this.t * TAU / 6.4) * (1 - G), gx = cx + sway * 1.5; c.strokeStyle = INK; c.lineWidth = 1.3; c.beginPath(); c.moveTo(cx, top - 37); c.lineTo(cx, top); c.quadraticCurveTo(cx, lerp(top, y, .6), gx, y - 18); c.stroke(); v.scene.halo(c, gx, y, 56 + lamp * 30, '#ffdca0', .16 + lamp * .56); c.save(); c.translate(gx, y); c.rotate(-sway * .045); rig(c, this.save.gun); c.restore(); c.restore();
     if (this.go > .5) { c.fillStyle = alpha(ZONES[0].sky[1], clamp((this.go - .5) * 2.2)); c.fillRect(this.L, 0, this.Wd, this.H); }
-    const a = 1 - clamp(this.go * 5); if (a > 0) { c.globalAlpha = a; const y0 = this.T + 26 + 56; type(c, 'Down', 20, y0, 50, INK, 600, 'e'); type(c, 'Deep', 20, y0 + 47, 50, INK, 600, 'e'); const b = this.save.best; if (b > 0) { type(c, say(b), cx + 26, y + 1, 17, INK, 600); type(c, 'your deepest', cx + 26, y + 17, 13.5, alpha(INK, .8), 450); } c.globalAlpha = 1; }
+    const a = 1 - clamp(this.go * 5); if (a > 0) { c.globalAlpha = a; const y0 = this.T + 26 + 56; type(c, 'Down', 20, y0, 50, INK, 600, 'e'); type(c, 'Deep', 20, y0 + 47, 50, INK, 600, 'e'); const b = this.to; if (b > 0) { type(c, say(b), cx + 26, y + 1, 17, INK, 600); type(c, 'your deepest', cx + 26, y + 17, 13.5, alpha(INK, .8), 450); } c.globalAlpha = 1; }
     return this.go >= 1;
   }
 }

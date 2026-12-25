@@ -1,8 +1,8 @@
 // What stays between runs, kept in this browser, one save for each account that plays here (account.js carries it further). Every read is checked: a damaged save becomes a fresh one, never a crash.
 // v2 began everyone again from nothing (new guns, new ground). Only the settings came along.
-import { SHOP, UNLOCK, GUNS, MODS, TREE, LEVELS, ALLOYS, ABIL, PARTS, HEATS, FOES, BOSSES, SEAMS, BANLEAST, FIRSTWIN, gunLevel, spent, reachable } from './data.js';
+import { SHOP, UNLOCK, GUNS, MODS, TREE, LEVELS, ALLOYS, ABIL, PARTS, HEATS, FOES, BOSSES, SEAMS, BANLEAST, FIRSTWIN, FIRSTOUT, CENTRE, HOLE, LAST, SPACE, gunLevel, spent, reachable } from './data.js';
 import { guns, known } from './run.js';
-const GUEST = 'downdeep.v2', WHO = 'downdeep.who', num = (v, d = 0) => Number.isFinite(v) ? v : d, NUMS = ['runs', 'wins', 'rocks', 'geodes', 'slabs', 'fallTurn', 'hitTurn', 'clean', 'ore', 'turns', 'press', 'dark', 'gas', 'fell', 'gems', 'vents', 'brink', 'streak'];
+const GUEST = 'downdeep.v2', WHO = 'downdeep.who', num = (v, d = 0) => Number.isFinite(v) ? v : d, NUMS = ['runs', 'wins', 'rocks', 'geodes', 'slabs', 'fallTurn', 'hitTurn', 'clean', 'ore', 'turns', 'press', 'dark', 'gas', 'fell', 'gems', 'vents', 'brink', 'streak', 'outs'];
 const blank = () => ({ v: 2, ore: 0, shop: {}, xp: {}, tree: {}, did: {}, own: {}, got: [], fresh: [], freshGun: [], haveGun: ['shot'], home: [], gun: 'shot', heat: {}, heatMax: {}, best: 0, bestZone: 0, seenBest: 0, seenWare: [], told: [], run: null, seenAb: [], alloys: [], kinds: [], saw: [], met: {}, ground: {}, set: { sound: true, music: true, buzz: true, shake: true, nums: true, point: true }, stats: { ...Object.fromEntries(NUMS.map(k => [k, 0])), gunWon: [], beat: [] } });
 const read = k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
 let who = (w => w && /^\d+$/.test(w.id) ? w : null)(read(WHO)); const keyOf = w => w ? `${GUEST}.${w.id}` : GUEST; let KEY = keyOf(who);
@@ -18,7 +18,7 @@ function renew(d) {
 // a save from anywhere, with everything in it checked. Longer sight is no longer sold in the workshop: what it cost is given back
 function clean(d) {
   d = renew(d); const b = blank(), list = (a, ok) => Array.isArray(a) ? [...new Set(a.filter(x => typeof x === 'string' && ok(x)))] : [];
-  for (const k of ['ore', 'best', 'bestZone']) b[k] = Math.max(0, num(d[k])); b.bestZone = Math.min(b.bestZone | 0, 6); for (let i = Math.min(3, num(d.shop?.sight) | 0); i-- > 0;) b.ore += [30, 90, 220][i]; for (const id in SHOP) if (num(d.shop?.[id])) b.shop[id] = Math.min(SHOP[id].cost.length, Math.max(0, d.shop[id] | 0));
+  for (const k of ['ore', 'best', 'bestZone']) b[k] = Math.max(0, num(d[k])); b.bestZone = Math.min(b.bestZone | 0, LAST); if (b.best > CENTRE && b.best < SPACE[0].from) b.best = CENTRE;      // before there was a black hole you could go on past the centre, back up for (let i = Math.min(3, num(d.shop?.sight) | 0); i-- > 0;) b.ore += [30, 90, 220][i]; for (const id in SHOP) if (num(d.shop?.[id])) b.shop[id] = Math.min(SHOP[id].cost.length, Math.max(0, d.shop[id] | 0));
   for (const g in GUNS) {
     b.heatMax[g] = Math.min(HEATS, Math.max(0, num(d.heatMax?.[g]) | 0)); b.heat[g] = Math.min(b.heatMax[g], Math.max(0, num(d.heat?.[g]) | 0)); const xp = Math.max(0, num(d.xp?.[g])); if (xp) b.xp[g] = xp;
     let left = gunLevel(xp).l; const T = TREE[g].map((q, i) => { const n = Math.min(q.v.length, left, Math.max(0, num(d.tree?.[g]?.[i]) | 0)); left -= n; return n; }); T.forEach((n, i) => { if (n && !reachable(T, i)) T[i] = 0; }); if (spent(T)) b.tree[g] = T;
@@ -26,9 +26,9 @@ function clean(d) {
   }
   // four abilities became parts of the guns they worked with: whoever had earned them has those parts
   for (const id of ['bank', 'lode', 'pierce', 'back']) if (Array.isArray(d.got) && d.got.includes(id)) for (const g in GUNS) if (MODS[g][id] && !b.own[g]?.includes(id)) (b.own[g] ||= []).push(id);
-  b.got = list(d.got, x => !!UNLOCK[x]); b.fresh = list(d.fresh, x => b.got.includes(x)); b.freshGun = list(d.freshGun, x => !!GUNS[x]); b.haveGun = [...new Set(['shot', ...list(d.haveGun, x => guns(b).includes(x))])]; b.alloys = list(d.alloys, x => !!ALLOYS[x]); b.seenAb = list(d.seenAb, x => !!(ABIL[x] || PARTS[x])); b.home = list(d.home, x => known(b).includes(x)).slice(0, b.shop.ban || 0); for (const k of ['kinds', 'saw', 'told']) b[k] = list(d[k], () => true); for (let z = 0; z < 7; z++) { if (FOES.some(f => f.id === d.met?.[z])) b.met[z] = d.met[z]; if (Object.hasOwn(SEAMS, d.ground?.[z] ?? '')) b.ground[z] = d.ground[z]; } b.seenBest = Math.min(b.best, num(d.seenBest, b.best)); b.seenWare = list(d.seenWare, x => !!SHOP[x]); if (guns(b).includes(d.gun)) b.gun = d.gun;
+  b.got = list(d.got, x => !!UNLOCK[x]); b.fresh = list(d.fresh, x => b.got.includes(x)); b.freshGun = list(d.freshGun, x => !!GUNS[x]); b.haveGun = [...new Set(['shot', ...list(d.haveGun, x => guns(b).includes(x))])]; b.alloys = list(d.alloys, x => !!ALLOYS[x]); b.seenAb = list(d.seenAb, x => !!(ABIL[x] || PARTS[x])); b.home = list(d.home, x => known(b).includes(x)).slice(0, b.shop.ban || 0); for (const k of ['kinds', 'saw', 'told']) b[k] = list(d[k], () => true); for (let z = 0; z <= LAST; z++) { if (z < HOLE && FOES.some(f => f.id === d.met?.[z])) b.met[z] = d.met[z]; if (Object.hasOwn(SEAMS, d.ground?.[z] ?? '')) b.ground[z] = d.ground[z]; } b.seenBest = Math.min(b.best, num(d.seenBest, b.best)); b.seenWare = list(d.seenWare, x => !!SHOP[x]); if (guns(b).includes(d.gun)) b.gun = d.gun;
   for (const k in b.set) if (typeof d.set?.[k] === 'boolean') b.set[k] = d.set[k]; for (const k of NUMS) b.stats[k] = Math.max(0, num(d.stats?.[k])); b.stats.gunWon = list(d.stats?.gunWon, x => !!GUNS[x]); b.stats.beat = list(d.stats?.beat, x => FOES.some(f => f.id === x));
-  if ([2, 3, 4].includes(d.run?.run?.v) && d.run.world && GUNS[d.run.run.gun] && Array.isArray(d.run.world.rocks)) b.run = d.run; return b;
+  if ([2, 3, 4, 5].includes(d.run?.run?.v) && d.run.world && GUNS[d.run.run.gun] && Array.isArray(d.run.world.rocks)) b.run = d.run; return b;
 }
 // the game can move to another address: the old one sends the save along in the link, and the new one takes it if it has nothing of its own
 const pack = s => btoa(String.fromCharCode(...new TextEncoder().encode(s))).replace(/\+/g, '-').replace(/\//g, '_'), unpack = s => new TextDecoder().decode(Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0)));
@@ -64,8 +64,8 @@ export function earn() {
 export function bank(run, w) {
   const S = save.stats, n = run.n, g = run.gun, was = gunLevel(save.xp[g] || 0); S.runs++; for (const k of ['rocks', 'geodes', 'slabs', 'dark', 'gas', 'clean', 'turns', 'fell', 'gems', 'vents', 'brink']) S[k] += n[k] || 0; S.streak = Math.max(S.streak, n.streak || 0); S.ore += run.ore; S.fallTurn = Math.max(S.fallTurn, n.fellMax); S.hitTurn = Math.max(S.hitTurn, n.hitMax); for (const id of run.beat) if (!S.beat.includes(id)) S.beat.push(id);
   for (const id in run.did) { const q = MODS[g][id].goal, D = save.did[g] ||= {}; D[id] = Math.min(q.n, q.top ? Math.max(D[id] || 0, run.did[id]) : (D[id] || 0) + run.did[id]); }
-  const first = run.won && S.wins === 1 && !run.paid ? FIRSTWIN : 0; run.paid = 1; save.xp[g] = (save.xp[g] || 0) + run.gx; const now = gunLevel(save.xp[g]); if (now.l > was.l && !save.freshGun.includes(g)) save.freshGun.push(g);
-  save.ore += Math.floor(run.ore) + first; save.best = Math.max(save.best, run.won ? 6371000 : 0, w.deep); save.bestZone = Math.max(save.bestZone, Math.min(6, run.won ? 6 : w.gen.zone)); save.run = null; return { got: earn(), was, now, first };
+  const first = (run.won && S.wins === 1 && !run.paid ? FIRSTWIN : 0) + (run.out && S.outs === 1 && !run.paid ? FIRSTOUT : 0); run.paid = 1; save.xp[g] = (save.xp[g] || 0) + run.gx; const now = gunLevel(save.xp[g]); if (now.l > was.l && !save.freshGun.includes(g)) save.freshGun.push(g);
+  save.ore += Math.floor(run.ore) + first; save.best = Math.max(save.best, run.won ? CENTRE : 0, w.deep); save.bestZone = Math.max(save.bestZone, w.state === 'hole' ? HOLE - 1 : w.gen.zone); save.run = null; return { got: earn(), was, now, first };
 }
 // ------------------------------------------------------------ guns: a point for every level
 export const treeOf = g => save.tree[g] || [0, 0, 0, 0, 0, 0], points = g => gunLevel(save.xp[g] || 0).l - spent(treeOf(g));

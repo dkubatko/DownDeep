@@ -2,7 +2,9 @@
 // Weight on a phone speaker is not bass, it is 150 to 600 Hz with a dull edge, so everything heavy has a body there. Nothing rings above 2 kHz.
 const N = m => 440 * 2 ** ((m - 69) / 12), P5 = [0, 2, 4, 7, 9], M5 = [0, 3, 5, 7, 10], LY = [0, 2, 4, 6, 9], PH = [0, 1, 5, 7, 8];
 // root, scale, seconds per chord, and four chords as steps above the root
-const PLACES = { home: [50, P5, 9, [[0, 7, 14, 16], [-5, 7, 11, 16], [-3, 4, 12, 16], [-7, 5, 12, 14]]], soil: [50, P5, 7, [[0, 7, 12, 16], [-5, 7, 11, 14], [-3, 4, 9, 12], [-7, 5, 9, 12]]], lime: [48, P5, 8, [[0, 7, 14, 16], [-3, 7, 12, 16], [5, 9, 12, 16], [-5, 7, 11, 14]]], granite: [45, M5, 7, [[0, 7, 12, 15], [-4, 8, 12, 15], [-2, 5, 10, 14], [-5, 7, 11, 14]]], upper: [47, LY, 8, [[0, 7, 14, 18], [2, 6, 14, 18], [-3, 9, 13, 16], [0, 6, 11, 16]]], lower: [43, M5, 6, [[0, 7, 10, 15], [-4, 8, 12, 15], [1, 8, 13, 17], [-5, 7, 11, 14]]], outer: [41, M5, 6, [[0, 7, 14, 15], [3, 10, 14, 19], [-2, 10, 14, 17], [-4, 8, 12, 15]]], inner: [38, P5, 9, [[0, 12, 19, 26], [-3, 12, 16, 21], [5, 12, 17, 21], [0, 14, 19, 24]]] };
+const PLACES = { home: [50, P5, 9, [[0, 7, 14, 16], [-5, 7, 11, 16], [-3, 4, 12, 16], [-7, 5, 12, 14]]], soil: [50, P5, 7, [[0, 7, 12, 16], [-5, 7, 11, 14], [-3, 4, 9, 12], [-7, 5, 9, 12]]], lime: [48, P5, 8, [[0, 7, 14, 16], [-3, 7, 12, 16], [5, 9, 12, 16], [-5, 7, 11, 14]]], granite: [45, M5, 7, [[0, 7, 12, 15], [-4, 8, 12, 15], [-2, 5, 10, 14], [-5, 7, 11, 14]]], upper: [47, LY, 8, [[0, 7, 14, 18], [2, 6, 14, 18], [-3, 9, 13, 16], [0, 6, 11, 16]]], lower: [43, M5, 6, [[0, 7, 10, 15], [-4, 8, 12, 15], [1, 8, 13, 17], [-5, 7, 11, 14]]], outer: [41, M5, 6, [[0, 7, 14, 15], [3, 10, 14, 19], [-2, 10, 14, 17], [-4, 8, 12, 15]]], inner: [38, P5, 9, [[0, 12, 19, 26], [-3, 12, 16, 21], [5, 12, 17, 21], [0, 14, 19, 24]]],
+  // outside: wider and slower, with more air between the notes
+  disc: [40, LY, 9, [[0, 14, 18, 23], [2, 14, 18, 21], [-3, 12, 16, 23], [0, 11, 18, 26]]], arms: [45, P5, 10, [[0, 11, 16, 19], [-4, 12, 15, 19], [3, 10, 15, 22], [-2, 10, 14, 19]]], halo: [36, M5, 11, [[0, 7, 19, 26], [-2, 10, 17, 24], [1, 13, 17, 20], [0, 12, 15, 22]]] };
 export class Audio {
   constructor(set) { this.set = set; this.ctx = null; this.place = PLACES.home; this.boss = 0; this.last = {}; this.bar = 0; this.next = 0; this.hits = 0; }
   // Phones only allow sound from a tap, and may freeze it after a trip to the background, so check on every tap.
@@ -78,6 +80,8 @@ export class Audio {
       case 'bossdown': this.thud(t, .9, 54, 1.3); this.hiss(t, 1.1, .6, 700, 'lowpass', 50); this.rubble(t + .15, 1.1, .3, 9); [0, 4, 7].forEach((i, j) => this.bell(n(i), t + .55 + j * .22, .18, 2.6)); break;
       case 'dead': this.iron(98, t, .2, .7); this.thud(t, .7, 60, .6); this.hiss(t, .5, .34, 500, 'lowpass', 70); [4, 2, 0].forEach((i, j) => this.bell(n(i), t + .4 + j * .3, .14, 1.8)); break;
       case 'dive': this.hiss(t, .9, .28, 160, 'lowpass', 700); this.osc(70, t, .9, .34, 'triangle', 38, this.fx, .2); this.iron(110, t, .13, .6); break;
+      // down it: everything falls in pitch, holds its breath, and opens
+      case 'hole': this.osc(N(62), t, 1.5, .2, 'triangle', N(20), this.fx, .2); this.osc(N(62.3), t, 1.5, .14, 'sawtooth', N(19), this.fx, .3); this.hiss(t, 1.5, .4, 1800, 'lowpass', 60, this.fx, .8); this.thud(t + 1.4, .9, 34, 1); [0, 7, 14, 19].forEach((i, j) => this.bell(52 + i, t + 2.15 + j * .11, .1, 3)); break;
       case 'win': this.thud(t, .7, 55, 1); [0, 2, 4, 5, 7, 9].forEach((i, j) => this.bell(n(i), t + j * .22, .17, 3.4)); this.osc(N(this.place[0] - 12), t, 4, .3, 'triangle', 0, this.fx, .5); break;
       case 'aim': this.hiss(t, .014, .3, 700, 'bandpass', 0, this.fx, 2); break;
       case 'ui': this.osc(250, t, .055, .2, 'triangle', 165); this.hiss(t, .02, .22, 560, 'bandpass', 0, this.fx, 1.3); break;

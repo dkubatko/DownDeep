@@ -14,6 +14,7 @@ import { rootNode, rootW, road, heart, LINK, HOLES, stoneMid, starAt, giantR } f
 import { tint, boulder } from './demos.js';
 import { rig } from './rigs.js';
 import { Scene } from './scene.js';
+import { hole } from './hole.js';
 import { SHOCK, HOTTEST } from './sim.js';
 // what each cause of damage looks like: its number, and its flash
 const CAUSE = { blast: 'blast', arc: 'arc', acid: 'acid', quake: 'quake', echo: 'echo', drill: 'drill', cave: 'cave', slide: 'slide', chain: 'frac', shard: 'shard', wire: 'pierce', fuse: 'blast', depth: 'blast', flare: 'blast', glow: 'blast', flash: 'blast', point: 'blast', tail: 'blast', thread: 'pierce', frost: 'frost', through: 'through', cinder: 'cinder', geyser: 'geyser', gas: 0 }, QUIET = ['shot', 'burn', 'clang', 'quake', 'shock', 'muzzle'], causeCol = how => CAUSE[how] ? light(tint(CAUSE[how]), .25) : '#fbf3e2', ACID = '#a9c24f', LEAF = '#c3d96c', HOT = '#ff9a4e', ICE = '#d6ecf5', STEAM = '#cfe4ea';
@@ -40,6 +41,8 @@ export class View {
   at(x, y) { return this.turn((x - this.ox) / this.s, (y - this.oy) / this.s); }
   turn(x, y) { return this.flip ? [W - x, F - y] : [x, y]; }
   way(f) { if (this.flip === f) return; this.flip = f; this.size(); }
+  // where the hole is, in the window
+  spot() { const [x, y] = this.turn(180, F * .5); return [this.ox + x * this.s, this.oy + y * this.s]; }
   ground(c, sx = 0, sy = 0) { const q = this.s * this.d, N = this.flip; c.setTransform(N ? -q : q, 0, 0, N ? -q : q, (this.ox + sx) * this.d + (N ? W * q : 0), (this.oy + sy) * this.d + (N ? F * q : 0)); }
   stand(c, x, y, f) { c.save(); c.translate(x, y); if (this.flip) c.scale(-1, -1); f(); c.restore(); }
   put(c, s, x, y, size, col, w, wd, al = 'center') { this.stand(c, x, y, () => type(c, s, 0, size * .36, size, col, w, wd, al)); }
@@ -135,11 +138,11 @@ export class View {
 
   // ---------------------------------------------------------- a frame
   render(g, dt) {
-    const c = this.c, w = g.world, run = g.run, D = this.d, s = this.s; this.t += dt; if (!w) return; this.way(outside(w.gen.zone) && w.state !== 'hole');
+    const c = this.c, w = g.world, run = g.run, D = this.d, s = this.s; this.t += dt; if (!w) return; this.learns = !!run?.far; this.way(outside(w.gen.zone) && w.state !== 'hole');
     for (const k of ['kick', 'lvlPop', 'orePop', 'hullPop', 'bad', 'bossJolt', 'pull', 'wave', 'lineHit', 'dim']) this[k] = Math.max(0, (this[k] || 0) - dt * (k === 'kick' ? 9 : k === 'bad' ? 1.6 : k === 'bossJolt' ? 7 : k === 'lvlPop' ? 1.8 : 3.4)); this.shake = Math.max(0, this.shake - dt * 3.6);
     const j = this.calm ? 0 : this.shake * this.shake * 5, sx = Math.sin(this.t * 91) * j, sy = Math.cos(this.t * 77) * j; const zi = w.here(), Z = this.Z = zoneAt(zi); this.you = Z.light ? '#2c2536' : '#fbf3e2'; this.fg = this.you;
     this.ground(c, sx, sy); this.earth(w, c); this.lamp(w, c);
-    this.trail = this.trail || new Map(); this.items(w, c); this.seam(w, c, dt); this.beds(w, c); this.rocks(w, c, dt, g); this.fires(w, c); this.seam(w, c, 0, true); this.spooks(c, dt); this.gloom(w, c); this.faces(w, c); if (w.boss) this.guardian(w, c, dt); else this.vb = null; this.effects(w, c, dt, false); this.balls(w, c); this.parting(w, c, dt);
+    this.trail = this.trail || new Map(); this.items(w, c); this.seam(w, c, dt); this.beds(w, c); this.rocks(w, c, dt, g); this.fires(w, c); this.seam(w, c, 0, true); this.spooks(c, dt); this.gloom(w, c); this.faces(w, c); if (w.state === 'hole') { this.pit = Math.min(1, (this.pit || 0) + dt / 1.5); hole(c, 180, F * .5, 40 * ease.out(this.pit), this.t, { glow: 0, warm: '#e08a3c' }); } else this.pit = 0; if (w.boss) this.guardian(w, c, dt); else this.vb = null; this.effects(w, c, dt, false); this.balls(w, c); this.parting(w, c, dt);
     this.aim(g, w, c, dt); this.line(g, w, c, dt); this.rig(g, w, c, dt); this.effects(w, c, dt, true); if (w.gun.lodge) this.needles(w, c); this.dust(w, c, dt);
     c.setTransform(D * s, 0, 0, D * s, (this.ox + sx) * D, (this.oy + sy) * D); this.popups(c, dt, w); this.ground(c); this.beneath(w, c, run); c.setTransform(D * s, 0, 0, D * s, this.ox * D, this.oy * D); if (g.sheet) return; this.bar(g, w, c, dt); this.hud(g, w, c, dt); this.words(w, c, dt); if (this.dead) this.lost(g, w, c); else this.hints(g, c, dt);
     if (this.bad > 0) { c.setTransform(D, 0, 0, D, 0, 0); c.fillStyle = alpha(BAD(Z), this.bad * this.bad * .3); c.fillRect(0, 0, this.vw, this.vh); }
@@ -158,7 +161,7 @@ export class View {
   // depth takes the light away; the lamp gives some back
   gloom(w, c) { const Z = this.Z, L = -this.ox / this.s, Wd = this.vw / this.s, top = this.near; if (!Z.light) this.scene.halo(c, RIG.x, RIG.y + 60, 300, '#ffdca0', .13 + this.kick * .02); const g = c.createLinearGradient(0, F * .3, 0, F + 10), E = Z.light ? '#a37c45' : Z.sky[1]; g.addColorStop(0, alpha(E, 0)); g.addColorStop(1, alpha(E, Z.light ? .22 : .52)); c.fillStyle = g; c.fillRect(L, F * .3, Wd, F * .72); const h = c.createLinearGradient(0, top, 0, -14), D = Z.light ? '#f6ecd6' : mix(Z.sky[1], '#08050a', .25); h.addColorStop(0, alpha(D, .82)); h.addColorStop(1, alpha(D, 0)); c.fillStyle = h; c.fillRect(L, top, Wd, -14 - top); }
   lamp(w, c) { if (this.Z.light) return; const S = this.scene; S.halo(c, RIG.x, RIG.y + 20, 240, this.Z.glow, .2); S.halo(c, RIG.x + Math.cos(this.ang) * 140, RIG.y + Math.sin(this.ang) * 140, 170, this.Z.glow, .08); }
-  items(w, c) { for (const q of w.items) { const x = X0 + (q.c + .5) * CELL, y = w.y(q.r) + CELL / 2 + Math.sin(this.t * 1.6 + q.id) * 1.2; if (y < -60 || y > this.far + 20) continue; this.ore(c, x, y, 8); } }
+  items(w, c) { for (const q of w.items) { const x = X0 + (q.c + .5) * CELL, y = w.y(q.r) + CELL / 2 + Math.sin(this.t * 1.6 + q.id) * 1.2; if (y < -60 || y > this.far + 20) continue; this.gem(c, x, y, 8); } }
   // Hot seam: one column, lit from below. Under the rock it glows, over the rock it only warms it
   seam(w, c, dt, over) {
     const S = this.seamed ||= { k: 0, col: null }, on = w.s.hot && w.col !== null && w.state !== 'dead'; if (S.w !== w) { S.w = w; S.col = w.col; S.k = 0; } if (!over) { if (!on || S.col !== w.col) { S.k -= dt * 6; if (S.k <= 0) { S.k = 0; S.col = w.col; } } else S.k = Math.min(1, S.k + dt * 4); } if (S.k <= 0 || S.col === null) return;
@@ -170,7 +173,8 @@ export class View {
     for (const f of w.fires) for (const [q, r] of f.cells) { const y = w.y(r); if (y < 0 || y > F || w.at(q, r)) continue; const x = X0 + (q + .5) * CELL, b = y + CELL - 5, h = 9 + f.t * 5; if (!this.Z.light) this.scene.halo(c, x, b - 6, 30, HOT, .16 + f.t * .05); for (const [col, k] of [['#d9602f', 1], ['#ffb25c', .62]]) { c.fillStyle = alpha(col, .92); for (let i = -1; i < 2; i++) { const z = h2(q * 7 + i, r) * 6, s = h * k * (i ? .66 : 1) * (.82 + .18 * Math.sin(this.t * 9 + z)), u = x + i * 10, l = Math.sin(this.t * 6 + z) * 2.4, wd = 5.4 * k; c.beginPath(); c.moveTo(u - wd, b); c.quadraticCurveTo(u - wd, b - s * .5, u + l, b - s); c.quadraticCurveTo(u + wd, b - s * .5, u + wd, b); c.quadraticCurveTo(u, b + 3 * k, u - wd, b); c.fill(); } } }
   }
   // ore: a small cut stone, three faces
-  ore(c, x, y, r) { const O = ORE(this.Z), q = (P, f) => { c.fillStyle = f; c.beginPath(); P.forEach(([a, b]) => c.lineTo(x + a * r, y + b * r)); c.fill(); }; q([[0, -1.08], [1, -.14], [0, 1.08], [-1, -.14]], O); q([[0, -1.08], [1, -.14], [.14, .1]], shade(O, .28)); q([[1, -.14], [0, 1.08], [.14, .1]], shade(O, .62)); q([[-1, -.14], [.14, .1], [0, 1.08]], shade(O, .3)); }
+  gem(c, x, y, r) { this.ore(c, x, y, r, this.learns ? '#ffd38a' : undefined); }
+  ore(c, x, y, r, O = ORE(this.Z)) { const q = (P, f) => { c.fillStyle = f; c.beginPath(); P.forEach(([a, b]) => c.lineTo(x + a * r, y + b * r)); c.fill(); }; q([[0, -1.08], [1, -.14], [0, 1.08], [-1, -.14]], O); q([[0, -1.08], [1, -.14], [.14, .1]], shade(O, .28)); q([[1, -.14], [0, 1.08], [.14, .1]], shade(O, .62)); q([[-1, -.14], [.14, .1], [0, 1.08]], shade(O, .3)); }
 
   // What hangs together is seen to: every clump that holds on to dark rock is one body with one line round all of it. The seams inside stay quiet.
   // Break the dark rock and it is gone, and so is what held the rest
@@ -383,11 +387,11 @@ export class View {
       if (f.k === 'feed') { const q = ease.io(k); c.fillStyle = LEAF; c.beginPath(); c.arc(lerp(f.x, f.x1, q), lerp(f.y, f.y1, q) + Math.sin(q * Math.PI) * 16, 5.5 * (1 - q * .4), 0, TAU); c.fill(); }
       if (f.k === 'erupt') { const up = ease.out(clamp(k * 3.4)), fade = clamp((1 - k) * 2.6), y = lerp(f.y, -4, up), n = (f.big ? 66 : 19) * (.8 + .2 * Math.sin(f.t * 40)); const G = c.createLinearGradient(f.x - n * 1.3, 0, f.x + n * 1.3, 0); for (const [o, h, a] of [[0, '#d8452a', 0], [.16, '#e2582f', .55], [.33, '#f28a45', .92], [.5, '#fff0cc', 1], [.67, '#f28a45', .92], [.84, '#e2582f', .55], [1, '#d8452a', 0]]) G.addColorStop(o, alpha(h, a * fade)); c.fillStyle = G; const wob = (u, z) => Math.sin(u * 7 - f.t * 30 + f.seed + z) * n * .09 + Math.sin(u * 17 - f.t * 47 + z) * n * .05; c.beginPath(); for (let i = 0; i <= 16; i++) { const u = i / 16; c.lineTo(f.x - n * (.8 + .5 * u) + wob(u, 0), lerp(f.y, y, u)); } for (let i = 16; i >= 0; i--) { const u = i / 16; c.lineTo(f.x + n * (.8 + .5 * u) + wob(u, 2), lerp(f.y, y, u)); } c.fill(); if (up > .95) { c.fillStyle = alpha('#ffb457', fade * .8); c.beginPath(); c.ellipse(f.x, -2, n * (1.5 + k * 2), 7 * fade + 2, 0, 0, TAU); c.fill(); } }
       if (f.k === 'quake') { const y = lerp(-10, F + 20, ease.soft(k)), col = light(tint('quake'), .3); for (let i = 0; i < 3; i++) { c.strokeStyle = alpha(col, clamp(1.4 - i * .45) * clamp(o * 2)); c.lineWidth = 5 - i * 1.5; c.beginPath(); for (let x = X0; x <= X1; x += 8) c.lineTo(x, y - i * 15 + Math.sin(x * .11 + f.t * 44 + i) * (5 + i)); c.stroke(); } }
-      if (f.k === 'fly') { const q = ease.io(k), [ox, oy] = this.turn(...this.oreAt), x = lerp(f.x, ox, q), y = lerp(f.y, oy, q) - Math.sin(q * Math.PI) * 26; this.ore(c, x, y, 7); if (k >= 1) { this.orePop = 1; this.oreIn = (this.oreIn || 0) + (f.v || 0); } }
+      if (f.k === 'fly') { const q = ease.io(k), [ox, oy] = this.turn(...(this.learns ? [this.barX, this.barY] : this.oreAt)), x = lerp(f.x, ox, q), y = lerp(f.y, oy, q) - Math.sin(q * Math.PI) * 26; this.gem(c, x, y, 7); if (k >= 1 && this.learns) this.fed = 1; else if (k >= 1) { this.orePop = 1; this.oreIn = (this.oreIn || 0) + (f.v || 0); } }
     } this.fx = this.fx.filter(f => f.t < f.life);
   }
   dust(w, c, dt) {
-    const Z = this.Z, map = { you: this.you, ore: ORE(Z), rock: Z.rock, deep: Z.deep, boss: Z.rock }; for (const b of this.bits) {
+    const Z = this.Z, map = { you: this.you, ore: this.learns ? '#ffd38a' : ORE(Z), rock: Z.rock, deep: Z.deep, boss: Z.rock }; for (const b of this.bits) {
       b.t += dt; const k = b.t / b.life; if (k >= 1) continue; if (b.mote) { const q = ease.in(clamp(k)); b.x += b.vx * dt * (1 - k); b.y += b.vy * dt * (1 - k); const [u, v] = this.turn(b.x, b.y), x = lerp(u, this.barX ?? 180, q), y = lerp(v, this.barY ?? RIG.y, q); this.motes.push([x, y, b.r * (1 - q * .2)]); if (k > .93) this.fed = 1; continue; }
       b.vy += b.g * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.a += b.va * dt; c.fillStyle = map[b.color] || b.color; const r = b.r * (1 - k * k); if (b.sq) { c.save(); c.translate(b.x, b.y); c.rotate(b.a); c.beginPath(); c.moveTo(-r * .62, -r * .3); c.lineTo(r * .1, -r * .6); c.lineTo(r * .6, r * .05); c.lineTo(r * .15, r * .55); c.lineTo(-r * .45, r * .4); c.fill(); c.restore(); } else { c.beginPath(); c.arc(b.x, b.y, r, 0, TAU); c.fill(); }
     } this.bits = this.bits.filter(b => b.t < b.life);

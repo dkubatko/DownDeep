@@ -64,7 +64,7 @@ export class World {
   // Clumps, each hung from a dark rock of its own, with open ground between them: that is what makes an anchor worth aiming at.
   // Rock that merely fills the shaft runs together into one mass held in a dozen places, and then nothing ever falls (it percolates at 59%).
   slab(r0, n, i, k) {
-    const z = zoneAt(i), R = this.rng, Q = GROUND[z.id], X = seamAt(i, this.seams) || {}, S = X.shapes || SHAPES[z.id], wide = X.size || 1, is = n => X.name && X === seamAt(0, [n]), sum = S.reduce((a, s) => a + s[2], 0), made = [], base = hpAt(i, k) * heatHp(this.heat) * (is('vein') ? 1.12 : 1), r1 = r0 + n, NEAR = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+    const z = zoneAt(i), R = this.rng, Q = GROUND[z.id], X = seamAt(i, this.seams) || {}, S = X.shapes || SHAPES[z.id], wide = X.size || 1, is = n => X.name && X === seamAt(0, [n]), sum = S.reduce((a, s) => a + s[2], 0), made = [], base = hpAt(i, k) * heatHp(this.heat) * (Q.soft || 1) * (is('vein') ? 1.12 : 1), r1 = r0 + n, NEAR = [[1, 0], [-1, 0], [0, 1], [0, -1]];
     const early = i === 0 ? clamp(.5 + k * .9, .5, 1) : 1, want = Q.cover * (i === 0 && r0 < 4 ? .8 : 1) * n * COLS; let have = 0; const path = new Set(); if (z.id === 'disc') have += this.orbits(r0, n, i, base, path);
     const lone = (c, r, me) => c >= 0 && c < COLS && r >= r0 && r < r1 && !this.at(c, r) && !path.has(key(c, r)) && NEAR.every(([a, b]) => { const q = this.at(c + a, r + b); return !q || me.has(q); });
     // one rock that covers this cell and touches no clump but its own
@@ -497,7 +497,7 @@ export class World {
     this.starts.push({ row, zone: i + 1 }); this.next = row; if (this.s.mend) this.mend(1); this.emit('layer', { zone: i + 1, clean: !this.hurtBoss, last: i === HOLE - 1 }); if (i === HOLE - 1) { this.state = 'hole'; this.emit('hole'); return; } this.go(UNDER + 1);
   }
   // the Centre is gone, and what it leaves is a hole. Nothing moves until you go through: then everything of the Earth is behind you
-  cross() { if (this.state !== 'hole') return; this.starts = this.starts.slice(-1); this.marks = []; this.top += UNDER + 1; this.rise = 0; this.ground(); this.emit('crossed'); this.land(); }
+  cross() { if (this.state !== 'hole') return; this.starts = this.starts.slice(-1); this.marks = []; this.emit('crossed'); this.go(UNDER + 1); }
   mend(n) { const was = this.hull; this.hull = Math.min(this.s.hull, this.hull + n); if (this.hull > was) this.emit('mended', { n: this.hull - was }); }
   refit(s) { const more = s.hull - this.s.hull; this.s = s; if (this.col === null) this.seam(); if (!s.pace) this.mo = 0; if (more > 0) this.hull += more; }
 }

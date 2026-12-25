@@ -136,7 +136,7 @@ export function feed(b, w) { const row = round((b.y - 24) / CELL) + w.top; for (
 export const BREAK = {
   // a stone with nothing on either side of it has nothing to lean on
   arch(b) { const up = i => b.bits[i]?.hp > 0; return b.bits.map((q, i) => i).filter(i => up(i) && !up(i - 1) && !up(i + 1)); },
-  binary(b, i) { b.bits[i].out = 3; return []; },
+  binary(b, i) { b.bits[i].out = 4; return []; },
   swell(b, i) { const q = b.bits[i], lv = q.lv + 1; if (lv < 3) for (const s of [-1, 1]) { const r = SWELL[lv], hp = b.max * [0, .15, .075][lv]; b.bits.push({ hp, max: hp, x: clamp(q.x + s * r * .95, X0 + r + 4, X1 - r - 4), y: q.y + 4, r, lv, dir: s }); } return []; },
 };
 // has any of it got to the line? Then it costs you, and it is thrown back
