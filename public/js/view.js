@@ -118,7 +118,7 @@ export class View {
       case 'bossdown': { this.shake = 1.4; const b = e.b, C = chunks(b.id), S = e.body?.length ? e.body : [{ x: 180, y: 200, r: 40 }]; for (let i = 0; i < 70; i++) { const q = S[i % S.length], x = q.pts ? lerp(q.x0, q.x1, R()) : q.a ? lerp(q.a[0], q.b[0], R()) : q.x, y = q.pts ? lerp(q.y0, Math.min(q.y1, F), R()) : q.a ? lerp(q.a[1], q.b[1], R()) : q.y, a = R() * TAU, v = 60 + R() * 300; this.bit({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 80, g: 520, life: .6 + R() * .7, r: 3 + R() * 7, sq: 1, a, va: (R() - .5) * 12, color: C[i % C.length] }); } const [x, y] = heart(b); this.add({ k: 'ring', x, y, R: 260, life: .7 }); this.add({ k: 'ring', x, y, R: 170, life: .5 }); break; }
       case 'mend': { for (const r of e.from || []) { const [x, y] = w.mid(r); for (let i = 0; i < 4; i++) this.add({ k: 'feed', x, y, x1: e.b.x, y1: e.b.y, life: .5 + i * .1 }); r.swell = 1; } if (e.got >= 1) this.pop('mend', e.b.x, e.b.y - 60 * up, e.got, LEAF, '+'); break; }
       case 'level': this.lvlPop = 1; break;
-      case 'wind': this.title = { a: 'Dead man’s switch', b: 'One shield back. Works once a run.', t: 0, life: 2.6 }; break;
+      case 'wind': this.title = { a: 'Dead man’s switch', t: 0, life: 2 }; break;
       case 'wound': this.hullPop = 1; break;
       case 'turn': if (e.best) this.combo = { n: e.broke, t: 0 }; break;                                              // only when it beats everything so far this run
     }
@@ -309,8 +309,6 @@ export class View {
   bar(g, w, c, dt) {
     const run = g.run, k = clamp(run.owed > 0 ? 1 : run.xp / xpNeed(run.level)); this.xpShown = k < this.xpShown - .02 && !this.lvlPop ? k : lerp(this.xpShown, k, 1 - Math.pow(.002, dt)); const p = this.lvlPop, f = p > .45 ? 1 : this.xpShown, y = this.barY = (this.dock - this.oy) / this.s + 8, x1 = X1 - 17, col = this.Z.light ? '#8a4f10' : '#ffd38a', H = 5 + p * 3; this.barX = lerp(X0, x1, f); this.fed = Math.max(0, (this.fed || 0) - dt * 5);
     c.fillStyle = alpha(this.fg, .15); c.beginPath(); c.roundRect(X0, y - 2.5, x1 - X0, 5, 2.5); c.fill(); if (f > .012) { const n = Math.max(5, (x1 - X0) * f); if (!this.Z.light && (p || this.fed)) this.scene.halo(c, X0 + n, y, 16 + p * 40, col, .5 * Math.max(p, this.fed)); c.fillStyle = mix(col, '#ffffff', Math.max(p, this.fed * .5) * .6); c.beginPath(); c.roundRect(X0, y - H / 2, n, H, H / 2); c.fill(); }
-    // a bar that is not empty at the start says why
-    if (run.shop.prime && !run.n.turns && w.state === 'aim' && !run.owed) type(c, 'Running start', X0, y - 11, 13.5, alpha(this.fg, .8), 550, 'n', 'left');
     // what it fills toward: a card
     const s = 1 + p * .5; c.save(); c.translate(X1 - 6, y); c.scale(s, s); c.rotate(.14); c.beginPath(); c.roundRect(-5.2, -6.5, 10.4, 13, 2); if (p > .1 || f > .985) { c.fillStyle = col; c.fill(); } else { c.strokeStyle = alpha(this.fg, .6); c.lineWidth = 1.4; c.stroke(); } c.restore();
     for (const [x, q, r] of this.motes) { c.fillStyle = col; c.beginPath(); c.arc(x, q, r, 0, TAU); c.fill(); } this.motes.length = 0;

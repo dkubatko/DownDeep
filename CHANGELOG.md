@@ -5,6 +5,12 @@ reads it, and only tagged releases go live (README, Releasing).
 
 ## Unreleased
 
+## 1.5.5 (2026-12-25)
+
+- Less said twice. The game no longer explains what you have just read or bought: the notice of the Dead man's switch is its name alone, cards say what a thing is and not how slots work, the button for a skill does not repeat that it costs a point, and introductions on the screens past the centre and under Guns and Abilities go once you know them.
+- Goals show how far you are at the end of their bar, and no longer repeat the number to reach.
+- What the ground does is said in full: it rises one row every turn, and farther when there is no rock near the line.
+
 ## 1.5.4 (2026-12-25)
 
 - What a Powder keg leaves behind now looks like what it is: a bomb with a lit fuse, not a rock with a 1 on it. As before, it explodes at the first hit, or by itself at the end of your next turn.

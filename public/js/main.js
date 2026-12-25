@@ -45,31 +45,31 @@ function next() {
   saveRun(); hint();
 }
 // you begin at the black hole: the parts first, since they decide what an ability is worth
-function outfit() { const run = g.run, l = run.offer ||= fittings(run); if (!l.length) { run.fits = 0; run.offer = null; next(); return; } saveRun(); au.slow(true); ui.fit(l, { start: true, swap: () => { run.swaps--; run.offer = fittings(run, run.offer); outfit(); }, done: id => { run.fits--; run.offer = null; run.mods.push(id); g.world.refit(stats(run)); if (id === 'round') once('round', 'Tap while the balls are flying, and they all turn round.'); next(); } }); }
+function outfit() { const run = g.run, l = run.offer ||= fittings(run); if (!l.length) { run.fits = 0; run.offer = null; next(); return; } saveRun(); au.slow(true); ui.fit(l, { start: true, swap: () => { run.swaps--; run.offer = fittings(run, run.offer); outfit(); }, done: id => { run.fits--; run.offer = null; run.mods.push(id); g.world.refit(stats(run)); next(); } }); }
 const go = () => { g.world.refit(stats(g.run)); if (g.run.owed) { next(); return; } ui.hide(); saveRun(); hint(); };
 function ledge(again) {
   const run = g.run, w = g.world, z = passed; au.slow(true); if (!again) saveRun(); ui.ledge(z, k => { if (k === 1) { fit(); return; } passed = null; run.offer = null; if (k === 0) { w.mend(app.ledgeMend()); au.play('mend'); view.hullPop = 1; } else if (run.far) { run.owed++; } else { run.ore += app.ledgeOre(); au.play('ore'); } go(); }, again);
 }
 // which part. What you are shown stays the same if you go back and look again
-function fit(again) { const run = g.run; run.offer ||= fittings(run); saveRun(); ui.fit(run.offer, { again, back: () => ledge(true), swap: () => { run.swaps--; run.offer = fittings(run, run.offer); fit(true); }, done: id => { passed = null; run.offer = null; run.mods.push(id); go(); if (id === 'round') once('round', 'Tap while the balls are flying, and they all turn round.'); } }); }
+function fit(again) { const run = g.run; run.offer ||= fittings(run); saveRun(); ui.fit(run.offer, { again, back: () => ledge(true), swap: () => { run.swaps--; run.offer = fittings(run, run.offer); fit(true); }, done: id => { passed = null; run.offer = null; run.mods.push(id); go(); } }); }
 // a line in the game's own log on the server it came from, so balance can be judged by real runs. Nothing about you, only the run
 const born = Date.now(); function report(what, by) { try { const run = g.run, w = g.world, S = save.stats; note({ v: 2, what, by, at: new Date().toISOString(), mins: Math.round((Date.now() - born) / 6e3) / 10, run: run && { id: run.seed, far: run.far, out: run.out, gun: run.gun, tree: run.tree.join(''), xp: Math.round(run.xp0 + run.gx), have: run.have.length, heat: run.heat, level: run.level, turns: run.n.turns, rocks: run.n.rocks, ore: Math.floor(run.ore), secs: Math.round(run.secs || 0), picks: run.picks, offers: run.offers, foes: run.foes, seams: run.seams, abil: run.abil, alloys: run.alloys, parts: run.parts, mods: run.mods, won: run.won }, world: w && { zone: w.gen.zone, boss: w.boss?.id, hp: w.boss && Math.round(w.boss.hp / w.boss.max * 100), hull: w.hull, deep: Math.round(w.deep), log: w.log, dmg: Object.fromEntries(Object.entries(w.by).map(([k, v]) => [k, Math.round(v)])) }, save: { shop: save.shop, tree: save.tree, got: save.got.length, own: save.own, runs: S.runs, wins: S.wins, turns: S.turns, best: Math.round(save.best), ore: save.ore } }); } catch {} }
 function deal(ids) {
-  const run = g.run; saveRun(); ui.draft(ids, { title: run.twos ? 'Choose one' : run.n.turns === 0 ? 'Your first ability' : 'Choose one', done: id => {
+  const run = g.run; saveRun(); ui.draft(ids, { title: 'Choose one', done: id => {
     run.offers.push(ids.join(' ')); run.hand = null; if (id === null) { deal(run.hand = draft(run)); return; } run.owed--; run.picks.push([run.n.turns, id]); const made = take(run, id); g.world.refit(stats(run)); const on = () => { if (run.owed) { next(); return; } ui.hide(); saveRun(); hint(); }; made ? ui.alloyed(made, on) : on();
   } });
 }
 // what is worth saying, said once, when it is true
 const say = (s, o = {}) => { g.hint = { s, ...o }; }, told = k => save.told.includes(k), once = (k, s, o) => { if (told(k)) return false; save.told.push(k); store(); say(s, o); return true; };
-const HOW = { shot: ['Drag to aim, release to fire.', 'drag'], slug: ['You get two lobs per turn. Aim each one.', 'drag'], scatter: ['Drag farther to tighten the spread.', 'far'], needle: ['Touch where the needles should strike. Drag to bend their path.', 'thread'], prism: ['Hold to fire the beam, move to steer it.', 'sweep'], comet: ['Fire, then tap to turn the comet.', 'tap'] };
+const HOW = { shot: ['Drag to aim, release to fire.', 'drag'], slug: ['You get two lobs per turn. Aim each one.', 'drag'], scatter: ['Drag farther to tighten the spread.', 'far'], needle: ['Touch where the needles should strike. Drag to bend their path.', 'thread'], prism: ['Hold to fire the beam, move to steer it.', 'sweep'], comet: null };                  // the comet says it in flight, when there is something to tap
 // It stays this many seconds, whatever you do meanwhile, or until it is tapped itself. The next one waits for the turn after
 const STAY = 10;
 function hint() {
-  const w = g.world, run = g.run; if (g.hint) return; if (!told('gun-' + run.gun)) { say(HOW[run.gun][0], { drag: HOW[run.gun][1], gun: 1 }); return; }
-  const near = !w.boss && [...w.rocks.values()].some(r => r.cells.some(c => c[1] <= w.top + 1)); if (run.n.turns >= 1 && once('rise', 'The ground rises one row every turn.')) return; if (near && told('rise') && once('line', 'Rock that reaches the line breaks a shield.', { line: 1 })) return;
+  const w = g.world, run = g.run; if (g.hint) return; if (HOW[run.gun] && !told('gun-' + run.gun)) { say(HOW[run.gun][0], { drag: HOW[run.gun][1], gun: 1 }); return; }
+  const near = !w.boss && [...w.rocks.values()].some(r => r.cells.some(c => c[1] <= w.top + 1)); if (run.n.turns >= 1 && once('rise', 'The ground rises one row every turn, and farther when there is no rock near the line.')) return; if (near && told('rise') && once('line', 'Rock that reaches the line breaks a shield.', { line: 1 })) return;
   if (run.n.turns >= 2 && !w.boss) { const d = [...w.rocks.values()].filter(r => r.deep && r.cells.every(c => c[1] < w.top + 8)).map(r => [r, w.hung(r).length]).sort((a, b) => b[1] - a[1])[0]; if (d && d[1] > 1 && !told('deep')) { save.told.push('deep'); store(); view.point = d[0]; say('Dark rock holds up the rock around it. Break it to drop the rest.', { r: d[0] }); return; } }
   if (run.xp > 22 && run.level === 1 && !run.picks.length && once('bar', 'Break rock to earn your next ability.', { bar: 1 })) return;
-  const X = !run.n.turns && seamAt(w.gen.zone, run.seams); if (X) { say(`${X.name}. ${X.line}`); return; }
+  const X = !run.n.turns && seamAt(w.gen.zone, run.seams); if (X && !told('seam-' + X.name)) { save.told.push('seam-' + X.name); store(); say(`${X.name}. ${X.line}`); return; }
   if (w.boss) { const k = 'boss-' + w.boss.id; if (!save.kinds.includes(k)) { save.kinds.push(k); say(foe(w.boss.id).text, { foe: 1 }); } return; }
   for (const r of w.rocks.values()) if (r.kind !== 'rock' && !r.veil && KINDS[r.kind] && !save.kinds.includes(r.kind) && r.cells.every(c => c[1] < w.top + 8)) { save.kinds.push(r.kind); say(`${KINDS[r.kind].name}. ${KINDS[r.kind].text}`, { r }); return; }
   const V = bared && w.rocks.get(bared); if (V && !save.kinds.includes('veil')) { save.kinds.push('veil'); say(`${KINDS.veil.name}. ${KINDS.veil.text}`, { r: V }); }
