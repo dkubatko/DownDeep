@@ -5,6 +5,11 @@ reads it, and only tagged releases go live (README, Releasing).
 
 ## Unreleased
 
+## 1.5.6 (2026-12-25)
+
+- What a Powder keg leaves behind is a block again, as it was before 1.5.4.
+- "Running start" stands over the ability bar again when that upgrade has filled part of it.
+
 ## 1.5.5 (2026-12-25)
 
 - Less said twice. The game no longer explains what you have just read or bought: the notice of the Dead man's switch is its name alone, cards say what a thing is and not how slots work, the button for a skill does not repeat that it costs a point, and introductions on the screens past the centre and under Guns and Abilities go once you know them.

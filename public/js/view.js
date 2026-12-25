@@ -11,7 +11,7 @@ import { type, font, num, mix, alpha, clamp, lerp, ease, light, shade, h2, TAU }
 import { sprite, fresh, tissue, crystal, PAD } from './rock.js';
 import { guardian as form, likeness, limb, plate, chunks } from './guardians.js';
 import { rootNode, rootW, road, heart, LINK, HOLES, stoneMid, starAt, giantR, REGROW } from './bosses.js';
-import { tint, boulder, bomb } from './demos.js';
+import { tint, boulder } from './demos.js';
 import { rig } from './rigs.js';
 import { Scene } from './scene.js';
 import { hole } from './hole.js';
@@ -237,15 +237,12 @@ export class View {
   lava(c, r, sp) { const k = 1 - (r.pips - 1) / 4, hot = r.pips <= 1, y = sp.h - 3 - (sp.h - 6) * clamp(k - .2), t = this.t, q = hot ? .5 + .5 * Math.sin(t * 6) : 0; c.save(); c.clip(sp.path); for (const [o, f] of [[0, mix('#d8622f', '#f2a052', .25 + q * .5)], [3, mix('#a83c22', '#d8622f', q)]]) { c.fillStyle = f; c.beginPath(); c.moveTo(0, sp.h); for (let x = 0; x <= sp.w; x += 6) c.lineTo(x, y + o + Math.sin(x * .13 + t * 1.8) * 1.5); c.lineTo(sp.w, sp.h); c.fill(); } c.restore(); }
   // the number, and the one mark that says what kind of rock this is
   face(c, r, sp) {
-    if (r.stay) { this.fuse(c, r, sp); return; }
     const n = num(r.hp), K = r.kind, big = r.cells.length > 1 && !r.tri, size = (r.tri ? 13 : big ? 20 : K === 'gas' ? 15.5 : 18) * (n.length > 3 ? .82 : 1), x = sp.tx; let ty = sp.ty + size * .36;
     if (K === 'slab') ty += r.cells.length === 1 ? 3 : 0; if (K === 'vent') { ty -= 4; for (let i = 0; i < 4; i++) { c.fillStyle = i < r.pips ? '#f7ecd8' : 'rgba(20,5,8,.45)'; c.beginPath(); c.arc(x - 9 + i * 6, sp.ty + 12.5, 1.9, 0, TAU); c.fill(); } }
     if (K === 'star') { ty -= 4; for (let i = 0; i < 5; i++) { c.fillStyle = i < r.pips ? '#f7ecd8' : 'rgba(20,5,18,.5)'; c.beginPath(); c.arc(x - 11 + i * 5.5, sp.ty + 11.5, 1.8, 0, TAU); c.fill(); } }
     if (K === 'float' || r.dir) { c.strokeStyle = alpha(sp.ink, .6); c.lineWidth = 2; c.lineCap = 'round'; const q = r.dir || 1, one = sp.w <= CELL, X = one ? sp.w / 2 : q > 0 ? sp.w - 9 : 9, Y = one ? sp.h / 2 + 13 : sp.h / 2, z = one ? 3.4 : 5, o = Math.sin(this.t * 3) * 1.2 * q; if (one) ty -= 4; c.beginPath(); c.moveTo(X - q * z * .45 + o, Y - z); c.lineTo(X + q * z * .45 + o, Y); c.lineTo(X - q * z * .45 + o, Y + z); c.stroke(); }
     type(c, n, x, ty, size, sp.ink, 680, 's', 'center');
   }
-  // what a Powder keg leaves goes off by itself when the turn is over. It is no rock to wear down, so it shows a lit fuse where rock has a figure
-  fuse(c, r, sp) { const x = sp.w / 2, y = sp.h / 2; c.fillStyle = shade(sp.base, .35); c.beginPath(); c.arc(x, y, 19.5, 0, TAU); c.fill(); this.scene.halo(c, x + 11, y - 13, 24, '#ffb25c', .7 + .15 * Math.sin(this.t * 13 + r.id)); bomb(c, x - 3, y + 4, 12.5, this.t + r.id); }
   spooks(c, dt) { for (const q of this.ghosts) { q.t += dt; q.vy += 1500 * dt; q.y += q.vy * dt; q.x += q.vx * dt; q.a += q.va * dt; c.save(); c.globalAlpha = clamp(1.3 - q.t * 1.7) * .9; c.translate(q.x + q.sp.w / 2, q.y + q.sp.h / 2); c.rotate(q.a); c.drawImage(q.sp.sh, -q.sp.w / 2 - PAD * 2, -q.sp.h / 2 - PAD * 2); c.drawImage(q.sp.cv, -q.sp.W / 2, -q.sp.H / 2, q.sp.W, q.sp.H); c.restore(); } this.ghosts = this.ghosts.filter(q => q.t < .75 && q.y < F + 200); }
 
   // ---------------------------------------------------------- shots
@@ -309,6 +306,8 @@ export class View {
   bar(g, w, c, dt) {
     const run = g.run, k = clamp(run.owed > 0 ? 1 : run.xp / xpNeed(run.level)); this.xpShown = k < this.xpShown - .02 && !this.lvlPop ? k : lerp(this.xpShown, k, 1 - Math.pow(.002, dt)); const p = this.lvlPop, f = p > .45 ? 1 : this.xpShown, y = this.barY = (this.dock - this.oy) / this.s + 8, x1 = X1 - 17, col = this.Z.light ? '#8a4f10' : '#ffd38a', H = 5 + p * 3; this.barX = lerp(X0, x1, f); this.fed = Math.max(0, (this.fed || 0) - dt * 5);
     c.fillStyle = alpha(this.fg, .15); c.beginPath(); c.roundRect(X0, y - 2.5, x1 - X0, 5, 2.5); c.fill(); if (f > .012) { const n = Math.max(5, (x1 - X0) * f); if (!this.Z.light && (p || this.fed)) this.scene.halo(c, X0 + n, y, 16 + p * 40, col, .5 * Math.max(p, this.fed)); c.fillStyle = mix(col, '#ffffff', Math.max(p, this.fed * .5) * .6); c.beginPath(); c.roundRect(X0, y - H / 2, n, H, H / 2); c.fill(); }
+    // a bar that is not empty at the start says why
+    if (run.shop.prime && !run.n.turns && w.state === 'aim' && !run.owed) type(c, 'Running start', X0, y - 11, 13.5, alpha(this.fg, .8), 550, 'n', 'left');
     // what it fills toward: a card
     const s = 1 + p * .5; c.save(); c.translate(X1 - 6, y); c.scale(s, s); c.rotate(.14); c.beginPath(); c.roundRect(-5.2, -6.5, 10.4, 13, 2); if (p > .1 || f > .985) { c.fillStyle = col; c.fill(); } else { c.strokeStyle = alpha(this.fg, .6); c.lineWidth = 1.4; c.stroke(); } c.restore();
     for (const [x, q, r] of this.motes) { c.fillStyle = col; c.beginPath(); c.arc(x, q, r, 0, TAU); c.fill(); } this.motes.length = 0;

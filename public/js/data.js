@@ -223,7 +223,7 @@ export const ABIL = {
   through: { name: 'Follow-through', v: [.5, .8, 1.2], text: (v, g) => `When a hit breaks a rock, ${pc(v)} of that rock’s full strength hits the one behind it.` },
   frost: { name: 'Frost', v: [.2, .35, .5], text: v => `Rock you hit freezes. When it breaks, frozen rock touching it loses ${pc(v)} of its full strength.` },
   cinder: { name: 'Cinders', v: [4, 7, 11], text: (v, g, k = 1) => `Rock you break leaves a fire that does ${dm(v * k)} damage a turn to the rock around it, for ${FIRE} turns. Grows with depth.` },
-  keg: { name: 'Powder keg', v: [.25, .4, .6], text: v => `${pc(v)} of the rock you break leaves a lit bomb. It explodes at the first hit, or at the end of your next turn.` },
+  keg: { name: 'Powder keg', v: [.25, .4, .6], text: v => `${pc(v)} of the rock you break leaves a gas pocket. It explodes at the first hit, or at the end of your next turn.` },
   geyser: { name: 'Geyser', v: [6, 11, 18], text: (v, g, k = 1) => `Every ${nth(GUSH)} turn, the column with the most rock erupts and all of it takes ${dm(v * k)} damage. Grows with depth.` },
   gold: { name: 'Prospector', v: [1, 2, 3], text: v => `Each gem you pick up breaks the ${v > 1 ? `${v === 2 ? 'two' : 'three'} nearest rocks` : 'nearest rock'}.` },
   pace: { name: 'Momentum', v: [.06, .1, .16], text: v => `All damage goes up ${pc(v)} for each turn in a row that breaks ${GOOD} rocks or hurts a guardian, up to ${pc(v * PACES)}.` },
