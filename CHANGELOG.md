@@ -5,6 +5,11 @@ reads it, and only tagged releases go live (README, Releasing).
 
 ## Unreleased
 
+## 1.5.2 (2026-12-25)
+
+- Hints go away after 10 seconds, not 12. Tapping one still puts it away sooner.
+- With the Lodestone part, the aiming line now shows how the shot curves toward rock.
+
 ## 1.5.1 (2026-12-25)
 
 **Guardians**

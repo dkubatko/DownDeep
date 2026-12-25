@@ -63,7 +63,7 @@ function deal(ids) {
 const say = (s, o = {}) => { g.hint = { s, ...o }; }, told = k => save.told.includes(k), once = (k, s, o) => { if (told(k)) return false; save.told.push(k); store(); say(s, o); return true; };
 const HOW = { shot: ['Drag to aim, release to fire.', 'drag'], slug: ['You get two lobs per turn. Aim each one.', 'drag'], scatter: ['Drag farther to tighten the spread.', 'far'], needle: ['Touch where the needles should strike. Drag to bend their path.', 'thread'], prism: ['Hold to fire the beam, move to steer it.', 'sweep'], comet: ['Fire, then tap to turn the comet.', 'tap'] };
 // It stays this many seconds, whatever you do meanwhile, or until it is tapped itself. The next one waits for the turn after
-const STAY = 12;
+const STAY = 10;
 function hint() {
   const w = g.world, run = g.run; if (g.hint) return; if (!told('gun-' + run.gun)) { say(HOW[run.gun][0], { drag: HOW[run.gun][1], gun: 1 }); return; }
   const near = !w.boss && [...w.rocks.values()].some(r => r.cells.some(c => c[1] <= w.top + 1)); if (run.n.turns >= 1 && once('rise', 'The ground rises one row every turn.')) return; if (near && told('rise') && once('line', 'Rock that reaches the line breaks a shield.', { line: 1 })) return;
