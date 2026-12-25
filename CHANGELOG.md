@@ -5,6 +5,10 @@ reads it, and only tagged releases go live (README, Releasing).
 
 ## Unreleased
 
+## 1.5.3 (2026-12-25)
+
+- The pause button and the icons of your abilities are back. Since 1.5.0 they could not be seen or tapped in a run started from the home screen.
+
 ## 1.5.2 (2026-12-25)
 
 - Hints go away after 10 seconds, not 12. Tapping one still puts it away sooner.
