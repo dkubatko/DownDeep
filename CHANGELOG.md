@@ -5,6 +5,11 @@ reads it, and only tagged releases go live (README, Releasing).
 
 ## Unreleased
 
+## 1.5.4 (2026-12-25)
+
+- What a Powder keg leaves behind now looks like what it is: a bomb with a lit fuse, not a rock with a 1 on it. As before, it explodes at the first hit, or by itself at the end of your next turn.
+- A best turn is announced in two words.
+
 ## 1.5.3 (2026-12-25)
 
 - The pause button and the icons of your abilities are back. Since 1.5.0 they could not be seen or tapped in a run started from the home screen.
