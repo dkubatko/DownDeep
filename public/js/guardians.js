@@ -1,6 +1,6 @@
-// The guardians, drawn: thirteen formations, each made of the layer it sits in. Their outlines come from bosses.js, so what you see is what you hit.
+// The guardians, drawn: sixteen formations, each made of the layer it sits in. Their outlines come from bosses.js, so what you see is what you hit.
 // Shapes are cut once (Path2D, cached), so a frame is mostly fills. One light, up and to the left.
-import { TUBER, GEM, CAP, TOWER, GAP, LINK, STRIDE, HOLES, HOLE, SHELL, MOUTH, PLATES, MOONR, stoneOf, stoneMid, rootNode, rootW, road, slabOf } from './bosses.js';
+import { TUBER, GEM, CAP, TOWER, GAP, LINK, STRIDE, HOLES, HOLE, SHELL, MOUTH, PLATES, MOONR, stoneOf, stoneMid, rootNode, rootW, road, slabOf, starAt, giantR } from './bosses.js';
 import { CELL, ROWS, X0, X1 } from './data.js';
 const TAU = Math.PI * 2, { sin, cos, min, max, abs, PI, hypot, atan2, sqrt, asin, floor, round } = Math;
 const LX = -.62, LY = -.785, LA = atan2(LY, LX);
@@ -255,8 +255,47 @@ function eddy(c, b, m) {
   c.restore();
 }
 
+// ------------------------------------------------------------------ The Binary: two small stars on one path, and a thread of gas between them. One that is out is a cinder, counting
+const WHITE = ramp('#23365e', '#4a6ca6', '#8db0e0', '#cfe0f8', '#f6faff'), CINDER = ramp('#0d1428', '#1c2947', '#33466f', '#5a719f');
+const starCut = mem(() => { const R = rng(17); return Array.from({ length: 16 }, () => { const a = R() * TAU, q = sqrt(R()) * 27; return [cos(a) * q, sin(a) * q, 3 + R() * 6, R() * 3]; }); });
+function binary(c, b, m) {
+  const T = m.still ? 1 : m.t, S = [0, 1].map(i => starAt(b, i)), up = i => b.bits[i].hp > 0; c.save(); c.translate(0, m.hurt);
+  c.strokeStyle = fade('#cfe0ff', .2); c.lineWidth = 1.5; c.beginPath(); c.ellipse(b.x, b.y, 80, 40, 0, 0, TAU); c.stroke();
+  if (up(0) && up(1)) for (const s of [1, -1]) { const [x0, y0] = S[s > 0 ? 0 : 1], [x1, y1] = S[s > 0 ? 1 : 0], mx = (x0 + x1) / 2 - (y1 - y0) * .22, my = (y0 + y1) / 2 + (x1 - x0) * .22; c.lineCap = 'round'; for (const [w, a] of [[13, .1], [5, .24]]) { c.strokeStyle = fade('#cfe0ff', a); c.lineWidth = w; c.beginPath(); c.moveTo(x0, y0); c.quadraticCurveTo(mx, my, x1, y1); c.stroke(); } const u = (T * .4) % 1, v = 1 - u; disc(c, v * v * x0 + 2 * v * u * mx + u * u * x1, v * v * y0 + 2 * v * u * my + u * u * y1, 2.4, fade('#f6faff', .8 * sin(u * PI))); }
+  for (const i of S[0][1] < S[1][1] ? [0, 1] : [1, 0]) {
+    const [x, y] = S[i], on = up(i), Q = on ? WHITE : CINDER, k = on ? b.bits[i].hp / b.bits[i].max : 0; c.save(); c.translate(x, y); if (on) { const g = c.createRadialGradient(0, 0, 30, 0, 0, 74); g.addColorStop(0, `rgba(190,214,255,${.3 + .25 * k})`); g.addColorStop(1, 'rgba(150,185,255,0)'); disc(c, 0, 0, 74, g); }
+    disc(c, 0, 0, 36, Q[4]); c.save(); c.beginPath(); c.arc(0, 0, 36, 0, TAU); c.clip(); disc(c, -1.5, -2, 34.5, Q[on ? 13 : 8]); disc(c, -3.5, -4.5, 30, Q[on ? 17 : 11]); starCut().forEach(([u, v, r, p], j) => { c.fillStyle = fade(Q[j % 2 ? (on ? 20 : 14) : (on ? 13 : 6)], on ? .5 : .7); c.beginPath(); c.ellipse(u + (on ? sin(T * .7 + p) * 2 : 0), v, r, r * .7, p, 0, TAU); c.fill(); }); if (!on) crack(c, line([P(.4, 36), P(.6, 22), P(.2, 12)], [P(3.4, 36), P(3.1, 25), P(3.5, 14)], [P(5, 36), P(4.8, 26)]), '#060a16', '#6f8bc4', 1.8); c.restore();
+    c.strokeStyle = fade(on ? '#ffffff' : '#7f9bd0', on ? .8 : .35); c.lineWidth = 1.6; c.beginPath(); c.arc(0, 0, 35, PI * 1.02, PI * 1.62); c.stroke(); if (on && k < .4) crack(c, line([P(.4, 35), P(.55, 27)], [P(2.6, 35), P(2.45, 26)], [P(4.4, 35), P(4.5, 28)]), '#23365e', '#ffffff', 1.8);
+    if (!on) { c.lineCap = 'butt'; for (let j = 0; j < 3; j++) { const a = -PI / 2 + j * TAU / 3; c.strokeStyle = j < b.bits[i].out ? '#f0f4fb' : 'rgba(5,8,20,.55)'; c.lineWidth = 4; c.beginPath(); c.arc(0, 0, 17, a + .16, a + TAU / 3 - .16); c.stroke(); } } c.restore();
+  }
+  // which way they are about to go
+  if (m.plan) for (const i of [0, 1]) { const p = T * .5 % 1, a = b.spin + i * PI + b.dir * (1 + p * .4), x = b.x + cos(a) * 80, y = b.y + sin(a) * 40; c.save(); c.translate(x, y); c.rotate(atan2(cos(a) * 40, -sin(a) * 80)); c.globalAlpha = sin(p * PI); chevron(c, 0, 0, b.dir, 6, '#f6faff', 2.6); c.restore(); }
+  c.restore();
+}
+
+// ------------------------------------------------------------------ The Red Giant: an old star, loose at the edges. As big as it is strong
+const ROSE = ramp('#3c1026', '#742340', '#b5455a', '#e08a80', '#ffd2b4');
+const giantCut = mem(() => { const R = rng(41); return Array.from({ length: 30 }, (_, i) => { const a = i * 2.399, q = sqrt((i + .5) / 30) * .93; return [cos(a) * q, sin(a) * q, .11 + R() * .1, R() * 3, R()]; }); });
+function giant(c, b, m) {
+  const T = m.still ? 1 : m.t, r = b.rad ?? giantR(b); c.save(); c.translate(b.x, b.y + m.hurt); const G = c.createRadialGradient(0, 0, r * .8, 0, 0, r + 46); G.addColorStop(0, 'rgba(240,120,110,.42)'); G.addColorStop(1, 'rgba(220,90,120,0)'); disc(c, 0, 0, r + 46, G);
+  c.fillStyle = ROSE[9]; c.beginPath(); for (let i = 0; i <= 48; i++) { const a = i / 48 * TAU, q = r + sin(a * 5 + T * .9) * 1.6 + sin(a * 9 - T * .7) * 1.1; c.lineTo(cos(a) * q, sin(a) * q); } c.fill(); c.save(); c.beginPath(); c.arc(0, 0, r - 1, 0, TAU); c.clip(); const Q = c.createRadialGradient(r * LX * .4, r * LY * .4, r * .1, 0, 0, r); Q.addColorStop(0, ROSE[17]); Q.addColorStop(.55, ROSE[13]); Q.addColorStop(1, ROSE[7]); c.fillStyle = Q; c.fillRect(-r, -r, r * 2, r * 2);
+  // cells as wide as planets' orbits, coming up and going under
+  giantCut().forEach(([x, y, q, p, k]) => { const s = .5 + .5 * sin(T * .5 + p * 2), e = hypot(x, y); const z = sqrt(max(.12, 1 - e * e)); c.fillStyle = fade(k < .5 ? '#ffd2b4' : '#5a1834', (.07 + .15 * s) * z); c.beginPath(); c.ellipse(x * r, y * r, q * r * (1.1 + s * .5) * z, q * r * 1.3, atan2(y, x), 0, TAU); c.fill(); }); c.restore();
+  disc(c, 0, 0, min(r * .62, 34), 'rgba(60,16,38,.55)'); c.strokeStyle = fade('#ffd2b4', .7); c.lineWidth = 1.8; c.beginPath(); c.arc(0, 0, r - 1.5, PI * 1, PI * 1.6); c.stroke(); if (m.bad) crack(c, line([P(.4, r), P(.5, r * .8)], [P(2.6, r), P(2.5, r * .78)], [P(4.3, r), P(4.45, r * .8)]), '#3c1026', '#ffd2b4', 2);
+  // how big it will be when the turn is over, if you leave it alone
+  if (m.plan && b.hp < b.max) { const n = giantR({ hp: min(b.max, b.hp + b.max * .045), max: b.max }), p = T * .7 % 1; c.strokeStyle = fade('#ffd2b4', sin(p * PI) * .8); c.lineWidth = 2; c.setLineDash([4, 7]); c.beginPath(); c.arc(0, 0, r + (n - r) * p + 2 + p * 5, 0, TAU); c.stroke(); c.setLineDash([]); } c.restore();
+}
+
+// ------------------------------------------------------------------ The Lens: nothing to see. The dust that drifts past goes round it, as your line does. A hit shows it until the turn is over
+const specks = mem(() => { const R = rng(73); return Array.from({ length: 64 }, () => [R(), R(), .5 + R() * .7, R()]); });
+function lens(c, b, m) {
+  const T = m.still ? 2 : m.t, k = b.glim ?? (b.lit ? 1 : 0), E = 41; c.save(); c.translate(0, m.hurt);
+  for (const [u, v, z, p] of specks()) { const x = X0 + u * (X1 - X0) + sin(T * .2 + p * 6) * 6, y = 432 - ((v + T * .016 * (1 + p)) % 1) * 432, dx = x - b.x, dy = y - b.y, d = hypot(dx, dy) || 1, q = (d + sqrt(d * d + 4 * E * E)) / 2, near = clamp(1.6 - q / 74), a = atan2(dy, dx), o = min(1, min(y, 432 - y) / 50); c.strokeStyle = fade('#dfeadb', (.24 + .4 * near + k * .2) * o); c.lineWidth = z * 1.7; c.lineCap = 'round'; const w = .02 + near * .24; c.beginPath(); c.arc(b.x, b.y, q, a - w, a + w); c.stroke(); }
+  if (k > .01) { c.globalAlpha = k; c.save(); c.translate(b.x, b.y); disc(c, 0, 0, 62, radial(c, 'leG', 0, 0, 38, 62, [0, 'rgba(214,230,207,.42)'], [1, 'rgba(214,230,207,0)'])); disc(c, 0, 0, 40, '#04070a'); c.strokeStyle = '#eef6e6'; c.lineWidth = 2.6; c.beginPath(); c.arc(0, 0, 40, 0, TAU); c.stroke(); c.strokeStyle = fade('#d6e6cf', .4); c.lineWidth = 1.2; for (const [r, a] of [[46, .4], [51, 2.6], [56, 4.4]]) { c.beginPath(); c.arc(0, 0, r, a + T * .3, a + T * .3 + 1.7); c.stroke(); } if (m.bad) crack(c, line([P(.4, 40), P(.6, 31)], [P(3, 40), P(2.8, 30)]), '#eef6e6', '#eef6e6', 1.4); c.restore(); c.globalAlpha = 1; } c.restore();
+}
+
 // ------------------------------------------------------------------ calling it. b is where things appear to be, in the shaft's own coordinates
-const CAST = { root: taproot, levi, fault, garnet, plume, dynamo, warren, nautilus, arch, egg, swell, eddy };
+const CAST = { root: taproot, levi, fault, garnet, plume, dynamo, warren, nautilus, arch, egg, swell, eddy, binary, giant, lens };
 // plan: show what it is about to do
 export function guardian(c, b, o = {}) {
   const m = { t: o.t || 0, still: !!o.still, plan: !!o.plan, hurt: clamp(o.hurt || 0), heat: clamp(o.heat || 0), bad: (o.hp ?? 1) < .35 };
@@ -264,8 +303,8 @@ export function guardian(c, b, o = {}) {
 }
 // a small likeness, for the field guide: 156 units square, about the middle
 export function likeness(c, id) {
-  const at = { root: [180, 300, .56], levi: [186, 326, .47], fault: [180, 210, .5], garnet: [180, 200, .78], plume: [180, 216, .68], dynamo: [180, 196, .5], centre: [180, 200, .98], warren: [180, 206, .5], nautilus: [190, 194, .98], arch: [180, 152, .47], egg: [180, 200, .92], swell: [180, 200, .98], eddy: [180, 200, .68] }[id], b = { id, x: 180, y: 200, turn: 0, a: -.7, gx: 180, dir: 1, live: -1, pips: 2, phase: 0, gap: id === 'centre' ? 1.6 : 0, roots: [3, 4, 2].map(n => ({ hp: Array(n).fill(1) })), cut: 1, seg: Array(8).fill(1), s: 590, shed: 0, fed: 0, spin: id === 'egg' ? -1.1 : .5, wall: 1, plate: [1, 0, 1, 1, 1, 1], bits: id === 'swell' ? [{ hp: 1, max: 1, x: 158, y: 196, r: 38, lv: 1 }, { hp: 1, max: 1, x: 222, y: 178, r: 26, lv: 2 }, { hp: 1, max: 1, x: 220, y: 232, r: 26, lv: 2 }] : Array(7).fill({ hp: 1, max: 1 }) }; if (id === 'root') b.y = 372; if (id === 'levi') b.show = 640;
+  const at = { root: [180, 300, .56], levi: [186, 326, .47], fault: [180, 210, .5], garnet: [180, 200, .78], plume: [180, 216, .68], dynamo: [180, 196, .5], centre: [180, 200, .98], warren: [180, 206, .5], nautilus: [190, 194, .98], arch: [180, 152, .47], egg: [180, 200, .92], swell: [180, 200, .98], eddy: [180, 200, .68], binary: [180, 200, .56], giant: [180, 200, .74], lens: [180, 200, 1.02] }[id], b = { id, x: 180, y: 200, turn: 0, a: -.7, gx: 180, dir: 1, live: -1, pips: 2, phase: 0, gap: id === 'centre' ? 1.6 : 0, roots: [3, 4, 2].map(n => ({ hp: Array(n).fill(1) })), cut: 1, seg: Array(8).fill(1), s: 590, shed: 0, fed: 0, spin: id === 'egg' ? -1.1 : .5, hp: 1, max: 1, lit: 1, wall: 1, plate: [1, 0, 1, 1, 1, 1], bits: id === 'swell' ? [{ hp: 1, max: 1, x: 158, y: 196, r: 38, lv: 1 }, { hp: 1, max: 1, x: 222, y: 178, r: 26, lv: 2 }, { hp: 1, max: 1, x: 220, y: 232, r: 26, lv: 2 }] : Array(7).fill({ hp: 1, max: 1 }) }; if (id === 'root') b.y = 372; if (id === 'levi') b.show = 640;
   c.save(); c.scale(at[2], at[2]); c.translate(-at[0], -at[1]); guardian(c, b, { still: true, t: 1, heat: id === 'plume' ? .45 : 0 }); c.restore();
 }
-const BITS = { root: ['#c9925e', '#8f5f45', '#5a3b34'], levi: ['#f1e7cb', '#d3c5a0', '#8f8a78'], fault: ['#b98ba3', '#8478a6', '#6a4f70', '#f0a077'], garnet: ['#bd444f', '#94293f', '#efb09c'], plume: ['#eda35c', '#c65a38', '#6b2f33'], dynamo: ['#e2ab5a', '#8f8178', '#5a4d4c'], centre: ['#e9d3a0', '#c9935a', '#8a4650', '#4a3a55'], warren: ['#a86b45', '#7a4833', '#d09a68'], nautilus: ['#e2d6b6', '#c0b898', '#bd6f5e'], arch: ['#c795a8', '#9d92bd', '#6a4f70'], egg: ['#8c9452', '#a9dcc9', '#5f6a3c'], swell: ['#e08a5e', '#bb5540', '#5e1f24'], eddy: ['#eec065', '#c98a34', '#5a4d4c'] };
+const BITS = { root: ['#c9925e', '#8f5f45', '#5a3b34'], levi: ['#f1e7cb', '#d3c5a0', '#8f8a78'], fault: ['#b98ba3', '#8478a6', '#6a4f70', '#f0a077'], garnet: ['#bd444f', '#94293f', '#efb09c'], plume: ['#eda35c', '#c65a38', '#6b2f33'], dynamo: ['#e2ab5a', '#8f8178', '#5a4d4c'], centre: ['#e9d3a0', '#c9935a', '#8a4650', '#4a3a55'], warren: ['#a86b45', '#7a4833', '#d09a68'], nautilus: ['#e2d6b6', '#c0b898', '#bd6f5e'], arch: ['#c795a8', '#9d92bd', '#6a4f70'], egg: ['#8c9452', '#a9dcc9', '#5f6a3c'], swell: ['#e08a5e', '#bb5540', '#5e1f24'], eddy: ['#eec065', '#c98a34', '#5a4d4c'], binary: ['#cfe0f8', '#8db0e0', '#33466f'], giant: ['#e08a80', '#b5455a', '#ffd2b4'], lens: ['#eef6e6', '#a9b09c', '#22332f'] };
 export const chunks = id => BITS[id] || BITS.root;

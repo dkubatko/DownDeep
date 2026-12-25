@@ -35,7 +35,7 @@ export class World {
   drain() { const e = this.events; this.events = []; return e; }
 
   // ------------------------------------------------------------ saving: only ever between turns
-  dump() { const { top, next, id, turn, boss, starts, gen, marks, hull, deep, hits, used, hurtBoss, items, arenaAt, dry, by, log, left, q, fellAll, foes, seams, fires, mo, col, state } = this, at = state === 'hole' || state === 'out' ? state : undefined; return JSON.parse(JSON.stringify({ top, next, id, turn, boss, starts, gen, marks, hull, deep, hits, used, hurtBoss, items, arenaAt, dry, by, log, left, q, fellAll, foes, seams, fires, mo, col, at, rocks: [...this.rocks.values()], a: this.rng.s, b: this.luck.s })); }
+  dump() { const { top, next, id, turn, boss, starts, gen, marks, hull, deep, hits, used, hurtBoss, items, arenaAt, dry, by, log, left, q, fellAll, foes, seams, fires, mo, col, hid, state } = this, at = state === 'hole' || state === 'out' ? state : undefined; return JSON.parse(JSON.stringify({ top, next, id, turn, boss, starts, gen, marks, hull, deep, hits, used, hurtBoss, items, arenaAt, dry, by, log, left, q, fellAll, foes, seams, fires, mo, col, hid, at, rocks: [...this.rocks.values()], a: this.rng.s, b: this.luck.s })); }
   load(d) { const { rocks, a, b, at, ...o } = JSON.parse(JSON.stringify(d)); Object.assign(this, o); if (at) this.state = at; this.rng.s = a; this.luck.s = b; for (const r of rocks) { this.rocks.set(r.id, r); for (const [c, y] of r.cells) this.grid.set(key(c, y), r); } this.poles = [...this.rocks.values()].filter(r => r.kind === 'pole'); this.items = this.items.filter(q => q.kind === 'ore'); this.by ||= {}; this.log ||= []; this.fires ||= []; this.mo ||= 0; this.col ??= null; this.left ||= 0; this.q ||= { blast: 0, arc: 0 }; const b0 = this.boss; if (b0) { if (!START[b0.id] || !b0.v) { const k = b0.hp / b0.max; this.meet(); this.boss.hp = Math.max(1, Math.round(this.boss.max * k)); if (this.boss.seg) this.boss.seg = this.boss.seg.map(h => h * k); this.drain(); } else this.body = bodyOf(b0); } }
 
   // ------------------------------------------------------------ the ground
@@ -78,7 +78,7 @@ export class World {
       const c = R.int(COLS), r = r0 + R.int(n), me = new Set(); if (!lone(c, r, me)) continue; const size = Math.round((Q.size[0] + R.int(Q.size[1] - Q.size[0] + 1)) * wide); let m = lay(c, r, me);
       for (let j = 0; j < 16 * wide && m < size; j++) { const q = R.pick(R.pick([...me]).cells), d = R.pick(NEAR), x = q[0] + d[0], y = q[1] + d[1]; if (lone(x, y, me)) m += lay(x, y, me); }
       for (const q of me) if (q.tri) { const [x, y] = q.cells[0], S = SIDES.filter(([a, b]) => this.at(x + a, y + b)), fit = [1, 2, 3, 4].filter(k => S.every(([a, b]) => LEGS[k].includes(a + ',' + b))); q.tri = fit.length ? R.pick(fit) : 0; }      // turned so that every rock beside it has a whole side to hold
-      if (z.id === 'halo' && R.next() < .5) for (const q of me) q.veil = true;                                       // dark matter: a whole clump of it
+      if (z.id === 'halo' && (this.hid = !this.hid)) for (const q of me) q.veil = true;                                       // dark matter: a whole clump of it
       if (z.id === 'outer') continue; const l = [...me], top = Math.min(...l.map(q => q.cells[0][1])), W = l.map(q => 1 + (q.cells[0][1] - top) * Q.bury); let x = R.next() * W.reduce((a, b) => a + b, 0), an = l[l.length - 1]; for (let j = 0; j < l.length; j++) { x -= W[j]; if (x < 0) { an = l[j]; break; } } an.deep = true;
     }
     if (z.id === 'outer') for (const r of made) { r.deep = false; r.kind = 'float'; r.tri = 0; r.dir = R.next() < .5 ? -1 : 1; }
@@ -102,7 +102,7 @@ export class World {
   orbits(r0, n, i, base, path) {
     const R = this.rng; let have = 0; for (let t = 0, put = 0; t < 12 && put < 2; t++) {
       const s = n >= 5 && R.next() < .3 ? 2 : 1; if (n < s + 2) continue; const c = 1 + R.int(COLS - s - 1), r = r0 + 1 + R.int(n - s - 1), hub = []; for (let y = 0; y < s; y++) for (let x = 0; x < s; x++) hub.push([c + x, r + y]); const L = this.ring(hub); if ([...hub, ...L].some(([x, y]) => this.at(x, y) || path.has(key(x, y)))) continue; put++;
-      const h = this.add(hub, { zone: i, deep: true, orb: R.next() < .5 ? -1 : 1, hp: base * (s > 1 ? 3 : 1.5) * R.range(.9, 1.15) }), m = s > 1 ? 5 + R.int(2) : 3 + R.int(2), at = R.int(L.length); for (let j = 0; j < m; j++) { const q = L[(at + Math.round(j * L.length / m)) % L.length]; this.add([[...q]], { zone: i, kind: 'moon', hub: h.id, hp: base * R.range(.7, 1) }); } for (const q of L) path.add(key(...q)); have += hub.length + m;
+      const h = this.add(hub, { zone: i, deep: true, orb: R.next() < .5 ? -1 : 1, hp: base * (s > 1 ? 3 : 1.5) * R.range(.9, 1.15) }), m = s > 1 ? 5 + R.int(2) : 3 + R.int(2), at = R.int(L.length); for (let j = 0; j < m; j++) { const q = L[(at + Math.round(j * L.length / m)) % L.length]; this.add([[...q]], { zone: i, kind: 'moon', hub: h.id, hp: base * R.range(.5, .75) }); } for (const q of L) path.add(key(...q)); have += hub.length + m;
     } return have;
   }
   // the cells round a rock, clockwise from its top left corner

@@ -123,7 +123,7 @@ export const TURN = {
   // the current jumps to the other pole
   dynamo(b, w) { climb(b, w, 25); b.live *= -1; w.emit('jump', { b }); if (b.turn % 2 === 0) w.drop(2 + w.luck.int(3), w.top + 3 + w.luck.int(4), { kind: 'float', dir: b.live }); return .6; },
   // round one another, a sixth of a turn at a time. One that has gone out is lit again by the other
-  binary(b, w) { climb(b, w, 22); b.spin += b.dir * PI / 3; b.bits.forEach((q, i) => { if (q.hp > 0 || --q.out > 0) return; q.hp = q.max * .45; b.hp += q.hp; w.emit('relit', { b, i }); }); w.emit('turned', { b }); if (b.turn % 2 === 0) w.drop(w.luck.pick([0, 1, 5, 6]), w.top + 2 + w.luck.int(3), { deep: true }); return .6; },
+  binary(b, w) { climb(b, w, 22); b.spin += b.dir * PI / 3; b.bits.forEach((q, i) => { if (q.hp > 0 || --q.out > 0) return; q.hp = q.max * .35; b.hp += q.hp; w.emit('relit', { b, i }); }); w.emit('turned', { b }); if (b.turn % 2 === 0) w.drop(w.luck.pick([0, 1, 5, 6]), w.top + 2 + w.luck.int(3), { deep: true }); return .6; },
   // takes back a little of what it lost, and grows by it
   giant(b, w) { climb(b, w, 15); const got = min(b.max - b.hp, b.max * (w.heat >= 2 ? .055 : .045)); b.hp += got; w.emit('mend', { b, n: 1, got, from: [] }); if (b.turn % 2 === 0) w.drop(w.luck.pick([0, 1, 5, 6]), w.top + 2 + w.luck.int(3), { deep: true }); return .5; },
   // slips away to another column, unseen again

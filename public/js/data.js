@@ -17,9 +17,9 @@ export const CENTRE = 6371000, UNDER = 5;                     // UNDER: rows of 
 // To add a layer, add it here, its guardian to BOSSES, its strength to HP.at, its ground to GROUND, SHAPES (sim.js), PAINT (scene.js) and grain (rock.js)
 export const LY = 9.4607e15, HOLE = ZONES.length;
 export const SPACE = [
-  { id: 'disc', name: 'Accretion disc', from: 1.2e10, to: 5 * LY, rows: 34, bg: '#101b33', rock: '#a9c1e6', deep: '#3b5587', ink: '#13203c', inkDeep: '#f0f4fb', sky: ['#24406e', '#070b18'], glow: '#cfe0ff', hues: ['#a9c1e6', '#9ab3dc', '#b9ceee'], line: 'Rubble, circling the hole you came out of.' },
-  { id: 'arms', name: 'Spiral arms', from: 5 * LY, to: 5e4 * LY, rows: 36, bg: '#32143a', rock: '#dd93b5', deep: '#6d3a74', ink: '#3a1030', inkDeep: '#fbeaf3', sky: ['#5a2a63', '#130a1f'], glow: '#ffb7d0', hues: ['#dd93b5', '#cf84a8', '#e8a6c3'], line: 'Dust and gas. Stars are being born in here.' },
-  { id: 'halo', name: 'Dark halo', from: 5e4 * LY, to: 1e6 * LY, rows: 36, bg: '#12211f', rock: '#b7bda9', deep: '#48584f', ink: '#1c2620', inkDeep: '#eef2e4', sky: ['#22332f', '#05090a'], glow: '#d6e6cf', hues: ['#b7bda9', '#a9b09c', '#c5cab8'], line: 'Most of what is here cannot be seen.' },
+  { id: 'disc', name: 'Accretion disc', from: 1.2e10, to: 5 * LY, rows: 34, bg: '#101b33', rock: '#a9c1e6', deep: '#3b5587', ink: '#13203c', inkDeep: '#f0f4fb', sky: ['#1b3159', '#060a16'], open: true, glow: '#cfe0ff', hues: ['#a9c1e6', '#9ab3dc', '#b9ceee'], line: 'Rubble, circling the hole you came out of.' },
+  { id: 'arms', name: 'Spiral arms', from: 5 * LY, to: 5e4 * LY, rows: 36, bg: '#32143a', rock: '#dd93b5', deep: '#6d3a74', ink: '#3a1030', inkDeep: '#fbeaf3', sky: ['#48224f', '#0e0718'], open: true, glow: '#ffb7d0', hues: ['#dd93b5', '#cf84a8', '#e8a6c3'], line: 'Dust and gas. Stars are being born in here.' },
+  { id: 'halo', name: 'Dark halo', from: 5e4 * LY, to: 1e6 * LY, rows: 36, bg: '#12211f', rock: '#b7bda9', deep: '#48584f', ink: '#1c2620', inkDeep: '#eef2e4', sky: ['#1a2925', '#040808'], open: true, glow: '#d6e6cf', hues: ['#b7bda9', '#a9b09c', '#c5cab8'], line: 'Most of what is here cannot be seen.' },
 ];
 export const LAYERS = [...ZONES, ...SPACE], LAST = LAYERS.length - 1, zoneAt = i => LAYERS[Math.min(i, LAST)], outside = i => i >= HOLE;
 export const depthAt = (i, k) => { const z = zoneAt(i); return outside(i) ? z.from * Math.pow(z.to / z.from, k) : z.from + (z.to - z.from) * Math.pow(k, 1.7); };
@@ -270,7 +270,7 @@ export const SHOP = {
   wind: { name: 'Dead man’s switch', text: () => 'Once per run, losing your last shield blasts the shaft clear and you carry on.', cost: [900] },
   swap: { name: 'Spare parts', text: () => 'Once per run, swap the gun parts you are offered.', cost: [900] },
 };
-export const CATCH = [14, 34, 58, 86], BANLEAST = 6, FIRSTWIN = 1000, PAY = [50, 25], PACK = { abil: 7, part: 3, dense: 2, level: 14 };                 // PACK: what you choose at the start when you begin at the black hole, and how far on you are. PAY: gems on the ledge, and how many more for every layer. CATCH: how near a shot must pass to pick something up. BANLEAST: abilities that must be left to be offered
+export const CATCH = [14, 34, 58, 86], BANLEAST = 6, FIRSTWIN = 1000, PAY = [50, 25], PACK = { abil: 8, part: 4, dense: 2, level: 17 };                 // PACK: what you choose at the start when you begin at the black hole, and how far on you are. PAY: gems on the ledge, and how many more for every layer. CATCH: how near a shot must pass to pick something up. BANLEAST: abilities that must be left to be offered
 
 // ---------------------------------------------------------------- what opens the other abilities. see: what you must have met to be told how. at(stats) counts toward n
 const down = id => s => s.beat.includes(id) ? 1 : 0;
@@ -306,7 +306,7 @@ export const BOSSES = [
   { id: 'plume', name: 'The Plume', text: 'It erupts after four turns. Do enough damage to calm it.', r: 60, hp: 1 },
   { id: 'dynamo', name: 'The Dynamo', text: 'Only the lit pole takes damage, and it pushes your shots aside.', r: 60, hp: 1 },
   { id: 'centre', name: 'The Centre', text: 'Its plates block your shots, and its pull bends them.', r: 72, hp: 1.1 },
-  { id: 'binary', name: 'The Binary', text: 'Put one star out, and the other lights it again three turns later. Put out both.', r: 36, hp: .9 },
+  { id: 'binary', name: 'The Binary', text: 'Put one star out, and the other lights it again three turns later. Put out both.', r: 36, hp: .8 },
   { id: 'giant', name: 'The Red Giant', text: 'It swells every turn. Every hit shrinks it.', r: 86, hp: .7 },
   { id: 'lens', name: 'The Lens', text: 'You cannot see it, but it bends your aiming line. Shoot where the line curls.', r: 40, hp: .9 },
 ];
@@ -329,13 +329,13 @@ export const heatHp = h => h >= 6 ? 1.28 : h >= 1 ? 1.12 : 1;
 
 // ---------------------------------------------------------------- balance
 // Strength of an ordinary rock where each layer begins; it climbs evenly between
-export const HP = { at: [4.2, 12, 32, 66, 135, 260, 485, 840, 1250, 1800, 2500], boss: 17 }, ROOM = [3, 3, 2, 2, 2, 2, 2];   // ROOM: rows of clear ground you are let fall to, layer by layer
+export const HP = { at: [4.2, 12, 32, 66, 135, 260, 485, 840, 900, 1100, 1380], boss: 17 }, ROOM = [3, 3, 2, 2, 2, 2, 2];   // ROOM: rows of clear ground you are let fall to, layer by layer
 // What the ground is made of, layer by layer. cover: the share of it that is rock. size: cells to a clump. bury: how far the rock that holds a clump
 // tends to sit behind the rest of it. dark: the odds of any other rock being fixed as well. Keep cover well under .55, or clumps run together
 export const GROUND = {
   soil: { cover: .42, size: [3, 6], bury: .2 }, lime: { cover: .44, size: [4, 8], bury: .4 }, granite: { cover: .47, size: [5, 9], bury: .6 }, upper: { cover: .45, size: [4, 8], bury: .8 },
   lower: { cover: .47, size: [4, 9], bury: 1 }, outer: { cover: .42, size: [2, 5], bury: 0 }, inner: { cover: .49, size: [5, 10], bury: 1, dark: .06 },
-  disc: { cover: .42, size: [2, 5], bury: .3 }, arms: { cover: .45, size: [4, 8], bury: .6 }, halo: { cover: .45, size: [4, 9], bury: .5 },
+  disc: { cover: .38, size: [2, 5], bury: .3 }, arms: { cover: .45, size: [4, 8], bury: .6 }, halo: { cover: .45, size: [4, 9], bury: .5 },
 };
 // Once you have been through a layer it may be different ground the next time. Never the same twice in one run. not: the layers it does not suit
 const FLOATS = [5, 7];
