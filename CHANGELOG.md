@@ -5,19 +5,38 @@ reads it, and only tagged releases go live (README, Releasing).
 
 ## Unreleased
 
+## 1.7.0 (2026-12-26)
+
 **Gun parts are trades now.** Every part changes how your gun behaves, and what it costs comes out of that same change. No part is simply more damage any more, so which ones you put on, and whether you want one at all, is a real choice. Each one is a single idea in a sentence or two, mostly in halves, doubles and triples. Every gun has six: three from the start, three to unlock by playing it.
 
 - **Steel shot.** Boulder casts three balls into one. Bank shot starts weak and pays off after the side walls. Mirror fire adds two balls but splits your aim. Tungsten tip goes straight through rock and weakens each time. Turnabout calls every ball straight home through everything, for the bounces it had left. Backstop is now Trapdoor: balls fall through the floor and come in again at the top. Lodestone and Hard landing are gone, and Mirror fire and Tungsten tip no longer need unlocking.
 - **Heavy slug.** Gathering starts weaker and grows with every rock. Spring steel lands more often with smaller shockwaves. Depth charge saves its shockwave for where the slug stops. Sledgehammer sends a blow to dark rock into everything joined to it. Aftershock holds all shockwaves until the turn ends, then strikes twice. Dead weight goes easy on the first rock and hard on the next.
 - **Scatter.** Second barrel is two smaller shots, each aimed. Muzzle blast turns a quarter of the pellets into a blast at the top. Rubber starts at half strength. Flechettes go through one rock and stop in the next. Full choke rewards a tight spread and punishes a wide one. Point blank makes pellets stick and burst together.
-- **Needles.** Barbs do little going in and a lot coming out. Fuse explodes instead of being pulled back. Pincushion narrows the row, Tripwire widens it. Core sample needs dark rock. Thread ties rocks together, so hurting one hurts them all, at half the damage.
-- **Light.** Kindling burns shorter but feeds on what it breaks. Burning point wants to stay on one rock. Fork splits instead of reflecting. Silvered walls end the beam at rock. Wide lens trades damage for width, Flashover trades burning time for an explosion. Afterglow is gone.
+- **Needles.** Barbs do little going in and a lot coming out. Fuse explodes instead of being pulled back. Pincushion narrows the row, Tripwire widens it. Core sample needs dark rock. Thread does no damage to rock on the way in but ties it together: on the way out, hurting one rock hurts all of them, at half the damage. You see the cords.
+- **Light.** Kindling burns shorter but feeds on what it breaks. Burning point wants to stay on one rock. Fork splits instead of reflecting. Silvered walls end the beam at rock. Wide lens trades damage to rock for width, Flashover trades burning time for an explosion. Afterglow is gone.
 - **Comet.** Flare spends heat on an explosion. Burn through stops bouncing once it is hot. Twin is two lighter comets. Ember heats slower and keeps it. Friction heats on walls and not on rock. Tail burns what it passes and hits less hard. Lodestone and Trapdoor are gone here.
 - You can see how strong a shot is: a weak one is small, a strong one large with a hot rim, a needle that now does more is orange. A comet that burns through has a white core.
 - Rock further down is a little softer, because parts no longer add up to so much damage.
 - Starting at the black hole, you choose your parts one by one and can stop whenever you like.
 - The aiming line shows both halves of a forked beam, both comets, and a ball that comes in again at the top.
 - Every moving picture of a part or an ability has been gone over. Shots leave from the muzzle and fly on until they are home or out of the picture, nothing is cut off at the edge, and the numbers stand beside the shot instead of on top of it.
+
+**Abilities look like what they do.**
+
+- Cinders burn: the sides of the rock around the gap glow and give off sparks, and flare up when they bite.
+- Geyser is a jet of water, and the Vent's eruption is one of lava. Hot seam is a column of heat with flames rising in it. The drill of Drill bit and Auger is a drill.
+- Tremor shakes the rock and brings dust down from under it. Acid and Echo work inside the rock they hurt. Fracture, Frost, Undercut and Prospector break things into splinters.
+- Every explosion has a torn edge and a hot middle.
+- The pictures on the cards show the same.
+
+**Guardians**
+
+- No gun part leaves you half as strong against a guardian any more. Core sample, Thread and Wide lens only give up damage to rock.
+
+**Fixed**
+
+- With needles, the bright part of the aim could reach a little too far when the line only just touched the corner of a rock.
+- Burn through starts at the eighth hit with Friction too, not at the next wall.
 
 ## 1.6.4 (2026-12-26)
 

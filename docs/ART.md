@@ -43,3 +43,9 @@ Colours live in `data.js` (ZONES) and `demos.js` (TINT).
 - A gun keeps its shape: only its two metals change. Gold runs in cracks, iron from the sky has its grain, and something black gets a rim of light, or it is lost against the dark.
 - A shot is one thing you can name at a glance at the size of a pea. Under that size it is one flat colour.
 - A trail is two things. The streak hangs on the shot: one shape with one gradient. The grains do not: each is left in the shaft where the shot was and lives its own life there (dust falls, embers rise and cool, flakes sink and turn, waves spread). Nothing that is loose may ride along with the shot. Fewer grains when the air is full. On pale ground both are drawn toward ink.
+
+## What abilities do to the ground
+- All of it is drawn in `fx.js`, once, for the shaft and for the cards. A new ability starts there, not with a circle.
+- An effect belongs to something: a rock's side, the inside of a rock, a column, the way a blow went. Nothing hangs in the air as a sign: no stars, no rings, no wavy lines, no outline round a rock.
+- It looks like the thing it is named after, and is gone when that would be. Fire is an uneven burning edge with sparks, not three flames.
+- What breaks is shown by its pieces.
