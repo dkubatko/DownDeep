@@ -151,8 +151,8 @@ export const MODS = {
   shot: {
     boulder: { name: 'Boulder', text: 'Three of your balls become one boulder. It hits as hard as all three, and rolls through rock it breaks.' },
     mirror: { name: 'Mirror fire', text: 'You fire two more balls, but every other one flies the mirrored way.' },
-    round: { name: 'Turnabout', text: 'Once a turn, tap to call every ball straight home. On the way they go through everything, at triple damage.', goal: { text: 'Hit 40 times in one turn, 40 times', n: 40 } },
     pierce: { name: 'Tungsten tip', text: 'Balls go straight through rock instead of bouncing off it, a fifth weaker each time.' },
+    round: { name: 'Turnabout', text: 'Once a turn, tap to call every ball straight home. On the way they go through everything, at triple damage.', goal: { text: 'Hit 40 times in one turn, 40 times', n: 40 } },
     bank: { name: 'Bank shot', text: 'Balls start at half the damage. Each side wall they hit adds another half, up to triple.', goal: { text: 'Break 200 rocks after a bounce off a side wall', n: 200 } },
     back: { name: 'Trapdoor', text: 'Balls fall through the floor instead of bouncing off it, and come in again at the top. Twice.', goal: { text: 'Break 10 rocks in one turn, 30 times', n: 30 } },
   },
