@@ -5,6 +5,10 @@ reads it, and only tagged releases go live (README, Releasing).
 
 ## Unreleased
 
+## 1.6.3 (2026-12-26)
+
+- Share a run from its results page. In Telegram you pick a chat and it arrives as a picture with a Play button; elsewhere your phone's share sheet opens with the same picture. It shows how far you got, your gun, and the parts and abilities you had.
+
 ## 1.6.2 (2026-12-26)
 
 - With all your ability slots taken, a level can go into removing an ability instead of choosing a card. Its slot is free for something new, and it is not offered again in that run.

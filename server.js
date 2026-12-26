@@ -12,7 +12,8 @@ import { makeBot } from './telegram.js';
 
 const HERE = fileURLToPath(new URL('.', import.meta.url)), ROOT = join(HERE, 'public'), PORT = +process.env.PORT || 8460;
 const LOGS = process.env.LOGS || join(HERE, 'logs'), FILE = join(LOGS, 'runs.jsonl'), MOVED = /^https:\/\/[a-z0-9.-]+$/i.test(process.env.MOVED_TO || '') ? process.env.MOVED_TO : '';
-const accounts = makeAccounts({ data: process.env.DATA || LOGS }), bot = makeBot();
+const PUBLIC = /^https:\/\/[a-z0-9.-]+$/i.exec((process.env.PUBLIC_URL || '').replace(/\/+$/, ''))?.[0];
+const bot = makeBot(), accounts = makeAccounts({ data: process.env.DATA || LOGS, share: bot.share });
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json', '.txt': 'text/plain; charset=utf-8' };
 
 // One name for the whole set of files. The page asks for everything under /v/<name>/, so a phone can never mix old files with new
@@ -24,7 +25,7 @@ async function version() {
 }
 // the release: the newest numbered heading in CHANGELOG.md
 const RELEASE = await readFile(join(HERE, 'CHANGELOG.md'), 'utf8').then(t => /^## (\d+\.\d+\.\d+)/m.exec(t)?.[1] || null, () => null);
-const page = async v => (await readFile(join(ROOT, 'index.html'), 'utf8')).replace(/(href|src)="(style\.css|js\/|static\/archivo)/g, `$1="v/${v}/$2`).replace('<html lang="en">', MOVED ? `<html lang="en" data-moved="${MOVED}">` : '$&');
+const page = async v => (await readFile(join(ROOT, 'index.html'), 'utf8')).replace(/(href|src)="(style\.css|js\/|static\/archivo)/g, `$1="v/${v}/$2`).replace('</head>', PUBLIC ? `<meta property="og:image" content="${PUBLIC}/static/icon-512.png">\n</head>` : '$&').replace('<html lang="en">', MOVED ? `<html lang="en" data-moved="${MOVED}">` : '$&');
 
 const note = (req, res) => {
   const parts = []; let n = 0; req.on('error', () => {});
@@ -36,7 +37,7 @@ const packed = new Map();                                      // gzipped once p
 const server = http.createServer(async (req, res) => {
   try {
     const url = new URL(req.url, 'http://x'); let path = decodeURIComponent(url.pathname);
-    if (await bot.hook(req, res)) return;
+    if (await bot.hook(req, res) || bot.picture(req, res)) return;
     if (/^\/(api|auth)\//.test(path) && await accounts(req, res, url)) return;
     if (req.method === 'POST' && path === '/log') return note(req, res);
     if (req.method !== 'GET' && req.method !== 'HEAD') return void res.writeHead(405).end();

@@ -9,7 +9,7 @@ const inTelegram = /(^#|&)tgWebAppData=/.test(location.hash);
 export const acct = { signin: false, live: false, tg: null };
 let token = null, app = null, waiting = false, choosing = false, busy = false, stale = false, timer = 0, changes = 0, last = 0;
 
-const ask = (path, { method = 'GET', body, ...o } = {}) => fetch(path, {
+export const ask = (path, { method = 'GET', body, ...o } = {}) => fetch(path, {
   method, credentials: 'same-origin', cache: 'no-store',
   headers: { ...(body ? { 'Content-Type': 'application/json' } : {}), ...(token ? { Authorization: 'Bearer ' + token } : {}) },
   body: body && JSON.stringify(body), ...o,
