@@ -17,6 +17,7 @@ reads it, and only tagged releases go live (README, Releasing).
 - Rock further down is a little softer, because parts no longer add up to so much damage.
 - Starting at the black hole, you choose your parts one by one and can stop whenever you like.
 - The aiming line shows both halves of a forked beam, both comets, and a ball that comes in again at the top.
+
 ## 1.6.3 (2026-12-26)
 
 - Share a run from its results page. In Telegram you pick a chat and it arrives as a picture with a Play button; elsewhere your phone's share sheet opens with the same picture. It shows how far you got, your gun, and the parts and abilities you had.
