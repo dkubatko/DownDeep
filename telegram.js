@@ -14,6 +14,15 @@ export function makeBot({ env = process.env, get = fetch, log = console } = {}) 
   const on = !!TOKEN && PUBLIC.startsWith('https://'), ADDRESS = PUBLIC + '/api/telegram', secret = createHmac('sha256', TOKEN || 'none').update('down-deep webhook').digest('hex');
   const call = async (method, body = {}) => { const r = await get(`${API}/bot${TOKEN}/${method}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: AbortSignal.timeout(10e3) }), o = await r.json(); if (!o.ok) throw new Error(`${method}: ${o.description}`); return o.result; };
 
+  // A picture can only be handed to Telegram inside a message. So it goes to the player's own chat with the bot, without a sound, and is taken back at once:
+  // what is left is its name at Telegram. Fails if the player never opened that chat
+  const upload = async (user, jpeg) => {
+    const f = new FormData(); f.set('chat_id', user); f.set('disable_notification', 'true'); f.set('photo', new Blob([jpeg], { type: 'image/jpeg' }), 'down-deep.jpg');
+    const o = await (await get(`${API}/bot${TOKEN}/sendPhoto`, { method: 'POST', body: f, signal: AbortSignal.timeout(6e3) })).json(); if (!o.ok) throw new Error('sendPhoto: ' + o.description);
+    const gone = () => call('deleteMessage', { chat_id: user, message_id: o.result.message_id }); gone().catch(gone).catch(e => log.error('share:', String(e?.message || e).replaceAll(TOKEN, '…')));
+    return o.result.photo.at(-1).file_id;
+  };
+
   // what to say to an update, or null. An in-chat play button only exists in private chats
   function answer(u) {
     const m = u?.message; if (m?.chat?.type !== 'private' || !/^\/start(@\w+)?(\s|$)/.test(m.text || '')) return null;
@@ -26,8 +35,8 @@ export function makeBot({ env = process.env, get = fetch, log = console } = {}) 
     let u = null; try { const l = []; let n = 0; for await (const d of req) { if ((n += d.length) > MAX) throw 0; l.push(d); } u = JSON.parse(Buffer.concat(l)); } catch {}
     const a = answer(u); res.writeHead(200, a ? { 'Content-Type': 'application/json' } : {}).end(a ? JSON.stringify(a) : undefined); return true;
   }
-  // A picture of a run, as a message the player picks a chat for (Telegram.WebApp.shareMessage). Telegram fetches the picture from here, so it is kept
-  // for an hour, in memory, under a name nobody can guess. One a player: the next takes its place
+  // A picture of a run, as a message the player picks a chat for (Telegram.WebApp.shareMessage). If it can't be uploaded, Telegram fetches it from here: it is
+  // kept for an hour, in memory, under a name nobody can guess. One a player: the next takes its place. A fetch has been seen to stop after 89 KB, so it is small
   const shots = new Map(); let me = null;
   async function share(user, { image, text } = {}) {
     if (!on) return null; const jpeg = Buffer.from(String(image || ''), 'base64'), said = String(text || '').replace(/\s+/g, ' ').slice(0, 200);
@@ -35,8 +44,9 @@ export function makeBot({ env = process.env, get = fetch, log = console } = {}) 
     let link = PUBLIC + '/';
     try {
       me ||= await call('getMe'); link = `https://t.me/${me.username}${me.has_main_web_app ? '?startapp' : ''}`;
-      const name = randomBytes(18).toString('base64url'), url = `${PUBLIC}/shared/${name}.jpg`; for (const [k, q] of shots) if (q.user === user || Date.now() > q.until || shots.size >= MANY) shots.delete(k); shots.set(name, { user, jpeg, until: Date.now() + KEEP });
-      const m = await call('savePreparedInlineMessage', { user_id: +user, result: { type: 'photo', id: name.slice(0, 16), photo_url: url, thumbnail_url: url, photo_width: 1080, photo_height: 1350, caption: said, reply_markup: { inline_keyboard: [[{ text: 'Play', url: link }]] } }, allow_user_chats: true, allow_group_chats: true, allow_channel_chats: true });
+      const name = randomBytes(18).toString('base64url'), file = await upload(user, jpeg).catch(e => { log.error('share:', String(e?.message || e).replaceAll(TOKEN, '…')); return null; }); let photo = { photo_file_id: file };
+      if (!file) { const url = `${PUBLIC}/shared/${name}.jpg`; for (const [k, q] of shots) if (q.user === user || Date.now() > q.until || shots.size >= MANY) shots.delete(k); shots.set(name, { user, jpeg, until: Date.now() + KEEP }); photo = { photo_url: url, thumbnail_url: url, photo_width: 864, photo_height: 1080 }; }
+      const m = await call('savePreparedInlineMessage', { user_id: +user, result: { type: 'photo', id: name.slice(0, 16), ...photo, caption: said, reply_markup: { inline_keyboard: [[{ text: 'Play', url: link }]] } }, allow_user_chats: true, allow_group_chats: true, allow_channel_chats: true });
       return { id: m.id, link };
     } catch (e) { log.error('share:', String(e?.message || e).replaceAll(TOKEN, '…')); return { id: null, link }; }
   }

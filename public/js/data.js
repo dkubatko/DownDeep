@@ -178,7 +178,7 @@ export const MODS = {
     fuse: { name: 'Fuse', text: 'Needles explode where they stuck, instead of being pulled back.' },
     pins: { name: 'Pincushion', text: 'The row is half as wide. Every needle in a rock makes pulling them out of it hurt 25% more.', goal: { text: 'Put 4 needles into one rock, 40 times', n: 40 } },
     core: { name: 'Core sample', text: 'Needles do half the damage to rock, until they hit dark rock. After that they do triple damage.', goal: { text: 'Hit dark rock 800 times', n: 800 } },
-    thread: { name: 'Thread', text: 'Going in, needles do no damage to rock, but tie it together. Coming out, hurting one rock hurts all of them, at half the damage.', goal: { text: 'Put needles into 5 rocks in one turn, 60 times', n: 60 } },
+    thread: { name: 'Thread', text: 'Going in, needles do no damage to rock, but tie it together. After that, hurting one rock hurts all of them, at half the damage.', goal: { text: 'Put needles into 5 rocks in one turn, 60 times', n: 60 } },
   },
   prism: {
     kindle: { name: 'Kindling', text: 'The beam burns a quarter shorter. Every rock it breaks adds half a second, up to three.' },

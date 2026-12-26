@@ -16,3 +16,10 @@ const unh = (h, s, l) => { h = (h % 360 + 360) % 360; const c = (1 - Math.abs(2 
 const turn = (h, to, by) => { const d = ((to - h + 540) % 360) - 180; return h + Math.sign(d) * Math.min(Math.abs(d), by); }, memo = {};
 export const shade = (h, k) => memo['s' + h + k] ||= (() => { const [a, s, l] = hsl(h); return unh(turn(a, 285, 34 * k), clamp(s * (1 + .1 * k)), l * (1 - .52 * k)); })();
 export const light = (h, k) => memo['l' + h + k] ||= (() => { const [a, s, l] = hsl(h); return unh(turn(a, 48, 22 * k), clamp(s * (1 + .12 * k)), l + (1 - l) * .62 * k); })();
+// a walk round a closed shape with rounded corners, given as [x, y, how round]: points a step apart, each with the way in (nx, ny) and how far along it is (s)
+export function walk(P, step = 2.4) {
+  const n = P.length, Q = [], unit = (a, b) => { const x = b[0] - a[0], y = b[1] - a[1], l = Math.hypot(x, y) || 1; return [x / l, y / l]; }, to = (x, y) => { const l = Q[Q.length - 1]; if (l && Math.hypot(x - l.x, y - l.y) < .05) return; Q.push({ x, y }); };
+  const C = P.map((p, i) => { const u = unit(P[(i + n - 1) % n], p), v = unit(p, P[(i + 1) % n]), a = Math.acos(clamp(u[0] * v[0] + u[1] * v[1], -1, 1)), l = p[2] * Math.tan(a / 2); return { p, a, A: [p[0] - u[0] * l, p[1] - u[1] * l], B: [p[0] + v[0] * l, p[1] + v[1] * l], l: p[2] * a }; });
+  C.forEach((q, i) => { const w = Math.cos(q.a / 2), m = Math.max(2, Math.ceil(q.l / step)); for (let j = 0; j <= m; j++) { const t = j / m, a = (1 - t) ** 2, b = 2 * w * t * (1 - t), e = t * t, d = a + b + e; to((a * q.A[0] + b * q.p[0] + e * q.B[0]) / d, (a * q.A[1] + b * q.p[1] + e * q.B[1]) / d); } const N = C[(i + 1) % n].A, L = Math.hypot(N[0] - q.B[0], N[1] - q.B[1]), k = Math.ceil(L / step); for (let j = 1; j < k; j++) to(lerp(q.B[0], N[0], j / k), lerp(q.B[1], N[1], j / k)); });
+  if (Math.hypot(Q[0].x - Q[Q.length - 1].x, Q[0].y - Q[Q.length - 1].y) < .05) Q.pop(); let s = 0; Q.forEach((q, i) => { const a = Q[(i + Q.length - 1) % Q.length], b = Q[(i + 1) % Q.length], [x, y] = unit([a.x, a.y], [b.x, b.y]); q.nx = -y; q.ny = x; q.s = s; s += Math.hypot(b.x - q.x, b.y - q.y); }); return Q;
+}

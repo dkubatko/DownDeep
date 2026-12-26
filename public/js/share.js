@@ -44,9 +44,13 @@ export async function card(run, { d, Z, Q, a }) {
   return cv;
 }
 
+// the picture as a file. For Telegram it is made small, however much this phone's own encoder likes to spend
+const jpeg = (cv, q) => new Promise(ok => cv.toBlob(ok, 'image/jpeg', q));
+async function file(cv) { if (!acct.tg) return jpeg(cv, .9); const s = document.createElement('canvas'), c = s.getContext('2d'); s.width = 864; s.height = 1080; c.imageSmoothingQuality = 'high'; c.drawImage(cv, 0, 0, 864, 1080); let b; for (const q of [.86, .78, .7, .6, .5, .4]) { b = await jpeg(s, q); if (b && b.size < 64e3) break; } return b; }
+
 // what the button does, once the picture is there
 export function sharing(run, o) {
-  const text = words(run, o.d); let blob = null; const ready = card(run, o).then(cv => new Promise(ok => cv.toBlob(b => ok(blob = b), 'image/jpeg', .88))).catch(() => null);
+  const text = words(run, o.d); let blob = null; const ready = card(run, o).then(file).then(b => blob = b).catch(() => null);
   const plain = link => acct.tg.openTelegramLink(`https://t.me/share/url?url=${encodeURIComponent(link)}&text=${encodeURIComponent(text)}`);
   return async say => {
     if (acct.tg) {
@@ -59,8 +63,8 @@ export function sharing(run, o) {
       } catch { plain(link); }
       return;
     }
-    const file = blob && new File([blob], 'down-deep.jpg', { type: 'image/jpeg' }), all = `${text} ${SITE()}`;
-    try { if (file && navigator.canShare?.({ files: [file] })) return void await navigator.share({ files: [file], text: all }); if (navigator.share) return void await navigator.share({ text, url: SITE() }); } catch (e) { if (e?.name === 'AbortError') return; }
+    const pic = blob && new File([blob], 'down-deep.jpg', { type: 'image/jpeg' }), all = `${text} ${SITE()}`;
+    try { if (pic && navigator.canShare?.({ files: [pic] })) return void await navigator.share({ files: [pic], text: all }); if (navigator.share) return void await navigator.share({ text, url: SITE() }); } catch (e) { if (e?.name === 'AbortError') return; }
     try { await navigator.clipboard.writeText(all); say('Copied. Paste it to a friend.'); } catch { say('Your browser cannot share this.'); }
   };
 }

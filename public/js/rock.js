@@ -1,18 +1,19 @@
 // Rock. Each piece is painted once, with its light, shade, hatching, bolts and cracks, then stamped every frame.
 import { CELL } from './data.js';
-import { TAU, alpha, light, shade, h2 } from './pen.js';
+import { TAU, alpha, light, shade, h2, walk } from './pen.js';
 export const PAD = 11;
 // Every rock is cut to the same measure: GAP short of its cells, and ROUND at the corners. A triangle is that same square cut corner to corner: its sides are as long as a
 // square's. Its two sharp corners take a smaller radius, so that rounding costs a side as much there as at a right angle
 const GAP = 1.5, ROUND = 5.5, SHARP = ROUND * Math.tan(Math.PI / 8);
 // the outline of a rock: rounded cells, run together where they touch
-export function outline(cells, tri, r = ROUND, g = GAP) {
-  const p = new Path2D(), has = (c, y) => cells.some(q => q[0] === c && q[1] === y);
-  if (tri) { const a = g, b = CELL - g, P = tri === 1 ? [[a, b], [a, a], [b, b]] : tri === 2 ? [[b, b], [a, b], [b, a]] : tri === 3 ? [[a, a], [b, a], [a, b]] : [[b, a], [b, b], [a, a]]; p.moveTo((P[0][0] + P[2][0]) / 2, (P[0][1] + P[2][1]) / 2); for (let i = 0; i < 3; i++) p.arcTo(P[i][0], P[i][1], P[(i + 1) % 3][0], P[(i + 1) % 3][1], i ? r * SHARP / ROUND : r); p.closePath(); return p; }      // the right angle first
-  const n = cells.length; if (n === 1) { p.roundRect(g, g, CELL - 2 * g, CELL - 2 * g, r); return p; }
+export function outline(cells, tri, r = ROUND, g = GAP) { const p = new Path2D(), P = corners(cells, tri, r, g), m = P.length; p.moveTo((P[m - 1][0] + P[0][0]) / 2, (P[m - 1][1] + P[0][1]) / 2); for (let i = 0; i < m; i++) p.arcTo(P[i][0], P[i][1], P[(i + 1) % m][0], P[(i + 1) % m][1], P[i][2]); p.closePath(); return p; }
+// its corners, clockwise, and how round each is
+export function corners(cells, tri, r = ROUND, g = GAP) {
+  const has = (c, y) => cells.some(q => q[0] === c && q[1] === y);
+  if (tri) { const a = g, b = CELL - g; return (tri === 1 ? [[a, b], [a, a], [b, b]] : tri === 2 ? [[b, b], [a, b], [b, a]] : tri === 3 ? [[a, a], [b, a], [a, b]] : [[b, a], [b, b], [a, a]]).map((q, i) => [...q, i ? r * SHARP / ROUND : r]); }      // the right angle first
   const E = new Map(); for (const [c, y] of cells) { const x0 = c, x1 = c + 1, y0 = y, y1 = y + 1; if (!has(c, y - 1)) E.set(x0 + ',' + y0 + ',0', [x0, y0, x1, y0, 0]); if (!has(c + 1, y)) E.set(x1 + ',' + y0 + ',1', [x1, y0, x1, y1, 1]); if (!has(c, y + 1)) E.set(x1 + ',' + y1 + ',2', [x1, y1, x0, y1, 2]); if (!has(c - 1, y)) E.set(x0 + ',' + y1 + ',3', [x0, y1, x0, y0, 3]); }
   let e = E.values().next().value; const first = e, V = []; do { let nx = null; for (const t of [1, 0, 3]) { const d = (e[4] + t) % 4; if ((nx = E.get(e[2] + ',' + e[3] + ',' + d))) break; } if (nx[4] !== e[4]) V.push([e[2], e[3], e[4], nx[4]]); e = nx; } while (e !== first);
-  const D = [[0, 1], [-1, 0], [0, -1], [1, 0]], P = V.map(([x, y, a, b]) => [x * CELL + (D[a][0] + D[b][0]) * g, y * CELL + (D[a][1] + D[b][1]) * g]), m = P.length; p.moveTo((P[m - 1][0] + P[0][0]) / 2, (P[m - 1][1] + P[0][1]) / 2); for (let i = 0; i < m; i++) p.arcTo(P[i][0], P[i][1], P[(i + 1) % m][0], P[(i + 1) % m][1], r); p.closePath(); return p;
+  const D = [[0, 1], [-1, 0], [0, -1], [1, 0]]; return V.map(([x, y, a, b]) => [x * CELL + (D[a][0] + D[b][0]) * g, y * CELL + (D[a][1] + D[b][1]) * g, r]);
 }
 // What holds a clump together: one body under all of it, a little wider than the rock on it (pad), so it shows as wide round the edge as it does in the gaps between.
 // Its line runs round the whole clump: every side that two of its rocks share is left out. Rows count from top. A hole in it is a loop of its own
@@ -62,7 +63,7 @@ export const worn = r => { const k = r.hp / r.max; return k > .72 ? 0 : k > .4 ?
 export function sprite(r, Z, px, shut = false) {
   if (px !== scale) { cache.clear(); scale = px; } const c0 = Math.min(...r.cells.map(c => c[0])), r0 = Math.min(...r.cells.map(c => c[1])), cells = r.cells.map(([c, y]) => [c - c0, y - r0]), K = r.kind, seed = r.id % 6, wear = worn(r), col = r.col = K === 'geode' || K === 'vent' || K === 'gas' || K === 'star' ? shade(Z.deep, .3) : K === 'pole' ? '#8b94a6' : K === 'puff' ? '#cf7a74' : K === 'chamber' ? '#8d7f63' : r.spike ? r.deep ? '#5c4192' : '#a88bd8' : K === 'pulsar' ? shade(Z.deep, .25) : K === 'stream' ? light(hueOf(r, Z), .3) : r.deep && K !== 'grow' ? Z.deep : hueOf(r, Z), k = cells.join(';') + Z.id + K + (r.deep ? 1 : 0) + r.tri + col + seed + wear + shut + (r.spike || ''); let s = cache.get(k); if (s) return s;
   const R = i => h2(seed * 31 + i, i * 7 + 3), w = (Math.max(...cells.map(c => c[0])) + 1) * CELL, h = (Math.max(...cells.map(c => c[1])) + 1) * CELL, cv = document.createElement('canvas'); cv.width = Math.ceil((w + PAD * 2) * px); cv.height = Math.ceil((h + PAD * 2) * px); const c = cv.getContext('2d'); c.scale(px, px); c.translate(PAD, PAD);
-  const path = outline(cells, r.tri, K === 'float' || K === 'stream' ? 15 : K === 'gas' || K === 'puff' ? 22 : K === 'chamber' ? 12 : ROUND);
+  const turn = K === 'float' || K === 'stream' ? 15 : K === 'gas' || K === 'puff' ? 22 : K === 'chamber' ? 12 : ROUND, path = outline(cells, r.tri, turn);
   // where the figure goes: dead centre if there is rock there, else the cell nearest the middle
   const mx = cells.reduce((a, q) => a + q[0] + .5, 0) / cells.length, my = cells.reduce((a, q) => a + q[1] + .5, 0) / cells.length, solid = cells.length === w * h / CELL / CELL; let tx = mx * CELL, ty = my * CELL; if (!solid) { const o = cells.map(q => [Math.hypot(q[0] + .5 - mx, q[1] + .5 - my), q]).sort((a, b) => a[0] - b[0])[0][1]; tx = (o[0] + .5) * CELL; ty = (o[1] + .5) * CELL; } if (r.tri) { tx = CELL * (r.tri % 2 ? .34 : .66); ty = CELL * (r.tri < 3 ? .67 : .33); }
   // the shadow is a picture of its own (soft, so a small one does): the view lays all of them down before any rock, or they fall on the neighbours
@@ -90,5 +91,5 @@ export function sprite(r, Z, px, shut = false) {
   if (wear) { const n = wear * (1 + cells.length * .7); c.lineCap = c.lineJoin = 'round'; c.strokeStyle = r.deep || Z.light ? 'rgba(12,5,12,.55)' : alpha(Z.ink, .5); c.lineWidth = 1.2; c.beginPath(); for (let i = 0; i < n; i++) { const q = cells[i % cells.length], side = R(i + 40) * 4 | 0; let x = q[0] * CELL + (side === 0 ? 2 : side === 1 ? CELL - 2 : 8 + R(i + 41) * 32), y = q[1] * CELL + (side === 2 ? 2 : side === 3 ? CELL - 2 : 8 + R(i + 42) * 32), a = Math.atan2((q[1] + .5) * CELL - y, (q[0] + .5) * CELL - x); c.moveTo(x, y); for (let j = 0; j < 2 + wear; j++) { a += (R(i * 9 + j + 50) - .5) * 1.5; x += Math.cos(a) * 6; y += Math.sin(a) * 6; c.lineTo(x, y); if (j === 1) { c.lineTo(x + Math.cos(a + .9) * 5, y + Math.sin(a + .9) * 5); c.moveTo(x, y); } } } c.stroke(); }
   c.restore();
   if (r.deep && !r.tri && K !== 'slab' && K !== 'star') { const has = (x, y) => cells.some(q => q[0] === x && q[1] === y); for (const [x, y] of cells) for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) if (!has(x + a, y) && !has(x, y + b)) bolt(c, (x + .5) * CELL + a * 16.5, (y + .5) * CELL + b * 16.5, 1.9, Z.deep); }
-  s = { cv, sh, w, h, W: w + PAD * 2, H: h + PAD * 2, path, tx, ty, base: col, bits: [col, light(col, .25), shade(col, .3)], ink: K === 'gas' ? '#3d150b' : K === 'puff' ? '#46121c' : r.spike && !r.deep ? '#22133f' : K === 'chamber' || K === 'pulsar' ? '#f7ecd8' : K === 'pole' ? '#1f2530' : K === 'geode' || K === 'vent' || K === 'star' || r.deep && K !== 'grow' || Z.light ? '#f7ecd8' : Z.ink }; cache.set(k, s); if (cache.size > 300) cache.delete(cache.keys().next().value); return s;
+  s = { cv, sh, w, h, W: w + PAD * 2, H: h + PAD * 2, path, rim: walk(corners(cells, r.tri, turn)), tx, ty, base: col, bits: [col, light(col, .25), shade(col, .3)], ink: K === 'gas' ? '#3d150b' : K === 'puff' ? '#46121c' : r.spike && !r.deep ? '#22133f' : K === 'chamber' || K === 'pulsar' ? '#f7ecd8' : K === 'pole' ? '#1f2530' : K === 'geode' || K === 'vent' || K === 'star' || r.deep && K !== 'grow' || Z.light ? '#f7ecd8' : Z.ink }; cache.set(k, s); if (cache.size > 300) cache.delete(cache.keys().next().value); return s;
 }

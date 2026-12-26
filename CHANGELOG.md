@@ -5,6 +5,12 @@ reads it, and only tagged releases go live (README, Releasing).
 
 ## Unreleased
 
+## 1.7.1 (2026-12-26)
+
+- **Cinders.** The fire follows each rock's own outline, round its corners, and moves with the rock when the ground slides or turns.
+- **Thread.** The cords let go before the ground moves. They used to stay behind on layers where rocks slide.
+- **Sharing a run** in Telegram sends the whole picture. Part of it could arrive grey. The button is now the usual share symbol, next to the result.
+
 ## 1.7.0 (2026-12-26)
 
 **Gun parts are trades now.** Every part changes how your gun behaves, and what it costs comes out of that same change. No part is simply more damage any more, so which ones you put on, and whether you want one at all, is a real choice. Each one is a single idea in a sentence or two, mostly in halves, doubles and triples. Every gun has six: three from the start, three to unlock by playing it.
