@@ -434,7 +434,7 @@ export class World {
     if (this.boss) for (const q of this.body) { const id = q.part + (q.i ?? q.q ?? '') + (q.j ?? ''); if (!b.met.has(id) && touchShape(q, b.x, b.y, 6)) { b.met.add(id); this.hurtBossBy(b.dmg, b.x, b.y, 'drill', false, q); break; } }
   }
   // the comet: every hit makes the next one harder. k is how much of a comet it is
-  stoke(b, n = 1) { const g = this.gun, m = this.s.m; if (!g.gain || !b.gun) return; if (m.ember) n *= PT.ember[0]; n = Math.min(n, HOTTEST - b.heat); if (n > 0) { b.dmg += this.bite() * this.s.gain * n * b.k; b.heat += n; } this.q.hot = Math.max(this.q.hot || 0, b.heat); if (m.burn && b.hits >= PT.burn && !b.torch) { b.torch = true; b.pierce = 1e9; } }
+  stoke(b, n = 1) { const g = this.gun, m = this.s.m; if (!g.gain || !b.gun) return; if (m.ember) n *= PT.ember[0]; n = Math.min(n, HOTTEST - b.heat); if (n > 0) { b.dmg += this.bite() * this.s.gain * n * b.k; b.heat += n; } this.q.hot = Math.max(this.q.hot || 0, b.heat); }
   // one shot does its damage to one rock. Every gun but the light comes through here
   land1(b, k, x, y, nx, ny, mul = 1) {
     const s = this.s, m = s.m, g = this.gun; if (b.gun) this.touched.add(k.id); if (g.lodge && b.gun && !b.ret) this.into.set(k.id, (this.into.get(k.id) || 0) + 1); mul *= this.force(b); b.hits++; this.hits++; this.tally.hits++; if (g.lodge && b.gun && k.deep) this.feat('core'); const joined = m.sledge && k.deep && b.gun ? this.clump(k).filter(q => q !== k && this.seen(q)) : []; let dmg = b.dmg * (1 + b.bank) * mul, crit = !b.shard && s.facet && this.luck.next() < s.facet; const src = b.shard ? 'shard' : b.src || 'gun';
@@ -444,7 +444,7 @@ export class World {
   // what a shot's own state adds to one blow: that it is its first, and how far it has come
   force(b) { const s = this.s; return (s.m.barbs && b.gun && !b.ret ? PT.barbs[0] : 1) * (b.gun && !b.hits && !b.ret ? s.first : 1) * (this.gun.reach && b.gun ? s.far * 1.65 + (1 - s.far) * clamp(1.65 - b.dist / 270, .3, 1.65) : 1); }
   // what a blow does to the shot itself: it gets hotter, or stronger, or weaker for having gone through
-  heat1(b) { const s = this.s, m = s.m; if (!m.walls) this.stoke(b); if (!b.gun) return; if (s.warmup) b.dmg += b.base * s.warmup; if (m.rubber) this.stretch(b); if (m.pierce && !b.giant && !b.called) { b.dmg *= 1 - PT.tip; b.base *= 1 - PT.tip; } }
+  heat1(b) { const s = this.s, m = s.m; if (!m.walls) this.stoke(b); if (!b.gun) return; if (m.burn && b.hits >= PT.burn && !b.torch) { b.torch = true; b.pierce = 1e9; } if (s.warmup) b.dmg += b.base * s.warmup; if (m.rubber) this.stretch(b); if (m.pierce && !b.giant && !b.called) { b.dmg *= 1 - PT.tip; b.base *= 1 - PT.tip; } }
   // Rubber: half the damage, and as much again for everything it has touched
   stretch(b) { const n = b.taut = (b.taut || 0) + 1; b.dmg *= (n + 1) / n; }
   strike(b, h) {
