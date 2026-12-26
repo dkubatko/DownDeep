@@ -75,12 +75,13 @@ A second guardian asks for a different plan than the first, not only a different
 ## Rules for abilities and parts
 Parts change the shot. Abilities change the ground, the turn or you, and so work with every gun. If a new one bends, multiplies or sends back what flies, it is a part.
 
-1. **Two names, two things.** If two cards can be described in the same words, one of them goes. An ability must not be a gun's part under another name either. (Tungsten tip, Bank shot, Lodestone and Backstop were abilities until 1.3, and are parts now.)
-2. **Nothing is switched on.** Abilities and parts always work. The text says when.
-3. **It has to be worth a slot at the start and at the end.** What works by hits grows with the gun. What does a fixed amount a turn grows with depth (`heft`), and its card shows the number as it is now.
-4. **Text is a promise.** `tools/check.js` stages a scene for every card and measures it. `tools/worth.js` and `tools/value.js` say how much each is worth, and find what does nothing and what does everything.
-5. **"Break" means you broke it.** Rock that falls is dropped, not broken: nothing that works by breaking works by dropping.
-6. **What comes every few turns shows when it is due.** Its square at the foot is lit while you aim that turn (`due` in sim.js), and so is one that is at work just now.
+1. **Two names, two things.** If two cards can be described in the same words, one of them goes. An ability must not be a gun's part under another name either. (Tungsten tip, Bank shot, Lodestone and Trapdoor, then Backstop, were abilities until 1.3, and are parts now.)
+2. **A part is a trade.** It changes how the gun behaves, and the cost comes out of that same change: the needles spread wider, so fewer go into one rock. If the card could be summed up as "more damage", it is a skill or an ability, not a part. Ask of each one: when would I leave this on the table? The numbers are `PT` in data.js, beside the texts.
+3. **Nothing is switched on.** Abilities and parts always work. The text says when.
+4. **It has to be worth a slot at the start and at the end.** What works by hits grows with the gun. What does a fixed amount a turn grows with depth (`heft`), and its card shows the number as it is now.
+5. **Text is a promise.** `tools/check.js` stages a scene for every card and measures it. `tools/worth.js` and `tools/value.js` say how much each is worth, and find what does nothing and what does everything.
+6. **"Break" means you broke it.** Rock that falls is dropped, not broken: nothing that works by breaking works by dropping.
+7. **What comes every few turns shows when it is due.** Its square at the foot is lit while you aim that turn (`due` in sim.js), and so is one that is at work just now.
 
 ## What a player owns, and how each grows
 Three places, three different ways to grow. If something new does not clearly belong to one of them, it does not go in.
@@ -92,7 +93,7 @@ Three places, three different ways to grow. If something new does not clearly be
 | **Abilities** | Any gun, for one run. Squares, which fill a slot. **Alloys** are two of them made one | Goals. Name, goal and progress are shown once you have met what the goal is about, "?" until then |
 
 - **Experience**: 1 for a rock, 20 for a guardian, the same for all guns. Fifteen levels (`LEVELS`), each dearer than the last, and fifteen points fill the whole tree, so no choice in it can be a mistake: only the order is yours. One point in a skill opens the one below it. During a run a level shows for a moment beside the gun and asks nothing of you.
-- **Skills never overlap parts.** Extra shots come from the tree and nowhere else (they used to come from four places). A part must be worth taking whatever other parts are on the gun: no two shut each other out.
+- **Skills never overlap parts.** Extra shots come from the tree and nowhere else (they used to come from four places). A part is worth between a little less and a quarter more than nothing to someone who does not play to it, and clearly more to someone who does. No two shut each other out, though some pull against each other. Since 1.7 power on the way down comes from skills, abilities and the workshop, so the rock (`HP`) grows a little more slowly.
 - **After every guardian** come the same three choices: Health (two shields), a gun part, or gems. Only then which part, one of up to three, and you can still go back. If none is left the choice says where to unlock more.
 - **No raw damage for sale** beyond Tempering, and whatever is sold must do something for every gun: `tools/check.js` tries each on all six.
 - **How strong a gun starts and how much its tree adds are balanced together.** Slug, needles and light are strong at once, so their trees are worth more; scatter and comet the other way round. Tune with `tools/bot.js` bare, half and full, never one of the three alone. Everything bought, the middling bot should win between a third and two thirds of its runs with any gun.
@@ -115,7 +116,7 @@ Rules out there:
 | Dark halo | Star streams wind toward the line; break one star and those behind it fall | Dark matter: seen only once it is hit |
 - No guardian may get back a fixed amount every turn. Slow guns could never win against that (the slug lost every fight with the first Binary). What comes back is a share: half of the other star, a third of what the giant lost this turn.
 
-**Starting there:** from the black hole in the sky at home, once you have been through. Four parts (all of them, if you own no more), eight abilities at level two at once, two power cores, level 17; the second shelf adds to the parts and the abilities. No gems, so the surface stays the way to earn; loose gems fill the ability bar, and the ledge offers an ability in place of gems. The surface stays the button in the middle.
+**Starting there:** from the black hole in the sky at home, once you have been through. Up to four parts, one after the other, and you may stop at any of them; eight abilities at level two at once, two power cores, level 17; the second shelf adds to the parts and the abilities. No gems, so the surface stays the way to earn; loose gems fill the ability bar, and the ledge offers an ability in place of gems. The surface stays the button in the middle.
 
 **Measured with bots of middling skill that own everything the Earth has to offer** (36 runs each, starting at the black hole): with nothing from the second shelf 5 get out, with half of it 20, with all of it 34, and at pressure 3 with all of it 24. Most that fail reach the Lens. So the shelf is what carries you through the galaxy, and pressure is what is left when you own it.
 

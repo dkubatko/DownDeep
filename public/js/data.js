@@ -135,62 +135,73 @@ export const skills = (gun, tree = []) => { const o = {}; TREE[gun].forEach((q, 
 export const spent = (tree = []) => tree.reduce((a, n) => a + n, 0), reachable = (tree, i) => !LINKS[i].length || LINKS[i].some(j => tree[j] > 0);
 // ---------------------------------------------------------------- parts: what changes how a gun works. One gun only, one run only, offered after every guardian
 // All of a gun's parts go together. Three come with the gun; the others have a goal, and only what you do with that gun counts toward it.
+// A part changes how the gun behaves, and what it costs comes out of that same change: it is another way to play the gun, never simply a better one.
+// What only makes a gun better is a skill, what works on the ground or the turn is an ability.
 // top: the best single turn counts, not the sum of all
+// PT: the numbers of the parts, next to the words that promise them
+export const PT = {
+  cast: 3, boulder: 4, mark: .5, drum: [.5, .2, 2.5], floor: [.65, 3 / .65], more: 2, turn: 3, tip: .2, bank: [.5, .5, 3], laps: { shot: 2, comet: 2 },
+  crush: [.75, .5], spring: .5, depth: [2, 1.4], after: 2, dead: .5,
+  barrel: .65, muzzle: [.25, 6, 4], rubber: [.5, 1.4], flech: 2, choke: [.5, 2], point: 1,
+  barbs: [.5, 2.5], wire: 1.7, fuse: 1.5, pins: [.5, .25], core: [.65, 3], thread: 1.5,
+  kindle: [.65, .5, 3], hold: [.5, 3, 1], fork: .7, wide: [.75, .5], glow: [.65, 1], flash: [.65, 1.8], walls: .5,
+  flare: [1.4, .5], burn: 8, twin: .65, ember: [.65, .5], friction: 4, tail: [.65, .65],
+};
 export const MODS = {
   shot: {
-    boulder: { name: 'Boulder', text: 'Your last ball is a boulder. It does 5 times the damage and rolls through rock it breaks.' },
-    tracer: { name: 'Tracer', text: 'Your first ball marks every rock it hits. Marked rock takes 50% more damage for the rest of the turn.' },
-    drum: { name: 'Drumbeat', text: 'Each hit on the same rock in a turn does 12% more damage than the last.' },
-    floor: { name: 'Hard landing', text: 'A ball that hits the floor does triple damage from then on.', goal: { text: 'Hit the floor with 200 balls', n: 200 } },
-    mirror: { name: 'Mirror fire', text: 'Every other ball flies the mirrored angle and does 50% more damage.', goal: { text: 'Bounce 1,000 balls off both side walls', n: 1000 } },
-    round: { name: 'Turnabout', text: 'Once a turn, tap while the balls are flying and every one turns round.', goal: { text: 'Hit 40 times in one turn, 40 times', n: 40 } },
-    pierce: { name: 'Tungsten tip', text: 'Every other ball goes straight through the first rock it hits.', goal: { text: 'Break 150 dark rocks', n: 150 } },
-    bank: { name: 'Bank shot', text: 'Each bounce off a side wall adds 40% damage, up to 350%.', goal: { text: 'Break 200 rocks after a bounce off a side wall', n: 200 } },
+    boulder: { name: 'Boulder', text: 'Three of your balls are cast into one boulder. It hits as hard as four, and rolls through rock it breaks.' },
+    tracer: { name: 'Tracer', text: 'Your first ball does no damage, but rock it hits takes 50% more for the rest of the turn.' },
+    drum: { name: 'Drumbeat', text: 'The first hit on a rock does only half the damage. Every further hit on it that turn is stronger, up to 2.5 times.' },
+    floor: { name: 'Hard landing', text: 'Balls do a third less damage until they hit the floor, and three times the damage after that.', goal: { text: 'Hit the floor with 200 balls', n: 200 } },
+    mirror: { name: 'Mirror fire', text: 'Fires two more balls, but every other ball flies the mirrored angle.', goal: { text: 'Bounce 1,000 balls off both side walls', n: 1000 } },
+    round: { name: 'Turnabout', text: 'Once a turn, tap to call every ball straight back to the gun. On the way they go through everything, at triple damage.', goal: { text: 'Hit 40 times in one turn, 40 times', n: 40 } },
+    pierce: { name: 'Tungsten tip', text: 'Balls go straight through rock instead of bouncing off it, and lose a fifth of their strength each time.', goal: { text: 'Break 150 dark rocks', n: 150 } },
+    bank: { name: 'Bank shot', text: 'Balls start at half strength. Each bounce off a side wall adds 50%, up to three times the damage.', goal: { text: 'Break 200 rocks after a bounce off a side wall', n: 200 } },
     lode: { name: 'Lodestone', text: 'Balls curve toward the nearest rock.', goal: { text: 'Hit 12 rocks in one turn, 40 times', n: 40 } },
-    back: { name: 'Backstop', text: 'The first five balls to return are sent back down.', goal: { text: 'Break 10 rocks in one turn, 30 times', n: 30 } },
+    back: { name: 'Trapdoor', text: 'Balls no longer bounce off the floor. They fall through it and come in again at the top, twice.', goal: { text: 'Break 10 rocks in one turn, 30 times', n: 30 } },
   },
   slug: {
-    crush: { name: 'Gathering', text: 'Breaking a rock no longer slows a slug down, and makes it half as strong again.' },
-    spring: { name: 'Spring steel', text: 'Slugs bounce and land several times.' },
-    depth: { name: 'Depth charge', text: 'A slug explodes where it stops.' },
-    sledge: { name: 'Sledgehammer', text: 'A slug that hits dark rock does the same damage to all the rock joined to it.', goal: { text: 'Break 200 dark rocks', n: 200 } },
-    after: { name: 'Aftershock', text: 'Every shockwave of the turn strikes once more when the turn ends.', goal: { text: 'Hit 5 rocks with one shockwave, 40 times', n: 40 } },
-    dead: { name: 'Dead weight', text: 'A slug goes straight through the first rock it hits.', goal: { text: 'Hit rock four rows down or lower with 300 slugs', n: 300 } },
+    crush: { name: 'Gathering', text: 'A slug starts a quarter weaker. Every rock it breaks makes it half as strong again and no slower.' },
+    spring: { name: 'Spring steel', text: 'Slugs bounce and land several times, but their shockwaves reach only half as far.' },
+    depth: { name: 'Depth charge', text: 'Slugs make no shockwave where they land. They make one where they stop, twice as strong and wider.' },
+    sledge: { name: 'Sledgehammer', text: 'A blow to dark rock goes into all the rock joined to it instead.', goal: { text: 'Break 200 dark rocks', n: 200 } },
+    after: { name: 'Aftershock', text: 'Shockwaves wait until the end of the turn. Then each one strikes twice.', goal: { text: 'Hit 5 rocks with one shockwave, 40 times', n: 40 } },
+    dead: { name: 'Dead weight', text: 'A slug falls through the first rock and does only half the damage to it. The longer fall makes it hit the next one harder.', goal: { text: 'Hit rock four rows down or lower with 300 slugs', n: 300 } },
   },
   scatter: {
-    barrel: { name: 'Second barrel', text: 'Every shot is followed at once by a second one with half the pellets.' },
-    muzzle: { name: 'Muzzle blast', text: 'Every shot also damages everything in the top three rows.' },
-    rubber: { name: 'Rubber', text: 'Every bounce makes a pellet 40% stronger.' },
-    flech: { name: 'Flechettes', text: 'Each pellet goes through the first rock it hits.', goal: { text: 'Hit 8 rocks with one shot, 40 times', n: 40 } },
-    choke: { name: 'Full choke', text: 'A tighter spread does more damage, up to 70% more.', goal: { text: 'Break 150 rocks with a tight spread', n: 150 } },
-    point: { name: 'Point blank', text: 'A rock hit by six pellets of one shot bursts, and damages itself and the rock around it.', goal: { text: 'Break 250 rocks in the top three rows', n: 250 } },
+    barrel: { name: 'Second barrel', text: 'Two shots a turn, each with two thirds of the pellets. Aim each one.' },
+    muzzle: { name: 'Muzzle blast', text: 'A quarter of the pellets become a blast that damages everything in the top four rows.' },
+    rubber: { name: 'Rubber', text: 'Pellets start at half strength. Everything they hit, walls too, makes them 40% stronger.' },
+    flech: { name: 'Flechettes', text: 'Pellets no longer bounce off rock. They go straight through the first one and stop in the second.', goal: { text: 'Hit 8 rocks with one shot, 40 times', n: 40 } },
+    choke: { name: 'Full choke', text: 'The tighter the spread, the stronger the pellets: from half the damage up to double.', goal: { text: 'Break 150 rocks with a tight spread', n: 150 } },
+    point: { name: 'Point blank', text: 'Pellets stick in the first rock they hit, then all burst together. The more in one rock, the bigger the damage around it.', goal: { text: 'Break 250 rocks in the top three rows', n: 250 } },
   },
   needle: {
-    barbs: { name: 'Barbs', text: 'Needles do double damage on the way back.' },
+    barbs: { name: 'Barbs', text: 'Needles do half the damage going in, and 2.5 times the damage coming out.' },
     wire: { name: 'Tripwire', text: 'The row is nearly twice as wide. Wires between the needles cut the rock they cross.' },
-    fuse: { name: 'Fuse', text: 'Needles explode where they stuck when they are pulled back.' },
-    pins: { name: 'Pincushion', text: 'When the needles are pulled, a rock takes 25% more damage for each one that went into it.', goal: { text: 'Put 4 needles into one rock, 40 times', n: 40 } },
-    core: { name: 'Core sample', text: 'A needle that hits dark rock does 60% more damage for the rest of the turn.', goal: { text: 'Hit dark rock 800 times', n: 800 } },
-    thread: { name: 'Thread', text: 'Rocks your needles went into are tied together. What hurts one also does 15% of it to the others.', goal: { text: 'Put needles into 5 rocks in one turn, 60 times', n: 60 } },
+    fuse: { name: 'Fuse', text: 'Needles are not pulled back. They explode where they stuck.' },
+    pins: { name: 'Pincushion', text: 'The row is half as wide. When the needles are pulled, a rock takes 25% more for each one in it.', goal: { text: 'Put 4 needles into one rock, 40 times', n: 40 } },
+    core: { name: 'Core sample', text: 'A needle does a third less damage until it hits dark rock, and double after that.', goal: { text: 'Hit dark rock 800 times', n: 800 } },
+    thread: { name: 'Thread', text: 'Rocks your needles went into are tied together. What hurts one is shared out among them all, and is half as much again.', goal: { text: 'Put needles into 5 rocks in one turn, 60 times', n: 60 } },
   },
   prism: {
-    kindle: { name: 'Kindling', text: 'Each rock the beam breaks keeps it burning 0.4 seconds longer, up to 2 seconds a turn.' },
-    point: { name: 'Burning point', text: 'Hold the beam on one rock and it does up to 2.5 times the damage.' },
-    fork: { name: 'Fork', text: 'The beam splits at the first rock into two side beams at half strength.' },
-    wide: { name: 'Wide lens', text: 'Rock next to the beam also burns, at 35% damage.', goal: { text: 'Burn 8 rocks in one turn, 40 times', n: 40 } },
-    glow: { name: 'Afterglow', text: 'When the beam goes out, the rock it hit keeps burning for another third of the damage.', goal: { text: 'Break 500 rocks with the beam', n: 500 } },
-    flash: { name: 'Flashover', text: 'When the beam has burnt out, it explodes at its far end.', goal: { text: 'Break 100 rocks after the third reflection', n: 100 } },
-    bank: { name: 'Silvered walls', text: 'Each time the beam reflects off a wall, it does 25% more damage.', goal: { text: 'Break 200 rocks after a reflection off a wall', n: 200 } },
+    kindle: { name: 'Kindling', text: 'The beam burns for a third less time. Each rock it breaks adds half a second.' },
+    point: { name: 'Burning point', text: 'The beam starts at half strength. Held on one rock, it grows to three times within a second.' },
+    fork: { name: 'Fork', text: 'The beam no longer reflects off rock. It splits in two there, each at 70% strength.' },
+    wide: { name: 'Wide lens', text: 'The beam is a quarter weaker, but rock next to what it hits burns too, half as hard.', goal: { text: 'Burn 8 rocks in one turn, 40 times', n: 40 } },
+    glow: { name: 'Afterglow', text: 'The beam does a third less damage. When it goes out, the rock it hit takes the same again.', goal: { text: 'Break 500 rocks with the beam', n: 500 } },
+    flash: { name: 'Flashover', text: 'The last third of the burn goes off at once, as an explosion at the last rock the beam touches.', goal: { text: 'Break 100 rocks after the third reflection', n: 100 } },
+    bank: { name: 'Silvered walls', text: 'The beam ends at the first rock. Each reflection off a wall makes it 50% stronger.', goal: { text: 'Break 200 rocks after a reflection off a wall', n: 200 } },
   },
   comet: {
-    flare: { name: 'Flare', text: 'The comet explodes each time you turn it.' },
-    burn: { name: 'Burn through', text: 'After four hits, the comet goes straight through the next two rocks.' },
-    twin: { name: 'Twin', text: 'A second comet flies the mirrored path at 60% damage.' },
-    ember: { name: 'Ember', text: 'The comet starts each turn with half the heat it ended the last one with.', goal: { text: 'Hit 30 times in one turn', n: 30, top: true } },
-    walls: { name: 'Friction', text: 'The walls and the floor heat the comet three times as much as rock does.', goal: { text: 'Hit the walls 1,000 times', n: 1000 } },
-    tail: { name: 'Tail', text: 'The comet’s tail burns the rock it passes close by.', goal: { text: 'Break 8 rocks in one turn, 25 times', n: 25 } },
+    flare: { name: 'Flare', text: 'Turning the comet makes it explode, harder the hotter it is. That costs it half its heat.' },
+    burn: { name: 'Burn through', text: 'After eight hits, the comet goes straight through rock instead of bouncing off it.' },
+    twin: { name: 'Twin', text: 'Two comets fly mirrored paths, each at two thirds of the damage.' },
+    ember: { name: 'Ember', text: 'Hits heat the comet a third less, but it keeps half its heat for the next turn.', goal: { text: 'Hit 30 times in one turn', n: 30, top: true } },
+    walls: { name: 'Friction', text: 'Rock no longer heats the comet. The walls and the floor heat it four times as much instead.', goal: { text: 'Hit the walls 1,000 times', n: 1000 } },
+    tail: { name: 'Tail', text: 'The comet hits a third less hard, but its tail burns the rock it passes close by.', goal: { text: 'Break 8 rocks in one turn, 25 times', n: 25 } },
     lode: { name: 'Lodestone', text: 'The comet curves toward the nearest rock.', goal: { text: 'Turn the comet 150 times', n: 150 } },
-    back: { name: 'Backstop', text: 'The first time the comet returns in a turn, it is sent back down.', goal: { text: 'Beat 4 guardians with the comet', n: 4 } },
+    back: { name: 'Trapdoor', text: 'The comet no longer bounces off the floor. It falls through and comes in again at the top, twice.', goal: { text: 'Beat 4 guardians with the comet', n: 4 } },
   },
 };
 export const FREE = 3, isFree = (gun, id) => !MODS[gun][id].goal;
@@ -373,7 +384,7 @@ export const heatHp = h => h >= 6 ? 1.28 : h >= 1 ? 1.12 : 1;
 
 // ---------------------------------------------------------------- balance
 // Strength of an ordinary rock where each layer begins; it climbs evenly between
-export const HP = { at: [4.2, 12, 32, 66, 135, 260, 485, 840, 1030, 1580, 2550], boss: 17 }, ROOM = [3, 3, 2, 2, 2, 2, 2];   // ROOM: rows of clear ground you are let fall to, layer by layer
+export const HP = { at: [4.2, 11.5, 28, 54, 103, 187, 330, 570, 700, 1075, 1735], boss: 17 }, ROOM = [3, 3, 2, 2, 2, 2, 2];   // ROOM: rows of clear ground you are let fall to, layer by layer
 // What the ground is made of, layer by layer. cover: the share of it that is rock. size: cells to a clump. bury: how far the rock that holds a clump
 // tends to sit behind the rest of it. dark: the odds of any other rock being fixed as well. Keep cover well under .55, or clumps run together. soft: weaker than its depth, for those who begin there
 export const GROUND = {
