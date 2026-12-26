@@ -140,24 +140,20 @@ export const spent = (tree = []) => tree.reduce((a, n) => a + n, 0), reachable =
 // top: the best single turn counts, not the sum of all
 // PT: the numbers of the parts, next to the words that promise them
 export const PT = {
-  cast: 3, boulder: 3, mark: .5, drum: [.5, 1.5], floor: [.5, 6], more: 2, turn: 3, tip: .2, bank: [.5, .5, 3], laps: { shot: 2, comet: 2 },
+  cast: 3, boulder: 3, more: 2, turn: 3, tip: .2, bank: [.5, .5, 3], laps: 2,
   crush: [.75, .5], spring: .5, depth: 2, after: 2, dead: .5,
   barrel: 2 / 3, muzzle: [.25, 6, 4], rubber: .5, flech: 2, choke: [.5, 2], point: 1,
   barbs: [.5, 2], wire: 2, fuse: 1.5, pins: [.5, .25], core: [.5, 6], thread: .5,
-  kindle: [.75, .5, 3], hold: [.5, 3, 1], fork: .75, wide: [.5, 1], glow: [.5, 2], flash: [.5, 2.5], walls: .5,
+  kindle: [.75, .5, 3], hold: [.5, 3, 1], fork: .75, wide: [.5, 1], flash: [.5, 2.5], walls: .5,
   flare: [1.4, .5], burn: 8, twin: .75, ember: [.5, .5], friction: 4, tail: [.75, .65],
 };
 export const MODS = {
   shot: {
     boulder: { name: 'Boulder', text: 'Three of your balls become one boulder. It hits as hard as all three, and rolls through rock it breaks.' },
-    tracer: { name: 'Tracer', text: 'Your first ball marks rock instead of damaging it. Marked rock takes 50% more for the rest of the turn.' },
-    drum: { name: 'Drumbeat', text: 'The first hit on a rock each turn does half the damage. Every hit after that does 50% more.' },
-    floor: { name: 'Hard landing', text: 'Balls do half the damage until they hit the floor, and triple after that.', goal: { text: 'Hit the floor with 200 balls', n: 200 } },
-    mirror: { name: 'Mirror fire', text: 'You fire two more balls, but every other one flies the mirrored way.', goal: { text: 'Bounce 1,000 balls off both side walls', n: 1000 } },
+    mirror: { name: 'Mirror fire', text: 'You fire two more balls, but every other one flies the mirrored way.' },
     round: { name: 'Turnabout', text: 'Once a turn, tap to call every ball straight home. On the way they go through everything, at triple damage.', goal: { text: 'Hit 40 times in one turn, 40 times', n: 40 } },
-    pierce: { name: 'Tungsten tip', text: 'Balls go straight through rock instead of bouncing off it, a fifth weaker each time.', goal: { text: 'Break 150 dark rocks', n: 150 } },
+    pierce: { name: 'Tungsten tip', text: 'Balls go straight through rock instead of bouncing off it, a fifth weaker each time.' },
     bank: { name: 'Bank shot', text: 'Balls start at half the damage. Each side wall they hit adds another half, up to triple.', goal: { text: 'Break 200 rocks after a bounce off a side wall', n: 200 } },
-    lode: { name: 'Lodestone', text: 'Balls curve toward the nearest rock, wherever you aimed.', goal: { text: 'Hit 12 rocks in one turn, 40 times', n: 40 } },
     back: { name: 'Trapdoor', text: 'Balls fall through the floor instead of bouncing off it, and come in again at the top. Twice.', goal: { text: 'Break 10 rocks in one turn, 30 times', n: 30 } },
   },
   slug: {
@@ -189,7 +185,6 @@ export const MODS = {
     point: { name: 'Burning point', text: 'The beam starts at half the damage. Held on one rock, it grows to triple within a second.' },
     fork: { name: 'Fork', text: 'At the first rock the beam splits in two instead of reflecting. Each half is a quarter weaker.' },
     wide: { name: 'Wide lens', text: 'The beam does half the damage, but all the rock next to what it hits takes it too.', goal: { text: 'Burn 8 rocks in one turn, 40 times', n: 40 } },
-    glow: { name: 'Afterglow', text: 'The beam does half the damage. When it goes out, all the rock it burned takes the full damage at once.', goal: { text: 'Break 500 rocks with the beam', n: 500 } },
     flash: { name: 'Flashover', text: 'The beam burns half as long, then explodes at the last rock it touched.', goal: { text: 'Break 100 rocks after the third reflection', n: 100 } },
     bank: { name: 'Silvered walls', text: 'The beam ends at the first rock. Every wall it reflects off on the way makes it 50% stronger.', goal: { text: 'Break 200 rocks after a reflection off a wall', n: 200 } },
   },
@@ -200,8 +195,6 @@ export const MODS = {
     ember: { name: 'Ember', text: 'The comet keeps half its heat for the next turn, but hits heat it only half as much.', goal: { text: 'Hit 30 times in one turn', n: 30, top: true } },
     walls: { name: 'Friction', text: 'Rock no longer heats the comet. The walls and the floor do, four times as much.', goal: { text: 'Hit the walls 1,000 times', n: 1000 } },
     tail: { name: 'Tail', text: 'The comet hits a quarter less hard, but its tail burns the rock it passes close by.', goal: { text: 'Break 8 rocks in one turn, 25 times', n: 25 } },
-    lode: { name: 'Lodestone', text: 'The comet curves toward the nearest rock, wherever you aimed.', goal: { text: 'Turn the comet 150 times', n: 150 } },
-    back: { name: 'Trapdoor', text: 'The comet falls through the floor instead of bouncing off it, and comes in again at the top. Twice.', goal: { text: 'Beat 4 guardians with the comet', n: 4 } },
   },
 };
 export const FREE = 3, isFree = (gun, id) => !MODS[gun][id].goal;
