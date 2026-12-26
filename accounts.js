@@ -25,7 +25,7 @@ const token = () => randomBytes(32).toString('base64url');
 const same = (a, b) => a.length === b.length && timingSafeEqual(Buffer.from(a), Buffer.from(b));
 const cookies = req => Object.fromEntries((req.headers.cookie || '').split(/;\s*/).filter(Boolean).map(c => [c.slice(0, c.indexOf('=')), c.slice(c.indexOf('=') + 1)]));
 
-export function makeAccounts({ data, env = process.env, now = Date.now, get = fetch }) {
+export function makeAccounts({ data, share, env = process.env, now = Date.now, get = fetch }) {
   const { TG_CLIENT_ID: CLIENT = '', TG_CLIENT_SECRET: SECRET = '', BOT_TOKEN = '' } = env;
   const PUBLIC = (env.PUBLIC_URL || '').replace(/\/+$/, '');
   const ISSUER = env.TG_ISSUER || 'https://oauth.telegram.org';
@@ -137,7 +137,7 @@ export function makeAccounts({ data, env = process.env, now = Date.now, get = fe
     if (at === 'GET /api/me') { const s = who(req); json(res, 200, { signin: web, ...(s ? seen(player(s.id)) : { user: null }) }); return true; }
     if (web && at === 'GET /auth/telegram') { begin(res); return true; }
     if (web && at === 'GET /auth/callback') { await finish(req, res, url); return true; }
-    if (!['POST /api/tg', 'PUT /api/save', 'POST /api/signout'].includes(at)) return false;
+    if (!['POST /api/tg', 'PUT /api/save', 'POST /api/signout', 'POST /api/share'].includes(at)) return false;
     try {
       if (at === 'POST /api/tg') {
         let user = null;
@@ -150,6 +150,7 @@ export function makeAccounts({ data, env = process.env, now = Date.now, get = fe
       const s = who(req);
       if (!s) { json(res, 401, { error: 'signed out' }); return true; }
       if (at === 'POST /api/signout') { sessions.delete(s.key); keepSessions(); json(res, 200, {}, { 'Set-Cookie': `dd_session=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax${secure}` }); return true; }
+      if (at === 'POST /api/share') { const m = await share?.(s.id, await body(req)); json(res, m ? 200 : 503, m || { error: 'no bot' }); return true; }
       // a save replaces the one it was built on. If another device got there first, the caller gets that one back and decides
       const o = await body(req), p = player(s.id);
       if (o?.save?.v !== 2 || !Number.isInteger(o.base)) { json(res, 400, { error: 'not a save' }); return true; }

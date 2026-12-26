@@ -20,7 +20,8 @@ No build step and no dependencies. Progress is kept in the browser (`downdeep.v2
 | `save.js` | progress, goals, buying, and the run log queue |
 | `audio.js` | all sound, made in code |
 | `account.js` | signing in, carrying progress between devices, and running inside Telegram |
-| `telegram.js` (beside `server.js`) | the bot: answers /start with a button to play |
+| `share.js` | the picture of a run, and the ways to send it |
+| `telegram.js` (beside `server.js`) | the bot: answers /start with a button to play, and turns a shared run into a message with a picture |
 | `accounts.js` (beside `server.js`) | the server's half: Telegram sign-in, sessions, one save file per player |
 
 `?dev` in the address exposes `window.dev`.

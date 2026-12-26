@@ -1,11 +1,12 @@
-// The bot's one line of conversation: /start is answered with a button that opens the game.
+// The bot. /start is answered with a button that opens the game, and a player's picture of a run becomes a message they can send to any chat.
 //
 // Telegram posts messages to PUBLIC_URL/api/telegram, and the answer goes back in the reply to that same request. The address is registered
 // once, when the server starts. A secret made from the bot token comes with every post, so nobody else can speak for Telegram.
 //
 // env: BOT_TOKEN and an https PUBLIC_URL. Without both, none of this exists.
-import { createHmac, timingSafeEqual } from 'node:crypto';
+import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 
+const PICTURE = 300 * 1024, KEEP = 60 * 60e3, MANY = 60;     // a shared picture: how large, how long, and how many at once
 const MAX = 64 * 1024, TEXT = '⛏️ Play Down Deep';
 
 export function makeBot({ env = process.env, get = fetch, log = console } = {}) {
@@ -25,6 +26,25 @@ export function makeBot({ env = process.env, get = fetch, log = console } = {}) 
     let u = null; try { const l = []; let n = 0; for await (const d of req) { if ((n += d.length) > MAX) throw 0; l.push(d); } u = JSON.parse(Buffer.concat(l)); } catch {}
     const a = answer(u); res.writeHead(200, a ? { 'Content-Type': 'application/json' } : {}).end(a ? JSON.stringify(a) : undefined); return true;
   }
+  // A picture of a run, as a message the player picks a chat for (Telegram.WebApp.shareMessage). Telegram fetches the picture from here, so it is kept
+  // for an hour, in memory, under a name nobody can guess. One a player: the next takes its place
+  const shots = new Map(); let me = null;
+  async function share(user, { image, text } = {}) {
+    if (!on) return null; const jpeg = Buffer.from(String(image || ''), 'base64'), said = String(text || '').replace(/\s+/g, ' ').slice(0, 200);
+    if (jpeg.length > PICTURE || jpeg.length < 4 || jpeg.readUIntBE(0, 3) !== 0xffd8ff || !said) throw Object.assign(new Error('not a picture'), { status: 400 });
+    let link = PUBLIC + '/';
+    try {
+      me ||= await call('getMe'); link = `https://t.me/${me.username}${me.has_main_web_app ? '?startapp' : ''}`;
+      const name = randomBytes(18).toString('base64url'), url = `${PUBLIC}/shared/${name}.jpg`; for (const [k, q] of shots) if (q.user === user || Date.now() > q.until || shots.size >= MANY) shots.delete(k); shots.set(name, { user, jpeg, until: Date.now() + KEEP });
+      const m = await call('savePreparedInlineMessage', { user_id: +user, result: { type: 'photo', id: name.slice(0, 16), photo_url: url, thumbnail_url: url, photo_width: 1080, photo_height: 1350, caption: said, reply_markup: { inline_keyboard: [[{ text: 'Play', url: link }]] } }, allow_user_chats: true, allow_group_chats: true, allow_channel_chats: true });
+      return { id: m.id, link };
+    } catch (e) { log.error('share:', String(e?.message || e).replaceAll(TOKEN, '…')); return { id: null, link }; }
+  }
+  // true if the request was for a shared picture
+  function picture(req, res) {
+    const name = /^\/shared\/([\w-]+)\.jpg$/.exec(req.url.split('?')[0])?.[1], q = name && shots.get(name); if (!q || Date.now() > q.until || !['GET', 'HEAD'].includes(req.method)) return false;
+    res.writeHead(200, { 'Content-Type': 'image/jpeg', 'Content-Length': q.jpeg.length, 'Cache-Control': 'private, max-age=3600', 'X-Content-Type-Options': 'nosniff' }).end(req.method === 'HEAD' ? undefined : q.jpeg); return true;
+  }
   // tell Telegram where to post, if it doesn't know yet. What was sent before the bot could answer is let go
   async function register(tries = 5, wait = 5e3) {
     if (!on) return false;
@@ -34,5 +54,5 @@ export function makeBot({ env = process.env, get = fetch, log = console } = {}) 
     }
     return false;
   }
-  return { on, hook, register };
+  return { on, hook, register, share, picture };
 }
