@@ -3,7 +3,7 @@
 import { SHOP, UNLOCK, GUNS, MODS, TREE, LEVELS, ALLOYS, ABIL, PARTS, HEATS, FOES, BOSSES, SEAMS, FARSEAMS, BANLEAST, FIRSTWIN, FIRSTOUT, LOOKS, CENTRE, HOLE, LAST, SPACE, gunLevel, spent, reachable } from './data.js';
 import { guns, known } from './run.js';
 const GUEST = 'downdeep.v2', WHO = 'downdeep.who', num = (v, d = 0) => Number.isFinite(v) ? v : d, NUMS = ['runs', 'wins', 'rocks', 'geodes', 'slabs', 'fallTurn', 'hitTurn', 'clean', 'ore', 'turns', 'press', 'dark', 'gas', 'fell', 'gems', 'vents', 'brink', 'streak', 'outs', 'moons', 'lit', 'murk'];
-const blank = () => ({ v: 2, ore: 0, shop: {}, xp: {}, tree: {}, did: {}, own: {}, got: [], fresh: [], freshGun: [], haveGun: ['shot'], home: [], gun: 'shot', heat: {}, heatMax: {}, best: 0, bestZone: 0, seenBest: 0, seenWare: [], told: [], run: null, seenAb: [], alloys: [], kinds: [], saw: [], met: {}, ground: {}, looks: { own: [], metal: {}, shot: 'plain', trail: 'plain' }, seenLook: [], set: { sound: true, music: true, buzz: true, shake: true, nums: true, point: true }, stats: { ...Object.fromEntries(NUMS.map(k => [k, 0])), gunWon: [], gunOut: [], beat: [] } });
+const blank = () => ({ v: 2, ore: 0, shop: {}, xp: {}, tree: {}, did: {}, own: {}, got: [], fresh: [], freshGun: [], freshPart: [], haveGun: ['shot'], home: [], gun: 'shot', heat: {}, heatMax: {}, best: 0, bestZone: 0, seenBest: 0, seenWare: [], told: [], run: null, seenAb: [], alloys: [], kinds: [], saw: [], met: {}, ground: {}, looks: { own: [], metal: {}, shot: 'plain', trail: 'plain' }, seenLook: [], set: { sound: true, music: true, buzz: true, shake: true, nums: true, point: true }, stats: { ...Object.fromEntries(NUMS.map(k => [k, 0])), gunWon: [], gunOut: [], beat: [] } });
 const read = k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
 let who = (w => w && /^\d+$/.test(w.id) ? w : null)(read(WHO)); const keyOf = w => w ? `${GUEST}.${w.id}` : GUEST; let KEY = keyOf(who);
 export function load(key = KEY) { const b = blank(), d = read(key); if (d && typeof d === 'object') return clean(d); const old = read('downdeep.v1')?.set; if (old) for (const k in b.set) if (typeof old[k] === 'boolean') b.set[k] = old[k]; return b; }
@@ -29,7 +29,7 @@ function clean(d) {
   }
   // four abilities became parts of the guns they worked with: whoever had earned them has those parts
   for (const id of ['bank', 'back']) if (Array.isArray(d.got) && d.got.includes(id)) for (const g in GUNS) if (MODS[g][id]?.goal && !b.own[g]?.includes(id)) (b.own[g] ||= []).push(id);
-  b.got = list(d.got, x => !!UNLOCK[x]); b.fresh = list(d.fresh, x => b.got.includes(x)); b.freshGun = list(d.freshGun, x => !!GUNS[x]); b.haveGun = [...new Set(['shot', ...list(d.haveGun, x => guns(b).includes(x))])]; b.alloys = list(d.alloys, x => !!ALLOYS[x]); b.seenAb = list(d.seenAb, x => !!(ABIL[x] || PARTS[x])); b.home = list(d.home, x => known(b).includes(x)).slice(0, b.shop.ban || 0); for (const k of ['kinds', 'saw', 'told']) b[k] = list(d[k], () => true); for (let z = 0; z <= LAST; z++) { if (z < HOLE && FOES.some(f => f.id === d.met?.[z])) b.met[z] = d.met[z]; if (Object.hasOwn(z < HOLE ? SEAMS : FARSEAMS, d.ground?.[z] ?? '')) b.ground[z] = d.ground[z]; } b.seenBest = Math.min(b.best, num(d.seenBest, b.best)); b.seenWare = list(d.seenWare, x => !!SHOP[x]); if (guns(b).includes(d.gun)) b.gun = d.gun;
+  b.got = list(d.got, x => !!UNLOCK[x]); b.fresh = list(d.fresh, x => b.got.includes(x)); b.freshGun = list(d.freshGun, x => !!GUNS[x]); b.freshPart = list(d.freshPart, x => { const [g, id] = String(x).split(':'); return !!b.own[g]?.includes(id); }); b.haveGun = [...new Set(['shot', ...list(d.haveGun, x => guns(b).includes(x))])]; b.alloys = list(d.alloys, x => !!ALLOYS[x]); b.seenAb = list(d.seenAb, x => !!(ABIL[x] || PARTS[x])); b.home = list(d.home, x => known(b).includes(x)).slice(0, b.shop.ban || 0); for (const k of ['kinds', 'saw', 'told']) b[k] = list(d[k], () => true); for (let z = 0; z <= LAST; z++) { if (z < HOLE && FOES.some(f => f.id === d.met?.[z])) b.met[z] = d.met[z]; if (Object.hasOwn(z < HOLE ? SEAMS : FARSEAMS, d.ground?.[z] ?? '')) b.ground[z] = d.ground[z]; } b.seenBest = Math.min(b.best, num(d.seenBest, b.best)); b.seenWare = list(d.seenWare, x => !!SHOP[x]); if (guns(b).includes(d.gun)) b.gun = d.gun;
   for (const k in b.set) if (typeof d.set?.[k] === 'boolean') b.set[k] = d.set[k]; for (const k of NUMS) b.stats[k] = Math.max(0, num(d.stats?.[k])); b.stats.gunWon = list(d.stats?.gunWon, x => !!GUNS[x]); b.stats.gunOut = list(d.stats?.gunOut, x => !!GUNS[x]); b.looks.own = list(d.looks?.own, isLook); b.seenLook = list(d.seenLook, isLook); for (const k of ['shot', 'trail']) if (b.looks.own.includes(k + ':' + d.looks?.[k])) b.looks[k] = d.looks[k]; for (const g in GUNS) if (b.looks.own.includes(`metal:${g}:${d.looks?.metal?.[g]}`)) b.looks.metal[g] = d.looks.metal[g]; b.stats.beat = list(d.stats?.beat, x => FOES.some(f => f.id === x));
   if ([2, 3, 4, 5].includes(d.run?.run?.v) && d.run.world && GUNS[d.run.run.gun] && Array.isArray(d.run.world.rocks)) b.run = d.run; return b;
 }
@@ -60,14 +60,14 @@ export const owns = (g, id) => !MODS[g][id].goal || !!save.own[g]?.includes(id),
 // what has been earned since it was last asked: [sort, id, gun]
 export function earn() {
   const out = [], news = g => { if (!save.freshGun.includes(g)) save.freshGun.push(g); }; for (const g of guns(save)) if (!save.haveGun.includes(g)) { save.haveGun.push(g); news(g); out.push(['gun', g]); }
-  for (const g in GUNS) for (const id in MODS[g]) if (!owns(g, id) && toward(g, id) >= MODS[g][id].goal.n) { (save.own[g] ||= []).push(id); news(g); out.push(['part', id, g]); }
+  for (const g in GUNS) for (const id in MODS[g]) if (!owns(g, id) && toward(g, id) >= MODS[g][id].goal.n) { (save.own[g] ||= []).push(id); save.freshPart.push(g + ':' + id); out.push(['part', id, g]); }
   for (const id in UNLOCK) if (!save.got.includes(id) && progress(id) >= UNLOCK[id].n) { save.got.push(id); save.fresh.push(id); out.push(['ability', id]); } return out;
 }
 // the end of a run, however it came: all it brought. Returns what is worth showing
 export function bank(run, w) {
   const S = save.stats, n = run.n, g = run.gun, was = gunLevel(save.xp[g] || 0); S.runs++; for (const k of ['rocks', 'geodes', 'slabs', 'dark', 'gas', 'clean', 'turns', 'fell', 'gems', 'vents', 'brink', 'moons', 'lit', 'murk']) S[k] += n[k] || 0; S.streak = Math.max(S.streak, n.streak || 0); S.ore += run.ore; S.fallTurn = Math.max(S.fallTurn, n.fellMax); S.hitTurn = Math.max(S.hitTurn, n.hitMax); for (const id of run.beat) if (!S.beat.includes(id)) S.beat.push(id);
   for (const id in run.did) { const q = MODS[g][id]?.goal; if (!q) continue; const D = save.did[g] ||= {}; D[id] = Math.min(q.n, q.top ? Math.max(D[id] || 0, run.did[id]) : (D[id] || 0) + run.did[id]); }
-  const first = (run.won && S.wins === 1 && !run.paid ? FIRSTWIN : 0) + (run.out && S.outs === 1 && !run.paid ? FIRSTOUT : 0); run.paid = 1; save.xp[g] = (save.xp[g] || 0) + run.gx; const now = gunLevel(save.xp[g]); if (now.l > was.l && !save.freshGun.includes(g)) save.freshGun.push(g);
+  const first = (run.won && S.wins === 1 && !run.paid ? FIRSTWIN : 0) + (run.out && S.outs === 1 && !run.paid ? FIRSTOUT : 0); run.paid = 1; save.xp[g] = (save.xp[g] || 0) + run.gx; const now = gunLevel(save.xp[g]); if (now.l > was.l && points(g) > 0 && !save.freshGun.includes(g)) save.freshGun.push(g);
   save.ore += Math.floor(run.ore) + first; save.best = Math.max(save.best, run.won ? CENTRE : 0, w.deep); save.bestZone = Math.max(save.bestZone, run.won ? HOLE - 1 : 0, w.state === 'hole' ? 0 : w.gen.zone); save.run = null; return { got: earn(), was, now, first };
 }
 // ------------------------------------------------------------ guns: a point for every level
@@ -78,9 +78,16 @@ export function lookAt(g) { const i = save.freshGun.indexOf(g); if (i < 0) retur
 export const level = id => save.shop[id] || 0, price = id => SHOP[id].cost[level(id)];
 // the second shelf is there once you have been through the black hole. needs: what must be yours first
 export const wares = () => Object.keys(SHOP).filter(id => !SHOP[id].far || save.bestZone >= HOLE), lacks = id => { const n = SHOP[id].needs; return n && !level(n) ? n : null; };
-// what is new since you last looked. That is all a red dot ever means: never that something could be bought
+// What is new since you last looked. That is all a red dot ever means: never that something could be bought. A dot always leads to another, down to the new thing
+// itself, and goes out when that has been on the screen. A workshop never opened is new as a whole: nothing in it to point at
 const newWares = () => wares().filter(id => !save.seenWare.includes(id));
-export const news = () => ({ guns: save.freshGun.length > 0 || newLooks().length > 0, shop: newWares().length > 0, goals: save.fresh.length > 0 });
+const newPoint = g => save.freshGun.includes(g) && points(g) > 0, newParts = g => save.freshPart.filter(x => x.startsWith(g + ':'));
+export const newOn = (g, tab) => tab === 'skills' ? newPoint(g) : tab === 'parts' ? newParts(g).length > 0 : tab === 'looks' && newLooks(g).length > 0;
+// another gun's place on the rack: the gun itself, a point, a part or a metal for it
+export const newGun = g => save.freshGun.includes(g) || newOn(g, 'parts') || newLooks(g).some(q => q[0] === 'metal');
+export const news = () => ({ guns: guns(save).some(g => g === save.gun ? ['skills', 'parts', 'looks'].some(t => newOn(g, t)) : newGun(g)), shop: save.seenWare.length > 0 && newWares().length > 0, goals: save.fresh.length > 0 });
+export function seeParts(g) { const l = newParts(g); if (l.length) { save.freshPart = save.freshPart.filter(x => !l.includes(x)); store(); } return l; }
+export function seeAbils() { const l = save.fresh; if (l.length) { save.fresh = []; store(); } return l; }
 export function seeWares() { const l = newWares(), some = save.seenWare.length > 0; if (l.length) { save.seenWare.push(...l); store(); } return some ? l : []; }
 export function buy(id) { const p = price(id); if (p === undefined || p > save.ore || lacks(id) || !wares().includes(id)) return false; save.ore -= p; save.shop[id] = level(id) + 1; store(); return true; }
 // ------------------------------------------------------------ looks: a goal opens one, then it is bought, then it is simply worn or not
@@ -95,8 +102,8 @@ export function wear(kind, id, gun) { if (!hasLook(kind, id, gun)) return false;
 export function buyLook(kind, id, gun) { const p = LOOKS[kind][id].cost; if (hasLook(kind, id, gun) || !opened(kind, id, gun) || save.ore < p) return false; save.ore -= p; save.looks.own.push(lookKey(kind, id, gun)); return wear(kind, id, gun); }
 // the ones that can be bought and have not been looked at since. gun: only what shows on that gun's page
 const allLooks = gun => [...(gun ? [gun] : guns(save)).flatMap(g => Object.keys(LOOKS.metal).map(id => ['metal', id, g])), ...['shot', 'trail'].flatMap(k => Object.keys(LOOKS[k]).map(id => [k, id]))];
-export const looksOn = () => save.bestZone > 0, newLooks = gun => looksOn() ? allLooks(gun).filter(q => LOOKS[q[0]][q[1]].cost && !hasLook(...q) && opened(...q) && !save.seenLook.includes(lookKey(...q))) : [];
-export function seeLooks(gun) { const l = newLooks(gun).map(q => lookKey(...q)); if (l.length) { save.seenLook.push(...l); store(); } return l; }
+export const looksOn = () => save.bestZone > 0, newLooks = gun => looksOn() ? allLooks(gun).filter(q => LOOKS[q[0]][q[1]].cost && !hasLook(...q) && opened(...q) && !save.seenLook.includes(lookKey(...q)) && !(q[0] === 'shot' && GUNS[gun || save.gun].light)) : [];
+export function seeLooks(gun, kind) { const l = newLooks(gun).filter(q => !kind || q[0] === kind).map(q => lookKey(...q)); if (l.length) { save.seenLook.push(...l); store(); } return l; }
 // abilities you never want to be offered: as many as were paid for, and never so many that there is nothing left to choose from
 export const pool = () => known(save).filter(id => !save.home.includes(id));
 export function stay(id) { const l = save.home, i = l.indexOf(id); if (i >= 0) l.splice(i, 1); else { if (pool().length <= BANLEAST) return 'few'; if (l.length >= level('ban')) return 'full'; l.push(id); } store(); return ''; }

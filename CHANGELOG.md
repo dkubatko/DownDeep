@@ -5,6 +5,11 @@ reads it, and only tagged releases go live (README, Releasing).
 
 ## Unreleased
 
+## 1.7.2 (2026-12-26)
+
+- **Red dots** lead all the way to what is new: from the menu to the right gun, to its tab, to the part, point, look, ability or workshop item itself. A dot goes out once you have seen that. New abilities and parts are first on their page.
+- **Menus** can't be dragged sideways any more, and the skills page always fits the screen.
+
 ## 1.7.1 (2026-12-26)
 
 - **Cinders.** The fire follows each rock's own outline, round its corners, and moves with the rock when the ground slides or turns.
