@@ -35,9 +35,9 @@ export function stats(run) {
 }
 export const makeWorld = (run, from) => new World({ gun: run.gun, stats: stats(run), seed: run.seed, heat: run.heat, from, at: from ? 0 : run.far ? HOLE : run.in || 0, first: run.first, foes: run.foes, seams: run.seams });
 export const slots = run => SLOTS + (run.shop.slot || 0), slotsUsed = run => Object.keys(run.abil).length + run.alloys.length;
-const alloyOf = (run, id) => run.brew ? Object.keys(ALLOYS).filter(a => ALLOYS[a].of.includes(id) && !run.alloys.includes(a) && ALLOYS[a].of.every(x => run.abil[x] || run.pool.includes(x))) : [];
+const alloyOf = (run, id) => run.brew ? Object.keys(ALLOYS).filter(a => ALLOYS[a].of.includes(id) && !run.alloys.includes(a) && !run.gone?.includes(a) && ALLOYS[a].of.every(x => run.abil[x] || run.pool.includes(x))) : [];
 // alloys ready to be made: both halves in hand, both worked up to level 2
-export const ready = run => run.brew ? Object.keys(ALLOYS).filter(a => !run.alloys.includes(a) && ALLOYS[a].of.every(id => run.abil[id] >= 2)) : [];
+export const ready = run => run.brew ? Object.keys(ALLOYS).filter(a => !run.alloys.includes(a) && !run.gone?.includes(a) && ALLOYS[a].of.every(id => run.abil[id] >= 2)) : [];
 // what `id` would fuse into with something already carried
 export const joins = (run, id) => alloyOf(run, id).filter(a => run.abil[ALLOYS[a].of.find(x => x !== id)]);
 export const canTake = (run, id) => ALLOYS[id] ? ready(run).includes(id) : PARTS[id] ? (run.parts[id] || 0) < PARTS[id].max : run.abil[id] ? run.abil[id] < 3 : slotsUsed(run) < slots(run) && !run.alloys.some(a => ALLOYS[a].of.includes(id));
@@ -58,6 +58,10 @@ export function fittings(run, not = []) { const R = new Rng(run.rng); run.rng = 
 export const mends = run => 2 + (run.shop.ledge || 0) - (run.heat >= 5 ? 1 : 0), gems = (run, w) => Math.round((PAY[0] + PAY[1] * w.gen.zone) * w.s.ore);
 // how many of the three you may take
 export const hands = run => run.past ? 1 + (run.shop.hands || 0) : 1;
+// with every slot taken, a choice may go into giving one up instead: it is gone for this run, and what comes next can be something new.
+// Only if there is something new to come
+export const loosen = run => !run.twos && slotsUsed(run) >= slots(run) && run.pool.some(id => !run.abil[id] && !run.alloys.some(a => ALLOYS[a].of.includes(id)));
+export function drop(run, id) { (run.gone ||= []).push(id); if (ALLOYS[id]) run.alloys = run.alloys.filter(a => a !== id); else { delete run.abil[id]; run.pool = run.pool.filter(x => x !== id); } }
 // how many levels a pick is worth: two while you pack for the black hole
 export const step = (run, id) => run.twos && !run.abil[id] ? 2 : 1;
 // returns the alloy name if this made one

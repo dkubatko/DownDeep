@@ -1,6 +1,6 @@
 // Every screen that isn't the shaft. Each takes its colours from the layer you are in.
 import { ABIL, PARTS, ALLOYS, MODS, GUNS, TREE, LINKS, UNLOCK, SHOP, KINDS, BOSSES, ZONES, SPACE, HOLE, LAST, CENTRE, PACK, LOOKS, kind, KIND, HEAT, HEATS, zoneAt, RIVALS, say, metres, gunLevel, reachable, LEVELS } from './data.js';
-import { joins, guns, more as offers, choices as others, slots as bag, slotsUsed, spare, step, hands, partsOf, known as abils } from './run.js';
+import { joins, guns, more as offers, choices as others, slots as bag, slotsUsed, loosen, spare, step, hands, partsOf, known as abils } from './run.js';
 import { save, store, wipe, account, buy, price, level, progress, seen, owns, toward, points, treeOf, skill, lookAt, stay, news, wares, lacks, seeWares, looksOn, newLooks, seeLooks, lookGoal, lookKey, opened, hasLook, wears, wear, buyLook } from './save.js';
 import { mix, alpha, light } from './pen.js';
 import { play, tint, kin } from './demos.js';
@@ -90,11 +90,16 @@ export function makeUI(app) {
   };
   // how far you are with packing: so many done, so many to come
   const steps = (n, all) => `<span class="steps" role="img" aria-label="${n + 1} of ${all}">${Array.from({ length: all }, (_, i) => `<i class="${i < n ? 'on' : i === n ? 'at' : ''}"></i>`).join('')}</span>`;
-  ui.draft = (ids, { title, sub = '', left = 0, done }) => {
-    const run = g.run; show(choice(title, run.twos ? steps(run.packs - run.twos, run.packs) : sub, ids.map((id, i) => card(run, id, i)).join(''), ids.length, run.rerolls > 0 && others(run) > ids.length ? `<button class="re" aria-label="Swap cards, ${run.rerolls} left">${icon('swap')}Swap<i>${run.rerolls}</i></button>` : ''), 'draft');
-    let busy = false; settle();
+  ui.draft = (ids, { title, sub = '', done, drop, again }) => {
+    const run = g.run; show(choice(title, run.twos ? steps(run.packs - run.twos, run.packs) : drop && loosen(run) ? `<button class="or">or remove an ability${icon('play')}</button>` : sub, ids.map((id, i) => card(run, id, i)).join(''), ids.length, run.rerolls > 0 && others(run) > ids.length ? `<button class="re" aria-label="Swap cards, ${run.rerolls} left">${icon('swap')}Swap<i>${run.rerolls}</i></button>` : ''), 'draft');
+    let busy = false; if (!again) settle(); on('.or', () => busy || ui.drop(run, drop, () => ui.draft(ids, { title, sub, done, drop, again: 1 })));
     on('.card', b => { if (busy) return; busy = true; const id = b.dataset.id; if (!save.seenAb.includes(id)) save.seenAb.push(id); layer.querySelectorAll('.card').forEach(x => x.classList.add(x === b ? 'yes' : 'not')); au.play(ALLOYS[id] ? 'fuse' : 'pick'); app.buzz(ALLOYS[id] ? [12, 30, 30] : 12); setTimeout(() => done(id), 300); }, null);
     on('.re', () => { if (run.rerolls > 0 && !busy) { run.rerolls--; done(null); } });
+  };
+  // instead of a card: one of those you carry goes, and its slot is free for the next
+  ui.drop = (run, done, back) => {
+    show(`<div class="top"><div class="ask"><button class="back">${icon('back2')}<h2>Remove an ability</h2></button></div><p>You will not be offered it again in this run.</p></div><div class="scroll toss">${bagged(run).map(q => rec(q, 1)).join('')}</div>`, 'draft'); more();
+    let busy = false; on('.back', () => busy || back()); on('.rec', b => { if (busy) return; busy = true; layer.querySelectorAll('.rec').forEach(x => x.classList.add(x === b ? 'yes' : 'not')); app.buzz(12); setTimeout(() => done(b.dataset.id), 300); }, 'lodge');
   };
   ui.alloyed = (id, next) => { const A = ALLOYS[id]; if (!save.alloys.includes(id)) save.alloys.push(id); show(`<div class="fuse"><span class="a" style="color:${light(tint(A.of[0]), .2)}">${icon(A.of[0])}</span><span class="b" style="color:${light(tint(A.of[1]), .2)}">${icon(A.of[1])}</span><canvas class="c" data-demo="${g.run.gun}:${id}:1"></canvas></div><div class="late"><h2>${A.name}</h2><button class="go">Carry on</button></div>`, 'mid'); settle(900); setTimeout(() => { au.play('fuse'); app.buzz([20, 40, 40]); }, 520); on('.go', next); };
   const pickOne = (done, snd) => { let busy = false; on('.card', b => { if (busy) return; busy = true; layer.querySelectorAll('.card').forEach(x => x.classList.add(x === b ? 'yes' : 'not')); app.buzz(12); setTimeout(() => done(b), 300); }, snd); return () => busy; };
@@ -113,8 +118,10 @@ export function makeUI(app) {
     const busy = pickOne(b => done(b.dataset.id), 'fuse'); on('.back', () => busy() || back()); on('.re', () => busy() || swap());
   };
   // what you carry, under what it is: parts belong to the gun, abilities fill the slots, the rest is plain gain
-  const held = run => { const rec = ([id, l]) => `<div class="rec" role="button" data-peek="${id}" data-in="1">${tile(id)}<div><b>${named(id)}${ABIL[id] ? pips(l, 3) : PARTS[id] && l > 1 ? ` <em>×${l}</em>` : ''}</b><p>${ALLOYS[id] ? ALLOYS[id].text : PARTS[id] ? PARTS[id].text(l) : ABIL[id].text(ABIL[id].v[l - 1], run.gun, worth())}</p></div></div>`, group = (name, l) => l.length ? `<h3 class="sub">${name}</h3><div>${l.join('')}</div>` : '';
-    const all = [...run.alloys.map(id => [id, 0]), ...Object.entries(run.abil)]; return group(`Parts of your ${GUNS[run.gun].name.toLowerCase()}`, run.mods.map(id => `<div class="rec" role="button" data-peek="part:${id}" data-in="1">${plate(run.gun, id)}<div><b>${MODS[run.gun][id].name}</b><p>${MODS[run.gun][id].text}</p></div></div>`)) + group('Abilities', all.map(rec)) + group('Boosts', Object.entries(run.parts).map(rec)); };
+  const bagged = run => [...run.alloys.map(id => [id, 0]), ...Object.entries(run.abil)];
+  const rec = ([id, l], pick) => { const run = g.run; return `<${pick ? `button class="rec" data-id="${id}"` : `div class="rec" role="button" data-peek="${id}" data-in="1"`}>${tile(id)}<div><b>${named(id)}${ABIL[id] ? pips(l, 3) : PARTS[id] && l > 1 ? ` <em>×${l}</em>` : ''}</b><p>${ALLOYS[id] ? ALLOYS[id].text : PARTS[id] ? PARTS[id].text(l) : ABIL[id].text(ABIL[id].v[l - 1], run.gun, worth())}</p></div></${pick ? 'button' : 'div'}>`; };
+  const held = run => { const group = (name, l) => l.length ? `<h3 class="sub">${name}</h3><div>${l.join('')}</div>` : '';
+    return group(`Parts of your ${GUNS[run.gun].name.toLowerCase()}`, run.mods.map(id => `<div class="rec" role="button" data-peek="part:${id}" data-in="1">${plate(run.gun, id)}<div><b>${MODS[run.gun][id].name}</b><p>${MODS[run.gun][id].text}</p></div></div>`)) + group('Abilities', bagged(run).map(q => rec(q))) + group('Boosts', Object.entries(run.parts).map(q => rec(q))); };
   ui.pause = () => { const run = g.run, w = g.world; show(`<div class="top"><div class="ask"><h2>Paused</h2>${help}</div>${run.heat ? `<p>Pressure ${run.heat}</p>` : ''}</div><div class="carry">${shields(w.hull, w.s.hull)}</div><div class="scroll">${held(run) || '<p class="soft">No abilities yet.</p>'}</div><button class="go">Go on</button><div class="row"><button class="alt st">Settings</button><button class="alt end">End this run</button></div>`, 'draft'); more(); on('.go', ui.hide); on('.st', () => ui.settings(ui.pause)); on('.gd', () => ui.guide(ui.pause)); on('.end', () => { show(`<h2>End this run?</h2><p class="lead">${run.far ? 'Your gun keeps its experience.' : Math.floor(run.ore) ? `You keep ${few(Math.floor(run.ore), 'gem')}.` : 'You have no gems yet.'}</p><button class="go n">Keep digging</button><button class="alt y">End it</button>`, 'mid'); on('.y', () => app.finish()); on('.n', ui.hide); }); };
 
   // ---------------------------------------------------------- how it ended

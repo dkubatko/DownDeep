@@ -1,6 +1,6 @@
 // The loop, one finger, and what follows from what.
 import { gunLevel, draws, RIG, X0, X1, W, ROWS, CELL, ZONES, HOLE, LAST, CENTRE, zoneAt, KINDS, ALLOYS, ABIL, UNLOCK, foe, seamAt, MODS, HEATS } from './data.js';
-import { newRun, fate, migrate, draft, take, makeWorld, stats, learn, mends, gems, hands, fittings, partsOf } from './run.js';
+import { newRun, fate, migrate, draft, take, makeWorld, stats, learn, mends, gems, hands, fittings, partsOf, drop } from './run.js';
 import { DT, World } from './sim.js';
 import { save, store, earn, bank, treeOf, pool, note, flush } from './save.js';
 import { dress } from './looks.js';
@@ -43,7 +43,7 @@ function next() {
   const run = g.run, w = g.world; if (!g.playing) return; if (w.state === 'hole' || w.state === 'out') { gate = .01; return; } if (w.state !== 'aim') return;
   if (run.fits > 0) { outfit(); return; }
   if (passed !== null) { ledge(); return; }
-  if (run.owed > 0) { const ids = run.hand?.length ? run.hand : run.hand = draft(run); if (!ids.length) { run.owed = 0; run.hand = null; } else { au.slow(true); deal(ids); return; } }
+  if (run.owed > 0) { const ids = run.hand?.length ? run.hand : run.hand = draft(run); if (!ids.length) { w.mend(run.owed); run.owed = 0; run.hand = null; } else { au.slow(true); deal(ids); return; } }
   if (ui.open()) ui.hide(); saveRun(); hint();
 }
 // you begin at the black hole: the parts first, since they decide what an ability is worth
@@ -59,7 +59,7 @@ function fit(again) { const run = g.run; run.offer ||= fittings(run); saveRun();
 // a line in the game's own log on the server it came from, so balance can be judged by real runs. Nothing about you, only the run
 const born = Date.now(); function report(what, by) { try { const run = g.run, w = g.world, S = save.stats; note({ v: 2, what, by, at: new Date().toISOString(), mins: Math.round((Date.now() - born) / 6e3) / 10, run: run && { id: run.seed, far: run.far, out: run.out, gun: run.gun, tree: run.tree.join(''), xp: Math.round(run.xp0 + run.gx), have: run.have.length, heat: run.heat, level: run.level, turns: run.n.turns, rocks: run.n.rocks, ore: Math.floor(run.ore), secs: Math.round(run.secs || 0), picks: run.picks, offers: run.offers, foes: run.foes, seams: run.seams, abil: run.abil, alloys: run.alloys, parts: run.parts, mods: run.mods, won: run.won }, world: w && { zone: w.gen.zone, boss: w.boss?.id, hp: w.boss && Math.round(w.boss.hp / w.boss.max * 100), hull: w.hull, deep: Math.round(w.deep), log: w.log, dmg: Object.fromEntries(Object.entries(w.by).map(([k, v]) => [k, Math.round(v)])) }, save: { shop: save.shop, tree: save.tree, got: save.got.length, own: save.own, runs: S.runs, wins: S.wins, turns: S.turns, best: Math.round(save.best), ore: save.ore } }); } catch {} }
 function deal(ids) {
-  const run = g.run; saveRun(); ui.draft(ids, { title: 'Choose one', done: id => {
+  const run = g.run; saveRun(); ui.draft(ids, { title: 'Choose one', drop: id => { run.owed--; run.hand = null; run.picks.push([run.n.turns, '-' + id]); drop(run, id); g.world.refit(stats(run)); if (run.owed) { next(); return; } ui.hide(); saveRun(); hint(); }, done: id => {
     run.offers.push(ids.join(' ')); run.hand = null; if (id === null) { deal(run.hand = draft(run)); return; } run.owed--; run.picks.push([run.n.turns, id]); const made = take(run, id); g.world.refit(stats(run)); const on = () => { if (run.owed) { next(); return; } ui.hide(); saveRun(); hint(); }; made ? ui.alloyed(made, on) : on();
   } });
 }

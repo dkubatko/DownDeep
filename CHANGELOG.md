@@ -5,6 +5,11 @@ reads it, and only tagged releases go live (README, Releasing).
 
 ## Unreleased
 
+## 1.6.2 (2026-12-26)
+
+- With all your ability slots taken, a level can go into removing an ability instead of choosing a card. Its slot is free for something new, and it is not offered again in that run.
+- When there is nothing left to choose, a full ability bar repairs one shield.
+
 ## 1.6.1 (2026-12-25)
 
 **Aiming**
