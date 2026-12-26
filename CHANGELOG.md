@@ -19,6 +19,10 @@ reads it, and only tagged releases go live (README, Releasing).
 - The aiming line shows both halves of a forked beam, both comets, and a ball that comes in again at the top.
 - Every moving picture of a part or an ability has been gone over. Shots leave from the muzzle and fly on until they are home or out of the picture, nothing is cut off at the edge, and the numbers stand beside the shot instead of on top of it.
 
+## 1.6.4 (2026-12-26)
+
+- The bar for your next ability fills as the flecks of broken rock land in it, and its glow follows the end that moves. Before, the bar jumped ahead and the glow flickered after it had stopped. When it is full, the flash and the chime come at that moment.
+
 ## 1.6.3 (2026-12-26)
 
 - Share a run from its results page. In Telegram you pick a chat and it arrives as a picture with a Play button; elsewhere your phone's share sheet opens with the same picture. It shows how far you got, your gun, and the parts and abilities you had.
