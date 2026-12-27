@@ -96,7 +96,7 @@ Parts change the shot. Abilities change the ground, the turn or you, and so work
 10. **An alloy has one rule.** Both halves at level 2 (`RIPE`), then it is among the very next choices. It is both at level 3 in one slot, plus one new thing in one sentence that needs both halves to make sense. Its text says only the new thing. Every place that names an alloy says what is still missing.
 11. **What you see is what it does.** Fire lies along the way the shot really flew and burns exactly the squares it lies in; lightning goes from the hit to what it strikes. An ability with an effect on the shot itself is liked best, as long as the effect tells you something.
 
-**Measured with `tools/value.js`, level 2, on top of a run under way:** Burning trail 4 to 23% more damage a turn depending on the gun, Static 8 to 19%, Echo 7 to 24%, Split 8 to 33%. An alloy is worth a little more than both its halves at level 3 (`ALLOYS=1`), and takes one slot instead of two. Bounty, Travel light, Full set, Deadline and Riposte show next to nothing there: they pay for a way of playing that no bot has.
+**Measured with `tools/value.js`, level 2, on top of a run under way:** Burning trail 4 to 23% more damage a turn depending on the gun, Static 8 to 19%, Echo 7 to 24%, Cleave 8 to 33%. An alloy is worth a little more than both its halves at level 3 (`ALLOYS=1`), and takes one slot instead of two. Bounty, Travel light, Full set, Deadline and Riposte show next to nothing there: they pay for a way of playing that no bot has.
 
 ## What a player owns, and how each grows
 Three places, three different ways to grow. If something new does not clearly belong to one of them, it does not go in.
