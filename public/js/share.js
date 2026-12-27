@@ -6,7 +6,7 @@
 // In a browser      the phone's own share sheet, with the picture if it takes one. Without a share sheet the sentence is copied.
 import { GUNS, CENTRE, metres, say } from './data.js';
 import { font, type, mix, alpha, light } from './pen.js';
-import { icon, partIcon } from './icons.js';
+import { icon } from './icons.js';
 import { tint } from './demos.js';
 import { rig } from './rigs.js';
 import { acct, ask } from './account.js';
@@ -19,7 +19,7 @@ const drawn = (svg, col) => new Promise(ok => { const i = new Image(); i.onload 
 // Z: the layer it ended in. Q: the layers on that side. a: how far through them it got, 0..1
 export async function card(run, { d, Z, Q, a }) {
   const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const c = cv.getContext('2d'), far = d > CENTRE, on = Z.light ? '#2c2536' : INK;
-  const kit = [...run.mods.map(id => [partIcon(run.gun, id), '#4a4853', INK]), ...[...run.alloys, ...Object.keys(run.abil)].map(id => [icon(id), mix(tint(id), '#14131a', .72), light(tint(id), .2)])];
+  const kit = [...Object.keys(run.acts || {}), ...run.alloys, ...Object.keys(run.abil)].map(id => [icon(id), mix(tint(id), '#14131a', .72), light(tint(id), .2), !!run.acts?.[id]]);
   const [art] = await Promise.all([Promise.all(kit.map(k => drawn(k[0], k[2]))), document.fonts?.load(font(60, 700))]);
   // the layer's own air, with its lamp behind the gun
   const G = c.createLinearGradient(0, 0, 0, H); G.addColorStop(0, Z.sky[0]); G.addColorStop(1, Z.sky[1]); c.fillStyle = G; c.fillRect(0, 0, W, H);
@@ -39,7 +39,7 @@ export async function card(run, { d, Z, Q, a }) {
   // what it was done with
   const T = 92, P = 14, per = 6, rows = Math.min(3, Math.ceil(kit.length / per)), y0 = H - 178 - rows * (T + P);
   put(GUNS[run.gun].name, y0 - 34, 52, { w: 700 });
-  kit.slice(0, per * 3).forEach((k, i) => { const tx = X + i % per * (T + P), ty = y0 + Math.floor(i / per) * (T + P); c.fillStyle = k[1]; c.beginPath(); c.roundRect(tx, ty, T, T, 20); c.fill(); if (art[i]) c.drawImage(art[i], tx + 19, ty + 19, T - 38, T - 38); });
+  kit.slice(0, per * 3).forEach((k, i) => { const tx = X + i % per * (T + P), ty = y0 + Math.floor(i / per) * (T + P); c.fillStyle = k[1]; c.beginPath(); c.roundRect(tx, ty, T, T, k[3] ? T / 2 : 20); c.fill(); if (art[i]) c.drawImage(art[i], tx + 19, ty + 19, T - 38, T - 38); });
   put(location.host, H - 96, 38, { a: .8 });
   return cv;
 }

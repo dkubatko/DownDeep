@@ -1,6 +1,6 @@
 // What is behind the rock. Each layer is a haze with one light in it and two ranks of scenery that slide past at their own speeds.
 import { CELL, X0, X1, UNDER, zoneAt } from './data.js';
-import { TAU, clamp, mix, alpha, light, shade, h2 } from './pen.js';
+import { TAU, clamp, mix, alpha, light, h2 } from './pen.js';
 import { crystal } from './rock.js';
 const H = 760, round = (c, x, y, r) => { c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill(); };
 const stalk = (c, x, y, w, h) => { c.beginPath(); c.moveTo(x - w, y); c.quadraticCurveTo(x - w * .25, y + h * .35, x, y + h); c.quadraticCurveTo(x + w * .3, y + h * .35, x + w, y); c.fill(); };

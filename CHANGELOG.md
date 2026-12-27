@@ -5,6 +5,18 @@ reads it, and only tagged releases go live (README, Releasing).
 
 ## Unreleased
 
+- **Guardians give active abilities now.** You decide when to use them, then they rest for a number of turns. Drag Dynamite, a Drill or a Singularity to its place in the shaft; tap Winch, Thunderbolt or Cold snap; switch on Brace, Overcharge, Second go or Bulwark for the shot you are about to fire. There are ten.
+- You start with one slot for them. The workshop sells a second and a third.
+- After a guardian you can take a new one, make one you have stronger, or put it in the place of another.
+- **Gun parts are gone, and the best of them are abilities now.** Every gun has four of its own. They have three levels like all the others, and are only offered with that gun. What you had unlocked stays unlocked.
+- New for every gun: Ricochet, more damage on the way back up to you.
+- Brake, Drill bit and Singularity were abilities and are active ones now: Brace, Drill and Singularity.
+- **The workshop is one page.** Tap an upgrade to read what it does and buy it. What works past the Centre has the night sky behind it.
+- **The abilities page** has a tab for passive ones, one for active ones and one for alloys.
+- Cards say damage in hits of your own gun: "as strong as two of your hits".
+- What the workshop no longer sells is paid back in gems.
+- A run you have saved goes on: you choose an ability for every part it had.
+
 ## 1.11.2 (2026-12-27)
 
 - Travel light and Deadline can be unlocked: the guardians you beat are counted now, with at least those your save shows you have beaten already.

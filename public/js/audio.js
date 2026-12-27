@@ -50,6 +50,10 @@ export class Audio {
       case 'clang': this.iron(292, t, .075, .2); this.thud(t, .16, 130, .06); break;
       case 'crit': this.iron(220, t, .13, .32); this.thud(t, .42, 130, .15); break;
       case 'burst': this.thud(t, .62, 78, .42); this.hiss(t, .36, .46, 700, 'lowpass', 70); this.rubble(t + .1, .3, .14); break;
+      case 'boom': this.thud(t, .95, 58, .7); this.hiss(t, .5, .7, 1100, 'lowpass', 60); this.rubble(t + .1, .6, .26, 7); break;
+      case 'fizz': this.hiss(t, .46, .2, 1500, 'bandpass', 2300, this.fx, 1.3); this.hiss(t, .03, .2, 900, 'bandpass', 0, this.fx, 1.4); break;
+      case 'bore': this.osc(70, t, .55, .26, 'sawtooth', 128, this.fx, .05); this.hiss(t, .55, .42, 420, 'bandpass', 900, this.fx, 1); this.thud(t, .5, 80, .2); this.rubble(t + .1, .45, .2, 6); break;
+      case 'bolt': this.hiss(t, .05, .6, 2600, 'bandpass', 900, this.fx, .7); this.hiss(t + .02, .3, .4, 900, 'lowpass', 90); this.thud(t, .7, 72, .4); this.osc(150, t, .16, .14, 'sawtooth', 60); break;
       case 'arc': this.hiss(t, .11, .22, 1900, 'bandpass', 500, this.fx, 1.2); this.osc(180, t, .1, .1, 'sawtooth', 90); break;
       case 'thump': this.thud(t, .72, 62, .38); this.hiss(t, .18, .34, 420, 'lowpass', 80); this.rubble(t + .06, .16, .12, 3); break;
       case 'lodge': this.hiss(t, .03, .3, 1100, 'bandpass', 420, this.fx, 1.4); this.osc(176, t, .07, .2, 'triangle', 118); break;

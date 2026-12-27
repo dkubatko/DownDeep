@@ -1,5 +1,5 @@
 // The six rigs: what hangs on the end of the line. Steel and brass, turned, one lamp each. Drawn pointing down, about 44 tall, the line at 0,-22.
-import { TAU, light, shade, mix } from './pen.js';
+import { TAU, mix } from './pen.js';
 import { FIN, STEEL, BRASS, metalOf } from './looks.js';
 let S = STEEL, B = BRASS; const D = ['#6d7180', '#434857', '#2b2f3b', '#1b1e28'];
 let c, ghost = null;

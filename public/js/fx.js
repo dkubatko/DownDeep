@@ -1,6 +1,6 @@
 // What an ability does to the ground, drawn once for both the shaft and the cards. Nothing here remembers anything: k is how far along it is, 0 to 1,
 // t the clock, z the size of a unit (1 in the shaft). Each effect belongs to something: a rock's edge, a column, a blow. None is a symbol hanging in the air.
-import { TAU, clamp, lerp, ease, alpha, mix, light, shade, h2 } from './pen.js';
+import { TAU, clamp, lerp, ease, alpha, light, shade, h2 } from './pen.js';
 const EMBER = ['#fff1cf', '#ff9f4a', '#c8401c'], DEEP = ['#d2571d', '#c8401c', '#8e2a12'], memo = new Map();
 // a shape with an uneven edge
 const lump = (c, x, y, R, seed, rough, n = 16) => { const P = Array.from({ length: n }, (_, i) => { const a = i / n * TAU, r = R * (1 - rough * h2(i, seed * 7 + 1 | 0)); return [x + Math.cos(a) * r, y + Math.sin(a) * r]; }); c.beginPath(); P.forEach((p, i) => { const q = P[(i + 1) % n], m = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2]; i ? c.quadraticCurveTo(...p, ...m) : (c.moveTo((P[n - 1][0] + p[0]) / 2, (P[n - 1][1] + p[1]) / 2), c.quadraticCurveTo(...p, ...m)); }); };
@@ -67,6 +67,13 @@ export function jet(c, x, y1, y0, w, k, t, { z = 1, seed = 1, cols = ['#8ec4d2',
   for (let i = 0; i < 20; i++) { const s = h2(i, 41 + seed | 0), q = clamp(k * 1.5 - s * .45); if (q <= 0 || q >= 1) continue; const a = (h2(i, 17) - .5) * 2, y = y1 - H * (.35 + .65 * h2(i, 23)) - 26 * z * q + 70 * z * q * q, u = x + a * (w * .5 + 26 * z * q); c.fillStyle = alpha(cols[1 + i % 2], (1 - q) * .9); c.beginPath(); c.arc(u, y, z * (.9 + 1.7 * h2(i, 31)) * (1 - q * .4), 0, TAU); c.fill(); }
   for (let i = 0; i < 6; i++) { const q = clamp((k - .16 - i * .03) / .8); if (q <= 0) continue; const r = z * (10 + 18 * ease.out(q)), u = x + (i - 2.5) * w * .42 * (.5 + q), y = y0 + (8 + 7 * (i % 2)) * z - 10 * z * q, G = c.createRadialGradient(u, y, 0, u, y, r), a = .4 * Math.sin(Math.PI * Math.min(1, q * 1.02)); G.addColorStop(0, alpha(mist, a)); G.addColorStop(1, alpha(mist, 0)); c.fillStyle = G; c.beginPath(); c.arc(u, y, r, 0, TAU); c.fill(); }
 }
+// a stick of dynamite, lying as it was thrown. k: how far the fuse has burnt, or nothing if it is not lit
+export function stick(c, x, y, t, { z = 1, k } = {}) {
+  c.save(); c.translate(x, y); c.scale(z, z); c.rotate(.42); const G = c.createLinearGradient(-6, 0, 6, 0); for (const [o, q] of [[0, '#6e2219'], [.35, '#c4523a'], [1, '#5a1a14']]) G.addColorStop(o, q); c.fillStyle = G; c.beginPath(); c.roundRect(-6, -10, 12, 24, 2.5); c.fill(); c.fillStyle = 'rgba(244,226,196,.85)'; c.fillRect(-6, -3, 12, 8); c.fillStyle = 'rgba(40,18,14,.35)'; c.fillRect(1.5, -3, 4.5, 8);
+  const e = 1 - clamp(k ?? 0), P = u => [6 * u * u, -10 - 12 * u + 4 * u * u]; c.strokeStyle = '#d9c8a6'; c.lineWidth = 1.6; c.lineCap = 'round'; c.beginPath(); c.moveTo(0, -10); for (let i = 1; i <= 8; i++) c.lineTo(...P(i / 8 * e)); c.stroke();
+  if (k !== undefined && e > 0) { const [a, b] = P(e), f = 1 + .4 * Math.sin(t * 60); c.fillStyle = 'rgba(255,190,110,.35)'; c.beginPath(); c.arc(a, b, 6.5 * f, 0, TAU); c.fill(); c.fillStyle = '#fff3d6'; c.beginPath(); c.arc(a, b, 2.4 * f, 0, TAU); c.fill(); c.strokeStyle = '#ffcf8a'; c.lineWidth = 1; for (let i = 0; i < 5; i++) { const q = h2(i, Math.floor(t * 30)) * TAU, r = 5 + 6 * h2(i + 9, Math.floor(t * 30)); c.beginPath(); c.moveTo(a + Math.cos(q) * 3, b + Math.sin(q) * 3); c.lineTo(a + Math.cos(q) * r, b + Math.sin(q) * r); c.stroke(); } }
+  c.restore();
+}
 // the drill, nose along +x, half as wide as r: a brass collar and a cone of steel with its thread running back
 export function borer(c, r, t, { z = 1 } = {}) {
   const L = r * (r > 24 * z ? 1.35 : 1.75) + 7 * z, cone = () => { c.beginPath(); c.moveTo(0, -r); c.bezierCurveTo(L * .4, -r * .86, L * .72, -r * .36, L, 0); c.bezierCurveTo(L * .72, r * .36, L * .4, r * .86, 0, r); c.closePath(); }, G = c.createLinearGradient(0, -r, 0, r);
@@ -77,14 +84,6 @@ export function borer(c, r, t, { z = 1 } = {}) {
 }
 // the air it drags along
 export function draught(c, L, r, col, a) { const G = c.createLinearGradient(-L, 0, 0, 0); G.addColorStop(0, alpha(col, 0)); G.addColorStop(1, alpha(col, a)); c.fillStyle = G; c.beginPath(); c.moveTo(-L, -r * .25); c.quadraticCurveTo(-L * .4, -r * .95, 0, -r); c.lineTo(0, r); c.quadraticCurveTo(-L * .4, r * .95, -L, r * .25); c.fill(); }
-// a cord from one rock to another: it hangs a little, and goes taut and bright when a blow runs along it. grown: how much of it is there
-export function cord(c, x0, y0, x1, y1, col, hot, t, { z = 1, grown = 1, seed = 1, day } = {}) {
-  const D = Math.hypot(x1 - x0, y1 - y0) || 1, sag = Math.min(16 * z, D * .16) * (1 - hot * .85), nx = -(y1 - y0) / D, ny = (x1 - x0) / D, n = Math.max(6, Math.round(D / (6 * z))), P = []; for (let i = 0; i <= n; i++) { const u = i / n * grown, e = Math.sin(Math.PI * u), q = hot * Math.sin(u * 19 - t * 70 + seed) * 2.4 * z * e; P.push([lerp(x0, x1, u) + nx * q, lerp(y0, y1, u) + ny * q + sag * e]); }
-  const go = (w, f) => { c.strokeStyle = f; c.lineWidth = w * z; c.beginPath(); P.forEach(p => c.lineTo(...p)); c.stroke(); }; c.lineCap = c.lineJoin = 'round'; go(4.6, day ? 'rgba(255,250,240,.75)' : 'rgba(14,9,16,.6)'); if (hot > .02) go(9, alpha(col, .4 * hot)); go(2.2 + hot, mix(col, day ? '#2c2030' : '#ffffff', hot * .7));
-  // twisted: a darker turn every so often. And a knot where it is made fast
-  c.fillStyle = shade(col, .45); for (let i = 1; i < P.length - 1; i++) { const [x, y] = P[i], a = Math.atan2(P[i + 1][1] - P[i - 1][1], P[i + 1][0] - P[i - 1][0]) + .9; c.save(); c.translate(x, y); c.rotate(a); c.fillRect(-1.5 * z, -.45 * z, 3 * z, .9 * z); c.restore(); }
-  for (const [x, y] of grown < 1 ? [P[0]] : [P[0], P[n]]) { c.fillStyle = day ? 'rgba(255,250,240,.75)' : 'rgba(14,9,16,.6)'; c.beginPath(); c.arc(x, y, 3.3 * z, 0, TAU); c.fill(); c.fillStyle = mix(col, '#ffffff', hot * .6); c.beginPath(); c.arc(x, y, 2 * z, 0, TAU); c.fill(); }
-}
 // a line of fire hanging in the air where something hot went by: a bright thread that wavers, the glow round it, and low flames that lean off it.
 // l: pieces of the way, [x0, y0, x1, y1, how much of it is there, a number of its own]. hot: 0 to 1, for the moment it flares up
 export function ember(c, l, t, { z = 1, day, hot = 0 } = {}) {

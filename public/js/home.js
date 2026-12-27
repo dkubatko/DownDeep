@@ -1,6 +1,6 @@
 // The way in: dusk above, the Earth cut open below. Layers you have reached are lit; the rest is still dark. Its centre is the button.
-import { W, ZONES, HOLE, CENTRE, depthAt, say } from './data.js';
-import { type, mix, alpha, clamp, lerp, ease, h2, light, shade, TAU } from './pen.js';
+import { ZONES, HOLE, CENTRE, depthAt, say } from './data.js';
+import { type, mix, alpha, clamp, lerp, ease, h2, light, TAU } from './pen.js';
 import { rig } from './rigs.js';
 import { hole } from './hole.js';
 const SKY = [[0, '#1c2438'], [.42, '#4b4560'], [.74, '#a96f68'], [.94, '#e7ab7c'], [1, '#f0c391']], INK = '#fbf3e2', STILL = !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;

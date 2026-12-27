@@ -10,11 +10,11 @@ No build step and no dependencies. Progress is kept in the browser (`downdeep.v2
 |---|---|
 | `docs/DESIGN.md` | why the game is built the way it is, targets, what comes next |
 | `docs/ART.md` | the look, and what to leave out |
-| `public/js/data.js` | every number and name: layers, guns and their parts, abilities, skills, alloys, workshop, goals, guardians, Pressure, the strength curve (`HP`) |
+| `public/js/data.js` | every number and name: layers, guns, abilities of all three kinds, skills, alloys, workshop, goals, guardians, Pressure, the strength curve (`HP`) |
 | `sim.js`, `bosses.js` | the ground, the shots, the guardians. No drawing, same result for the same seed |
-| `run.js` | one run: cards, parts, alloys, what it all adds up to |
+| `run.js` | one run: cards, active abilities, alloys, what it all adds up to |
 | `view.js`, `scene.js`, `rock.js`, `guardians.js`, `rigs.js` | drawing the shaft |
-| `demos.js` | the pictures on cards: one small scene per ability, part and alloy, fired by the gun you hold. Check a new one frame by frame at card size |
+| `demos.js` | the pictures on cards: one small scene per ability and alloy, fired by the gun you hold. Check a new one frame by frame at card size |
 | `ui.js`, `home.js`, `icons.js` | screens |
 | `hole.js` | the black hole, the galaxy, and the way through |
 | `save.js` | progress, goals, buying, and the run log queue |
@@ -32,7 +32,7 @@ All of these play the real game without a screen. An ending of 4.0 means the thi
     node tools/campaign.js 1 mix        # an empty save, run after run, shopping in between, until the centre
     node tools/bot.js 24 shot new       # many first runs. 0.5 or 1 instead of `new`: that share of upgrades bought
     node tools/curve.js shot 0.5        # damage per turn against the rock, layer by layer
-    node tools/worth.js shot 2          # what every ability and part is worth, on the same ground and shots
+    node tools/worth.js shot 2          # what every ability is worth, on the same ground and shots
     node tools/value.js shot 2          # the same in the middle of real runs, for what lives off breaking rock or staying alive
     node tools/check.js                 # does every card do what it says? Run it after touching sim.js or data.js
 

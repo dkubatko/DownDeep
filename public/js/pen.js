@@ -1,5 +1,5 @@
 // The drawing hand: one typeface, a few easings, and the rock sprites. Rocks are cut once per shape and stamped after that.
-import { CELL } from './data.js';
+ './data.js';
 export const FACE = 'Archivo, "Helvetica Neue", Arial, sans-serif', TAU = Math.PI * 2;
 export const clamp = (v, a = 0, b = 1) => v < a ? a : v > b ? b : v, lerp = (a, b, k) => a + (b - a) * k;
 export const ease = { out: k => 1 - (1 - k) ** 3, in: k => k * k * k, io: k => k < .5 ? 4 * k * k * k : 1 - (-2 * k + 2) ** 3 / 2, back: k => 1 + 2.7 * (k - 1) ** 3 + 1.7 * (k - 1) ** 2, soft: k => k * k * (3 - 2 * k) };
