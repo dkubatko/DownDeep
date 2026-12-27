@@ -5,6 +5,18 @@ reads it, and only tagged releases go live (README, Releasing).
 
 ## Unreleased
 
+- **Eight new abilities.**
+  - Burning trail: your shots leave a trail of fire. After the turn it burns the rock beside it.
+  - Static: after a long flight, a hit sends lightning to the nearest rock.
+  - Afterimage: your last shot is fired again along with the new one, weaker.
+  - Bounty: one rock is marked every turn. Break it that turn, and all damage goes up a little for the rest of the run.
+  - Full set: break three kinds of rock in one turn, and the ground does not rise.
+  - Travel light: all damage goes up for every empty ability slot. A choice can be left with nothing.
+  - Riposte: every shield you lose to a guardian costs it a share of its strength.
+  - Deadline: beat a guardian fast enough, and take one more of its rewards.
+- **Alloys, made clear.** Two abilities, both at level 2, can merge: the alloy is among your very next choices. It holds both at full level in one slot, and does one new thing on top, which is what its text says. A card tells you which alloy it leads to and what is still missing, and the pause menu lists those within your reach.
+- **Six new alloys**: Thunder, Wildfire, Steam, Mirage, Jackpot and All in. Vitriol, Chain break, Landslide, Auger and Diamond do something simpler than before.
+- When Brake or Full set holds the ground, it really stays, even with a lot of room above the rock.
 - **Cave-in and Follow-through are now one ability, Knock-on.** When rock breaks or falls, the rock behind it takes a share of its full strength, and so do guardians. If you have both in a run, you keep the better level and choose something else for the other.
 
 ## 1.10.3 (2026-12-27)

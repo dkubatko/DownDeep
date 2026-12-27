@@ -1,6 +1,6 @@
 // What is one more ability worth to a run that is well under way? Real runs are played, stopped here and there, and carried on for some turns
 // from the very same spot: as they were, and with one thing more. Better than worth.js for anything that lives off breaking rock, dropping it or staying alive.
-// node tools/value.js [gun] [level] [runs] [turns]     env: BOUGHT=.6  ONLY=ids  CAP=seconds  SPOTS=file: the spots are kept there, so that parts of the work can share them
+// node tools/value.js [gun] [level] [runs] [turns]     env: BOUGHT=.6  ONLY=ids  CAP=seconds  ALLOYS=1  SPOTS=file: the spots are kept there, so that parts of the work can share them
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { play, full, plan, act } from './player.js';
 import { take, stats, makeWorld } from '../public/js/run.js';
@@ -18,4 +18,6 @@ const AMP = ['key', 'hot', 'facet', 'bank'], go = (f, id) => {
 const row = (name, f) => { if (Date.now() - t0 > cap) { console.log('   out of time before', name); return; } const q = go(f, name.replace('+ ', '')); if (!q.n) return; const k = Math.exp(q.gain.reduce((a, [d, i]) => a + Math.log((d + 1) / (on.get(i) + 1)), 0) / q.n), b = go.b ||= base; rows.push([k, `${name.padEnd(10)} ${((k - 1) * 100).toFixed(0).padStart(4)}% more damage a turn (${(q.own * 100).toFixed(0).padStart(2)}% of it its own), rocks ${(q.rock / q.n).toFixed(1)} (${(b.rock / b.n).toFixed(1)}), shields lost in ${turns} turns ${(q.lost / q.n * turns).toFixed(2)} (${(b.lost / b.n * turns).toFixed(2)}), ${q.n} spots`]); };
 for (const id of Object.keys(ABIL)) if (!ABIL[id].not?.includes(gun) && (!only || only.includes(id))) row(id, r => { if (r.abil[id] || r.alloys.some(a => ALLOYS[a].of.includes(id))) return false; r.abil[id] = +level; });
 for (const id of Object.keys(MODS[gun])) if (only ? only.includes(id) : E.MODS) row('+ ' + id, r => { if (r.mods.includes(id)) return false; r.mods.push(id); });
+// ALLOYS=1: each alloy, and beside it its two halves at level 2 (what you had) and at level 3 (what two slots could have been)
+if (E.ALLOYS) for (const [id, A] of Object.entries(ALLOYS)) if (!only || only.includes(id)) { const has = r => A.of.some(x => r.abil[x] || r.alloys.some(a => ALLOYS[a].of.includes(x))), two = l => r => { if (has(r)) return false; for (const x of A.of) r.abil[x] = l; }; row('* ' + id, r => { if (has(r)) return false; r.alloys.push(id); }); row(id + ' 2+2', two(2)); row(id + ' 3+3', two(3)); }
 rows.sort((a, b) => b[0] - a[0]); console.log(`${gun}, level ${level}, ${spots.length} spots, ${((Date.now() - t0) / 1000).toFixed(0)} s\n` + rows.map(r => '  ' + r[1]).join('\n'));

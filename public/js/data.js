@@ -215,6 +215,7 @@ const dm = x => x < 10 ? +x.toFixed(1) : Math.round(x), pc = x => Math.round(x *
 const every = (v, g) => { const G = GUNS[g] || GUNS.shot; if (G.light) return `Every ${(v / G.w).toFixed(1)} seconds`; if (G.w > 1) return G.w >= v ? 'Every hit' : `${Math.round(G.w / v * 100)}% of hits`; const n = Math.max(1, Math.round(v / G.w)); return n === 1 ? 'Every hit' : n === 2 ? 'Every other hit' : `Every ${nth(n)} hit`; };
 const many = (v, g) => /%/.test(every(v, g)), round = { slug: 'slug', prism: 'the beam', needle: 'needle', comet: 'comet', scatter: 'pellet', shot: 'ball' }, it = g => round[g] || 'ball';
 export const FIRE = 3, GUSH = 3, GOOD = 4, PACES = 5, DARK = 4, SHOWER = 4, PIT = 5, STARS = 3;                               // Cinders burn so long, the Geyser comes so often, a good turn is so many rocks, and Momentum counts so many of them. Every so many turns it goes dark, Meteors fall and a Singularity opens. STARS: rocks to a Constellation.
+export const SET = 3, NEAR = 130, FARTHEST = 420, FLAMES = 4;       // Full set: so many kinds of rock. Static: a shot that flew at least NEAR carries lightning, all of it from FARTHEST on. A trail burns a rock from so many sides at most
 export const TWIN = .6;                                                           // Cleave gives a gun with a single shot another whole gun: it does this much of what the card would say
 export const ABIL = {
   blast: { name: 'Charge', v: [15, 11, 8], text: (v, g) => g === 'prism' ? `${every(v, g)}, the beam sets off an explosion that damages nearby rock.` : `${every(v, g)} explode${many(v, g) ? '' : 's'} and damage${many(v, g) ? '' : 's'} nearby rock.` },
@@ -238,7 +239,16 @@ export const ABIL = {
   gold: { name: 'Prospector', v: [1, 2, 3], text: v => `Each gem you pick up breaks the ${v > 1 ? `${v === 2 ? 'two' : 'three'} nearest rocks` : 'nearest rock'}.` },
   pace: { name: 'Momentum', v: [.06, .1, .16], text: v => `Each turn in a row that breaks ${GOOD} rocks or hurts a guardian adds ${pc(v)} damage, up to ${pc(v * PACES)}.` },
   last: { name: 'Last stand', v: [1.2, 1.8, 2.5], text: v => `On your last shield, all damage goes up ${pc(v)}.` },
+  // what your shots do on their way, not where they hit
+  trail: { name: 'Burning trail', v: [.7, 1.2, 1.9], text: (v, g, k = 1) => `${g === 'prism' ? 'The beam leaves' : 'Your shots leave'} a trail of fire. After the turn it burns the rock beside it, for ${dm(v * k)} damage a flame.` },
+  volt: { name: 'Static', v: [1.8, 2.8, 4.4], text: (v, g) => g === 'prism' ? 'The beam builds up a charge, faster the farther it reaches. It strikes the nearest rock as lightning.' : `After a long flight, ${g === 'comet' ? 'the comet’s' : 'a'} hit sends lightning to the nearest rock, for up to ${dm(v)} damage.` },
+  ghost: { name: 'Afterimage', v: [.15, .25, .4], text: v => `Your last shot is fired again along with the new one, for ${pc(v)} of its damage.` },
+  bounty: { name: 'Bounty', v: [.005, .0075, .01], text: v => `One rock is marked every turn. Break it that turn, and all damage goes up ${+(v * 100).toFixed(2)}% for the rest of the run.` },
+  full: { name: 'Full set', v: [4, 3, 2], text: v => `Break three kinds of rock in one turn, and the ground does not rise. Ready again after ${v} turns.` },
+  light: { name: 'Travel light', v: [.06, .1, .15], text: v => `All damage goes up ${pc(v)} for every empty ability slot.` },
   // for guardians
+  rip: { name: 'Riposte', v: [.12, .18, .25], text: v => `Every shield you lose in a fight with a guardian costs it ${pc(v)} of its full strength.` },
+  soon: { name: 'Deadline', v: [6, 7, 8], text: v => `Beat a guardian within ${v} turns, and take one more of its rewards.` },
   stun: { name: 'Stagger', v: [.1, .08, .06], text: v => `When one turn takes ${pc(v)} of a guardian’s strength, it misses its next move. Never twice in a row.` },
   // from past the black hole: their goals are all out there
   eclipse: { name: 'Eclipse', v: [.8, 1.4, 2.2], text: v => `Every ${nth(DARK)} turn goes dark. Dark rock and guardians then take ${pc(v)} more damage.` },
@@ -255,23 +265,29 @@ export const PARTS = {
   hull: { name: 'Extra shield', max: 3, text: () => 'You carry one more shield for this run.' },
   rich: { name: 'Good seam', max: 2, text: () => 'Gems are worth 40% more for this run.' },
 };
-// Two abilities, each at level 2 or more, become one and hand you back a slot. Known once you are past the Leviathan
-export const ALLOYS = {
-  cluster: { of: ['split', 'blast'], name: 'Cluster', text: 'Every first hit explodes and splits in three.' },
-  tempest: { of: ['arc', 'blast'], name: 'Tempest', text: 'Every Charge explosion sends lightning to three more rocks.' },
-  storm: { of: ['arc', 'frost'], name: 'Storm', text: 'Lightning strikes six rocks at once, twice as often, and freezes them as Frost does.' },
-  vitriol: { of: ['acid', 'shard'], name: 'Vitriol', text: 'Broken rock throws out four acid shards. Acid bites half again as hard and spreads.' },
-  diamond: { of: ['facet', 'cave'], name: 'Diamond', text: 'A quarter of all hits do triple damage, and the rock behind takes it too.' },
-  perpetual: { of: ['pace', 'brake'], name: 'Perpetual', text: 'Momentum never ends, and every 4th turn nothing rises, guardians included.' },
-  auger: { of: ['drill', 'quake'], name: 'Auger', text: 'The drill is three columns wide, hits harder and shakes everything it passes.' },
-  slide: { of: ['cave', 'key'], name: 'Landslide', text: 'Dark rock takes double damage. Rock that breaks or falls explodes on what is behind it.' },
-  shatter: { of: ['frac', 'acid'], name: 'Chain break', text: 'Rock shatters below 30% strength and hurts the rock around it. Acid stays at full strength.' },
+// Two abilities, both at level 2 or more, make an alloy: both of them at full level in one slot, and one thing more that neither does alone. That one thing is its text. Known once you are past the Leviathan
+export const RIPE = 2, ALLOYS = {
+  cluster: { of: ['split', 'blast'], name: 'Cluster', text: 'Shots split in three, and explode as they split.' },
+  tempest: { of: ['arc', 'blast'], name: 'Tempest', text: 'Every explosion sends out lightning.' },
+  storm: { of: ['arc', 'frost'], name: 'Storm', text: 'Lightning strikes six rocks, and freezes them.' },
+  thunder: { of: ['volt', 'arc'], name: 'Thunder', text: 'Lightning from Static strikes three rocks, not one.' },
+  wildfire: { of: ['trail', 'cinder'], name: 'Wildfire', text: 'The trail behind your shots burns for three turns.' },
+  steam: { of: ['trail', 'frost'], name: 'Steam', text: 'Where the trail touches frozen rock, steam bursts out and hurts everything near.' },
+  vitriol: { of: ['acid', 'shard'], name: 'Vitriol', text: 'Acid spreads to every rock beside it.' },
+  shatter: { of: ['frac', 'acid'], name: 'Chain break', text: 'Rock that shatters bursts, and hurts the rock around it.' },
+  slide: { of: ['cave', 'key'], name: 'Landslide', text: 'What Knock-on passes on bursts, and hurts everything around the rock behind.' },
+  auger: { of: ['drill', 'quake'], name: 'Auger', text: 'The drill is three columns wide.' },
+  diamond: { of: ['facet', 'shard'], name: 'Diamond', text: 'Every triple hit throws out a shard.' },
+  mirage: { of: ['ghost', 'echo'], name: 'Mirage', text: 'Your last two shots are fired again, not one.' },
+  jackpot: { of: ['bounty', 'gold'], name: 'Jackpot', text: 'The marked rock leaves a gem.' },
+  nothing: { of: ['light', 'last'], name: 'All in', text: 'Every broken shield counts as an empty slot.' },
+  perpetual: { of: ['pace', 'brake'], name: 'Perpetual', text: 'Momentum never runs out.' },
 };
 export const SLOTS = 3, SLOTMAX = 6;
 // Three sorts of upgrade: an ability fills a slot, a part belongs to the gun you hold, a boost is plain gain. Shown by shape (docs/ART.md)
 export const kind = id => ALLOYS[id] ? 'alloy' : PARTS[id] ? 'boost' : ABIL[id] ? 'ability' : 'part', KIND = { ability: 'Ability', alloy: 'Alloy', boost: 'Boost', part: 'Gun part', gun: 'Gun' };
 // What each works on: a card, a tip and every list say so. Whatever is not named here works on guardians too (check.js tries them all)
-export const ROCKONLY = ['key', 'frac', 'under', 'anti', 'slide'], FOEONLY = ['stun'], reach = id => ABIL[id] || ALLOYS[id] ? ROCKONLY.includes(id) ? 'Rock only' : FOEONLY.includes(id) ? 'Guardians only' : 'Guardians too' : '';
+export const ROCKONLY = ['key', 'frac', 'under', 'anti', 'full'], FOEONLY = ['stun', 'rip', 'soon'], reach = id => ABIL[id] || ALLOYS[id] ? ROCKONLY.includes(id) ? 'Rock only' : FOEONLY.includes(id) ? 'Guardians only' : 'Guardians too' : '';
 export const NEW = ['blast', 'split', 'shard', 'drill'];                          // run one. The rest have goals: UNLOCK
 
 // ---------------------------------------------------------------- what you keep: the workshop. About you, never about one gun. All of it can be seen from the start
@@ -324,6 +340,14 @@ export const UNLOCK = {
   cinder: { text: 'Break 15 vents', n: 15, at: s => s.vents, see: 'vent' },
   brake: { text: 'Beat the Plume', n: 1, at: down('plume'), see: 'boss-plume' },
   stun: { text: 'Beat 3 guardians without losing a shield', n: 3, at: s => s.clean, see: 'boss' },
+  volt: { text: 'Hit 40 times in one turn', n: 40, at: s => s.hitTurn },
+  trail: { text: 'Break 400 rocks', n: 400, at: s => s.rocks },
+  bounty: { text: 'Pick up 150 gems on the way', n: 150, at: s => s.gems },
+  ghost: { text: 'Break 4 or more rocks a turn, 10 turns in a row', n: 10, at: s => s.streak },
+  light: { text: 'Beat 10 guardians', n: 10, at: s => s.bosses, see: 'boss' },
+  soon: { text: 'Beat 20 guardians', n: 20, at: s => s.bosses, see: 'boss' },
+  rip: { text: 'Beat 4 guardians on your last shield', n: 4, at: s => s.brink, see: 'boss' },
+  full: { text: 'Break 20 geodes', n: 20, at: s => s.geodes, see: 'geode' },
   geyser: { text: 'Beat the Swell', n: 1, at: down('swell'), see: 'boss-swell' },
   eclipse: { text: 'Beat the Binary', n: 1, at: down('binary'), see: 'boss-binary' },
   link: { text: 'Break 60 moons', n: 60, at: s => s.moons, see: 'moon' },
