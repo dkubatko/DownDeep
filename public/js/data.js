@@ -223,7 +223,7 @@ export const ABIL = {
   drill: { name: 'Drill bit', v: [2, 4, 7], text: (v, g, k = 1) => `A drill leads every turn and does ${dm(v * k)} damage to everything in its path.` },
   key: { name: 'Keystone', v: [.4, .75, 1.2], text: v => `Dark rock takes ${pc(v)} more damage.` },
   acid: { name: 'Acid', v: [1.5, 2.5, 4], text: (v, g, k = 1) => `Whatever you hit takes ${dm(v * k)} damage at the end of every turn from then on.` },
-  cave: { name: 'Cave-in', v: [.4, .7, 1.1], text: v => `Falling rock damages what it lands on, for ${pc(v)} of its own full strength.` },
+  cave: { name: 'Knock-on', v: [.15, .25, .4], text: v => `When rock breaks or falls, the rock behind it takes ${pc(v)} of its full strength.` },
   arc: { name: 'Arc', v: [13, 10, 7], text: (v, g) => g === 'prism' ? `${every(v, g)}, lightning jumps to three more rocks.` : `${every(v, g)} send${many(v, g) ? '' : 's'} lightning to three more rocks.` },
   echo: { name: 'Echo', v: [.25, .4, .55], not: ['prism'], text: v => `Whatever took the most damage takes ${pc(v)} of it again at the end of the turn.` },
   facet: { name: 'Facet', v: [.07, .12, .17], text: (v, g) => g === 'prism' ? `The beam does triple damage ${pc(v)} of the time.` : `${pc(v)} of hits do triple damage.` },
@@ -231,7 +231,6 @@ export const ABIL = {
   brake: { name: 'Brake', v: [7, 6, 5], text: v => `Every ${v}th turn, the ground does not rise and guardians stand still.` },
   hot: { name: 'Hot seam', v: [.5, .8, 1.2], text: v => `One column glows every turn. Everything in it takes ${pc(v)} more damage.` },
   under: { name: 'Undercut', v: [5, 4, 3], text: v => `Every ${nth(v)} turn, the weakest dark rock in view breaks loose and falls.` },
-  through: { name: 'Follow-through', v: [.5, .8, 1.2], text: (v, g) => `When a hit breaks a rock, ${pc(v)} of its full strength hits the one behind it.` },
   frost: { name: 'Frost', v: [.2, .35, .5], text: v => `Rock you hit freezes. When it breaks, frozen rock it touches loses ${pc(v)} of its full strength.` },
   cinder: { name: 'Cinders', v: [4, 7, 11], text: (v, g, k = 1) => `Rock you break leaves a fire. For three turns it does ${dm(v * k)} damage to the rock around it.` },
   keg: { name: 'Powder keg', v: [.25, .4, .6], text: v => `${pc(v)} of the rock you break leaves a gas pocket. It explodes when hit, or a turn later.` },
@@ -262,17 +261,17 @@ export const ALLOYS = {
   tempest: { of: ['arc', 'blast'], name: 'Tempest', text: 'Every Charge explosion sends lightning to three more rocks.' },
   storm: { of: ['arc', 'frost'], name: 'Storm', text: 'Lightning strikes six rocks at once, twice as often, and freezes them as Frost does.' },
   vitriol: { of: ['acid', 'shard'], name: 'Vitriol', text: 'Broken rock throws out four acid shards. Acid bites half again as hard and spreads.' },
-  diamond: { of: ['facet', 'through'], name: 'Diamond', text: 'A quarter of all hits do triple damage, and the rock behind takes it too.' },
+  diamond: { of: ['facet', 'cave'], name: 'Diamond', text: 'A quarter of all hits do triple damage, and the rock behind takes it too.' },
   perpetual: { of: ['pace', 'brake'], name: 'Perpetual', text: 'Momentum never ends, and every 4th turn nothing rises, guardians included.' },
   auger: { of: ['drill', 'quake'], name: 'Auger', text: 'The drill is three columns wide, hits harder and shakes everything it passes.' },
-  slide: { of: ['cave', 'key'], name: 'Landslide', text: 'Dark rock takes double damage. Falling rock explodes where it lands.' },
+  slide: { of: ['cave', 'key'], name: 'Landslide', text: 'Dark rock takes double damage. Rock that breaks or falls explodes on what is behind it.' },
   shatter: { of: ['frac', 'acid'], name: 'Chain break', text: 'Rock shatters below 30% strength and hurts the rock around it. Acid stays at full strength.' },
 };
 export const SLOTS = 3, SLOTMAX = 6;
 // Three sorts of upgrade: an ability fills a slot, a part belongs to the gun you hold, a boost is plain gain. Shown by shape (docs/ART.md)
 export const kind = id => ALLOYS[id] ? 'alloy' : PARTS[id] ? 'boost' : ABIL[id] ? 'ability' : 'part', KIND = { ability: 'Ability', alloy: 'Alloy', boost: 'Boost', part: 'Gun part', gun: 'Gun' };
 // What each works on: a card, a tip and every list say so. Whatever is not named here works on guardians too (check.js tries them all)
-export const ROCKONLY = ['key', 'cave', 'frac', 'under', 'through', 'anti', 'slide'], FOEONLY = ['stun'], reach = id => ABIL[id] || ALLOYS[id] ? ROCKONLY.includes(id) ? 'Rock only' : FOEONLY.includes(id) ? 'Guardians only' : 'Guardians too' : '';
+export const ROCKONLY = ['key', 'frac', 'under', 'anti', 'slide'], FOEONLY = ['stun'], reach = id => ABIL[id] || ALLOYS[id] ? ROCKONLY.includes(id) ? 'Rock only' : FOEONLY.includes(id) ? 'Guardians only' : 'Guardians too' : '';
 export const NEW = ['blast', 'split', 'shard', 'drill'];                          // run one. The rest have goals: UNLOCK
 
 // ---------------------------------------------------------------- what you keep: the workshop. About you, never about one gun. All of it can be seen from the start
@@ -320,7 +319,6 @@ export const UNLOCK = {
   frac: { text: 'Break 40 slabs', n: 40, at: s => s.slabs, see: 'slab' },
   quake: { text: 'Beat the Fault', n: 1, at: down('fault'), see: 'boss-fault' },
   keg: { text: 'Set off 50 gas pockets', n: 50, at: s => s.gas, see: 'gas' },
-  through: { text: 'Beat the Arch', n: 1, at: down('arch'), see: 'boss-arch' },
   facet: { text: 'Beat the Thunderegg', n: 1, at: down('egg'), see: 'boss-egg' },
   hot: { text: 'Beat the Garnet', n: 1, at: down('garnet'), see: 'boss-garnet' },
   cinder: { text: 'Break 15 vents', n: 15, at: s => s.vents, see: 'vent' },

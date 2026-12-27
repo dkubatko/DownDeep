@@ -159,7 +159,7 @@ export class World {
     // Constellation: the first few rocks the gun hits in a turn are one figure
     if (s.link && how !== 'link' && how !== 'thread') { this.link(r.id, dmg, how === 'shot' || how === 'burn'); }
     if (r.hp > 0 && s.frac && r.hp < r.max * s.frac) { this.credit('frac', r.hp); this.proc('frac'); r.took += r.hp; r.hp = 0; r.shat = true; this.emit('shatter', { r, x: mx, y: my }); }
-    if (r.hp <= .001 && this.rocks.has(r.id)) { this.smash(r, o.how || 'shot'); if (s.through && o.vx !== undefined) this.queue.push({ t: .05, f: () => this.on(r, mx, my, o.vx, o.vy, r.max * s.through) }); }
+    if (r.hp <= .001 && this.rocks.has(r.id)) { this.smash(r, o.how || 'shot'); }
   }
   // Constellation: id is a rock, or 'foe'. fresh: a hit by the gun, which may take one of the places
   link(id, dmg, fresh) {
@@ -181,7 +181,7 @@ export class World {
   feat(id, n = 1) { this.emit('feat', { id, n }); }
   // idle: not of anyone's doing in this turn, such as rock a guardian moves into. It breaks, but it is not something you dropped
   smash(r, how, idle) {
-    if (!this.rocks.has(r.id)) return; const [x, y] = this.mid(r), s = this.s, base = Math.max(1, r.max); this.remove(r); this.loose = true; if (this.ray && s.m.kindle && how === 'burn') { const more = Math.min(PT.kindle[1], PT.kindle[2] - (this.ray.fed || 0)); if (more > 0) { this.ray.fed = (this.ray.fed || 0) + more; this.ray.left += more; this.ray.all = Math.max(this.ray.all, this.ray.left); this.emit('fed', { x, y }); } } const T = this.tally; if (T && !idle) { T.broke++; if (how === 'fall') { T.fell++; } } if (how === 'fall' && !(this.boss && this.boss.hp <= 0)) this.fellAll = (this.fellAll || 0) + 1;
+    if (!this.rocks.has(r.id)) return; const [x, y] = this.mid(r), s = this.s, base = Math.max(1, r.max); this.remove(r); this.loose = true; if (s.cave && !idle && !this.leaving && how !== 'crush') this.knock(r); if (this.ray && s.m.kindle && how === 'burn') { const more = Math.min(PT.kindle[1], PT.kindle[2] - (this.ray.fed || 0)); if (more > 0) { this.ray.fed = (this.ray.fed || 0) + more; this.ray.left += more; this.ray.all = Math.max(this.ray.all, this.ray.left); this.emit('fed', { x, y }); } } const T = this.tally; if (T && !idle) { T.broke++; if (how === 'fall') { T.fell++; } } if (how === 'fall' && !(this.boss && this.boss.hp <= 0)) this.fellAll = (this.fellAll || 0) + 1;
     this.emit('smash', { r, x, y, how, idle, n: T?.broke || 0 }); if (!this.leaving && how !== 'crush') { const g = this.gun; if (g.heavy && r.deep) this.feat('sledge'); if (g.fan && how === 'shot') { if (this.tight) this.feat('choke'); if (r.cells.some(c => c[1] >= this.top && c[1] < this.top + 3)) this.feat('point'); } } if (!this.leaving && !r.stay && !r.again) this.xp(r.cells.length + (r.deep ? 1 : 0) + (r.kind === 'geode' ? 3 : 0));
     if (r.kind === 'geode') this.emit('geode', { x, y });
     // entangled: it stays away only if the other goes in the same turn
@@ -224,11 +224,14 @@ export class World {
     const down = [...this.rocks.values()].filter(r => !held.has(r)); if (!down.length) return; down.sort((a, b) => b.cells[0][1] - a.cells[0][1]);
     down.forEach((r, i) => { r.held = true; r.shake = true; this.queue.push({ t: .16 + Math.min(i, 10) * .05, f: () => this.fall(r) }); }); this.emit('loose', { n: down.length });
   }
+  // Knock-on: what is right behind a rock that broke or fell, column by column, away from the gun. Also rock still coming up under the floor (two rows of it, on every screen)
+  knock(r) {
+    const s = this.s, d = r.max * s.cave, hit = new Set(); let foe = null; for (const c of new Set(r.cells.map(q => q[0]))) { const bot = Math.max(...r.cells.filter(q => q[0] === c).map(q => q[1])); for (let y = bot + 1; y < this.top + ROWS + 2; y++) { const q = this.at(c, y); if (q && q !== r) { if (!q.shake) hit.add(q); break; } if (this.inBoss(c, y)) { foe ||= [X0 + (c + .5) * CELL, this.y(y) + CELL / 2]; break; } } }
+    if (!hit.size && !foe) return; const [x, y] = this.mid(r); this.queue.push({ t: .14, f: () => { for (const q of hit) if (this.rocks.has(q.id)) { const [a, b] = this.mid(q); this.emit('through', { x, y, x1: a, y1: b }); if (s.slide && this.seen(q)) this.burst(a, b, 58, d, 'slide'); else this.hurt(q, d, { how: s.slide ? 'slide' : 'cave' }); } if (foe) { this.emit('through', { x, y, x1: foe[0], y1: foe[1] }); s.slide ? this.burst(...foe, 58, d, 'slide') : this.hurtBossBy(d, ...foe, 'cave'); } } });
+  }
   fall(r) {
     if (!this.rocks.has(r.id)) return; const s = this.s, [x, y] = this.mid(r); this.emit('fall', { r, x, y });
-    // it lands on what is below it, also on rock that is still coming up under the floor (two rows of it, on every screen)
-    if (s.cave) { const hit = new Set(); for (const c of new Set(r.cells.map(q => q[0]))) { const bot = Math.max(...r.cells.filter(q => q[0] === c).map(q => q[1])); for (let y = bot + 1; y < this.top + ROWS + 2; y++) { const q = this.at(c, y); if (q && q !== r) { if (!q.shake) hit.add(q); break; } } } this.credit('fall', r.hp); this.smash(r, 'fall'); const d = r.max * s.cave; for (const q of hit) { const [a, b] = this.mid(q); s.slide ? this.queue.push({ t: .14, f: () => { this.burst(a, b, 58, d, 'slide'); if (!this.seen(q)) this.hurt(q, d, { how: 'slide' }); } }) : this.queue.push({ t: .14, f: () => this.hurt(q, d, { how: 'cave' }) }); } }
-    else { this.credit('fall', r.hp); this.smash(r, 'fall'); }
+    this.credit('fall', r.hp); this.smash(r, 'fall');
   }
 
   // ------------------------------------------------------------ firing
