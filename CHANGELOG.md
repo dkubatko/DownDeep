@@ -5,6 +5,14 @@ reads it, and only tagged releases go live (README, Releasing).
 
 ## Unreleased
 
+- **Three new rocks you have to play around.** Tar swallows every shot that hits it. Kimberlite shoots straight up when hit and breaks what is above it, rock or one of your shields. Entangled rock comes in twos: break both in one turn, or the first one comes back.
+- **Abilities for guardians.** Weak spot gives every guardian a target that moves each turn. Sapper makes the next guardian weaker for every rock you drop. Stagger makes a guardian miss its move when one turn hurts it enough. All three are opened by goals.
+- **More abilities work on guardians.** Brake holds them still, Time dilation stops them at the line, and Constellation ties them to the rock you hit.
+- **Cold chisel**, new in the workshop: 15% more damage to guardians, three times.
+- **The galaxy is much harder.** Its rock and its guardians grow far stronger from layer to layer, so what you buy past the Centre matters now.
+- **Guns are closer together on guardians.** Needles, slugs and light did several times what the others did. Steel shot, scatter and comet do more now.
+- **Balance.** Echo, Hot seam, Facet, Chain break and Pincushion are weaker: together they multiplied into far too much. The two guardians of a layer are closer to each other: the Garnet, the Thunderegg, the Dynamo and the Eddy have less strength, the Taproot, the Warren, the Swell and the Plume more. The Garnet heals less from its crystals.
+
 ## 1.9.1 (2026-12-27)
 
 - **Offers show the icon you know.** Every card you are offered carries the same icon the ability has in your slots, and gun parts show their hexagon.

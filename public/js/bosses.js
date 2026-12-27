@@ -130,7 +130,7 @@ export const TURN = {
   // slips one column along, and its gap with it
   fault(b, w) { climb(b, w, 24); if (b.gx + b.dir * CELL < 78 || b.gx + b.dir * CELL > 282) b.dir *= -1; b.gx += b.dir * CELL; w.emit('shift', { d: b.dir, b }); return .6; },
   // drinks from the crystals round it, then grows new ones
-  garnet(b, w) { climb(b, w, 24); const live = [...w.rocks.values()].filter(r => r.kind === 'grow' && w.seen(r)); if (live.length) { const got = min(b.max - b.hp, b.max * .016 * live.length); b.hp += got; w.emit('mend', { b, n: live.length, got, from: live }); } if (b.turn % 3 === 0) feed(b, w); return live.length ? .85 : .35; },
+  garnet(b, w) { climb(b, w, 24); const live = [...w.rocks.values()].filter(r => r.kind === 'grow' && w.seen(r)); if (live.length) { const got = min(b.max - b.hp, b.max * .012 * live.length); b.hp += got; w.emit('mend', { b, n: live.length, got, from: live }); } if (b.turn % 3 === 0) feed(b, w); return live.length ? .85 : .35; },
   // counts down, then blows, unless it has been hurt enough to calm it
   plume(b, w) { climb(b, w, 23.5); const blow = --b.pips <= 0; if (blow) { if (b.took < b.need) { w.emit('erupt', { x: b.x, y: b.y - 50, big: true, b }); w.ouch(1, 'plume'); } else w.emit('calm', { b }); b.pips = 4; b.took = 0; } return blow ? 1 : .35; },
   // the current jumps to the other pole. Iron comes loose between them, and all of it goes to whichever is lit

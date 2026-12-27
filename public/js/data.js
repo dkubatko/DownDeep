@@ -47,9 +47,11 @@ export const KINDS = {
   rock: { name: 'Rock', text: 'The number is the damage it takes to break. It stays up while something joins it to dark rock.' },
   deep: { name: 'Anchor', text: 'Dark rock is bolted in place and holds every rock it is joined to. Break it and they fall.' },
   gas: { name: 'Gas pocket', from: 1, text: 'Explodes when it breaks and damages the rock around it.' },
+  tar: { name: 'Tar', from: 1, in: ['lime'], text: 'Every shot that hits it sinks in and is gone for the turn. Drop it, or shoot past it.' },
   geode: { name: 'Geode', from: 1, text: 'Tough, but breaking one fills a large part of your ability bar.' },
   slab: { name: 'Slab', from: 2, in: ['granite', 'inner'], text: 'Its top edge blocks almost all damage. Hit the sides or the underside.' },
   grow: { name: 'Olivine', from: 3, in: ['upper'], text: 'Gets stronger every turn and spreads. Break it early.' },
+  kimber: { name: 'Kimberlite', from: 3, in: ['upper'], text: 'Hit it and it shoots straight up. It breaks what is above it: rock, or one of your shields.' },
   vent: { name: 'Vent', from: 4, in: ['lower', 'inner'], text: 'Erupts when its dots run out and breaks a shield. Break it first.' },
   float: { name: 'Molten iron', from: 5, in: ['outer'], text: 'Drifts sideways every turn. It needs no support, so it never falls.' },
   pole: { name: 'Lodestone', from: 5, in: ['outer', 'inner'], text: 'Pulls your shots toward it. Your aiming line does not show it.' },
@@ -57,19 +59,21 @@ export const KINDS = {
   gate: { name: 'Wormhole', from: 7, in: ['disc'], text: 'What goes in one end comes out of the other, still flying the same way.' },
   star: { name: 'Protostar', from: 8, in: ['arms'], text: 'Leave it alone. When its dots run out it lights up and burns the rock around it.' },
   pulsar: { name: 'Pulsar', from: 8, in: ['arms'], text: 'Its beam strikes the first thing in its path, then turns a quarter. Keep rock between you and it.' },
+  pair: { name: 'Entangled rock', from: 8, in: ['arms', 'halo'], text: 'Comes in twos. Break both in one turn, or the first one comes back.' },
   veil: { name: 'Dark matter', from: 9, in: ['halo'], text: 'You cannot see it until it is close or hit. Your aiming line still bounces off it.' },
   stream: { name: 'Star stream', from: 9, in: ['halo'], text: 'Winds toward the line, one step every turn. Break one star and all those behind it fall.' },
 };
 
 // ---------------------------------------------------------------- guns: six different things for one finger to do. See docs/DESIGN.md
+// foe: what a hit by the gun itself counts for on a guardian: they are single and big, which suits some guns far better than others.
 // n shots, dmg each, w: how much one hit counts toward "every so many hits". past: how many layers you must have been through to find it
 export const GUNS = {
-  shot: { name: 'Steel shot', act: 'Drag to aim, release to fire.', text: 'Fires a stream of steel balls that bounce until they return.', past: 0, n: 5, dmg: 1, r: 5, speed: 640, gap: .08, w: 1 },
-  slug: { name: 'Heavy slug', act: 'Two lobs per turn. Aim each one.', text: 'Falls hard and does not return. The longer the drop, the harder it hits, and guardians take double.', past: 1, n: 1, lobs: 2, dmg: 6.4, r: 10, speed: 430, gap: .1, fall: 1350, heavy: true, foe: 2, wear: 7, w: 5 },
-  scatter: { name: 'Scatter', act: 'Drag far for a tight spread, near for a wide one.', text: 'Fires 14 pellets at once. Strong up close, weak at a distance.', past: 2, n: 14, dmg: 1, r: 3.8, speed: 780, gap: 0, fan: [1.15, .14], wear: 4, reach: true, w: .5 },
-  needle: { name: 'Needles', act: 'Draw the path your needles take.', text: 'Touch to aim, drag to bend the path. Needles go through two rocks and stick in the next one that holds, then are pulled straight back to the gun, cutting again.', past: 3, n: 5, dmg: 3.2, r: 3.4, speed: 900, gap: 0, pierce: 2, lodge: true, w: 1.5 },
+  shot: { name: 'Steel shot', act: 'Drag to aim, release to fire.', text: 'Fires a stream of steel balls that bounce until they return.', past: 0, n: 5, dmg: 1, r: 5, speed: 640, gap: .08, w: 1, foe: 1.3 },
+  slug: { name: 'Heavy slug', act: 'Two lobs per turn. Aim each one.', text: 'Falls hard and does not return. The longer the drop, the harder it hits.', past: 1, n: 1, lobs: 2, dmg: 6.4, r: 10, speed: 430, gap: .1, fall: 1350, heavy: true, foe: 1.3, wear: 7, w: 5 },
+  scatter: { name: 'Scatter', act: 'Drag far for a tight spread, near for a wide one.', text: 'Fires 14 pellets at once. Strong up close, weak at a distance.', past: 2, n: 14, dmg: 1, r: 3.8, speed: 780, gap: 0, fan: [1.15, .14], wear: 4, reach: true, w: .5, foe: 1.3 },
+  needle: { name: 'Needles', act: 'Draw the path your needles take.', text: 'Touch to aim, drag to bend the path. Needles go through two rocks and stick in the next one that holds, then are pulled straight back to the gun, cutting again.', past: 3, n: 5, dmg: 2.7, r: 3.4, speed: 900, gap: 0, pierce: 2, lodge: true, w: 1.5, foe: .85 },
   prism: { name: 'Light', act: 'Hold to fire the beam, move to steer it.', text: 'The beam reflects three times. Lift your finger to put it out and save the rest for this turn.', past: 4, n: 0, dmg: 14, r: 2.5, burn: 1.7, corners: 3, light: true, w: 20 },
-  comet: { name: 'Comet', act: 'Fire, then tap to turn it.', text: 'One ball that gets hotter with every hit, up to 25 times. You can turn it once per shot.', past: 5, n: 1, dmg: 3.7, r: 10, speed: 600, gap: .3, gain: .22, turns: 1, w: 2.5 },
+  comet: { name: 'Comet', act: 'Fire, then tap to turn it.', text: 'One ball that gets hotter with every hit, up to 25 times. You can turn it once per shot.', past: 5, n: 1, dmg: 3.7, r: 10, speed: 600, gap: .3, gain: .22, turns: 1, w: 2.5, foe: 1.6 },
 };
 // ---------------------------------------------------------------- skills: what makes a gun better at what it always does, whatever parts are on it
 // Playing a gun earns it experience: every rock 1, every guardian XPBOSS, the same for all of them. Every level is one point, and there are as many levels as points
@@ -143,7 +147,7 @@ export const PT = {
   cast: 3, boulder: 3, more: 2, turn: 3, tip: .2, bank: [.5, .5, 3], laps: 2,
   crush: [.75, .5], spring: .5, depth: 2, after: 2, dead: .5,
   barrel: 2 / 3, muzzle: [.25, 6, 4], rubber: .5, flech: 2, choke: [.5, 2], point: 1,
-  barbs: [.5, 2], wire: 2, fuse: 1.5, pins: [.5, .25], core: [.5, 3], thread: .5,
+  barbs: [.5, 2], wire: 2, fuse: 1.5, pins: [.5, .15], core: [.5, 3], thread: .5,
   kindle: [.75, .5, 3], hold: [.5, 3, 1], fork: .75, wide: [.5, 1], flash: [.5, 2.5], walls: .5,
   flare: [1.4, .5], burn: 8, twin: .75, ember: [.5, .5], friction: 4, tail: [.75, .65],
 };
@@ -176,7 +180,7 @@ export const MODS = {
     barbs: { name: 'Barbs', text: 'Needles do half the damage going in, and double coming out.' },
     wire: { name: 'Tripwire', text: 'The row is twice as wide, and wires between the needles cut the rock they cross.' },
     fuse: { name: 'Fuse', text: 'Needles explode where they stuck, instead of being pulled back.' },
-    pins: { name: 'Pincushion', text: 'The row is half as wide. Every needle in a rock makes pulling them out of it hurt 25% more.', goal: { text: 'Put 4 needles into one rock, 40 times', n: 40 } },
+    pins: { name: 'Pincushion', text: 'The row is half as wide. Every needle in a rock makes pulling them out of it hurt 15% more.', goal: { text: 'Put 4 needles into one rock, 40 times', n: 40 } },
     core: { name: 'Core sample', text: 'Needles do half the damage to rock, until they hit dark rock. After that they do triple damage.', goal: { text: 'Hit dark rock 800 times', n: 800 } },
     thread: { name: 'Thread', text: 'Needles only tie rocks together on the way in. Then what hurts one hurts them all, at half the damage.', goal: { text: 'Put needles into 5 rocks in one turn, 60 times', n: 60 } },
   },
@@ -210,7 +214,7 @@ export const heft = z => 1 + .6 * z;
 const dm = x => x < 10 ? +x.toFixed(1) : Math.round(x), pc = x => Math.round(x * 100) + '%', nth = n => n + (n % 10 === 1 && n !== 11 ? 'st' : n % 10 === 2 && n !== 12 ? 'nd' : n % 10 === 3 && n !== 13 ? 'rd' : 'th');
 const every = (v, g) => { const G = GUNS[g] || GUNS.shot; if (G.light) return `Every ${(v / G.w).toFixed(1)} seconds`; if (G.w > 1) return G.w >= v ? 'Every hit' : `${Math.round(G.w / v * 100)}% of hits`; const n = Math.max(1, Math.round(v / G.w)); return n === 1 ? 'Every hit' : n === 2 ? 'Every other hit' : `Every ${nth(n)} hit`; };
 const many = (v, g) => /%/.test(every(v, g)), round = { slug: 'slug', prism: 'the beam', needle: 'needle', comet: 'comet', scatter: 'pellet', shot: 'ball' }, it = g => round[g] || 'ball';
-export const FIRE = 3, GUSH = 3, GOOD = 4, PACES = 5, DARK = 4, SHOWER = 4, PIT = 5, STARS = 3;                               // Cinders burn so long, the Geyser comes so often, a good turn is so many rocks, and Momentum counts so many of them. Every so many turns it goes dark, Meteors fall and a Singularity opens. STARS: rocks to a Constellation
+export const FIRE = 3, GUSH = 3, GOOD = 4, PACES = 5, DARK = 4, SHOWER = 4, PIT = 5, STARS = 3, SAPS = 25, SPOT = 30;                               // Cinders burn so long, the Geyser comes so often, a good turn is so many rocks, and Momentum counts so many of them. Every so many turns it goes dark, Meteors fall and a Singularity opens. STARS: rocks to a Constellation. SAPS: rocks a Sapper counts. SPOT: how near a hit has to be to a weak spot
 export const TWIN = .6;                                                           // Cleave gives a gun with a single shot another whole gun: it does this much of what the card would say
 export const ABIL = {
   blast: { name: 'Charge', v: [15, 11, 8], text: (v, g) => g === 'prism' ? `${every(v, g)}, the beam sets off an explosion that damages nearby rock.` : `${every(v, g)} explode${many(v, g) ? '' : 's'} and damage${many(v, g) ? '' : 's'} nearby rock.` },
@@ -221,11 +225,11 @@ export const ABIL = {
   acid: { name: 'Acid', v: [1.5, 2.5, 4], text: (v, g, k = 1) => `Whatever you hit takes ${dm(v * k)} damage at the end of every turn from then on.` },
   cave: { name: 'Cave-in', v: [.4, .7, 1.1], text: v => `Falling rock damages what it lands on, for ${pc(v)} of its own full strength.` },
   arc: { name: 'Arc', v: [13, 10, 7], text: (v, g) => g === 'prism' ? `${every(v, g)}, lightning jumps to three more rocks.` : `${every(v, g)} send${many(v, g) ? '' : 's'} lightning to three more rocks.` },
-  echo: { name: 'Echo', v: [.3, .5, .75], not: ['prism'], text: v => `Whatever took the most damage takes ${pc(v)} of it again at the end of the turn.` },
-  facet: { name: 'Facet', v: [.08, .14, .2], text: (v, g) => g === 'prism' ? `The beam does triple damage ${pc(v)} of the time.` : `${pc(v)} of hits do triple damage.` },
+  echo: { name: 'Echo', v: [.25, .4, .55], not: ['prism'], text: v => `Whatever took the most damage takes ${pc(v)} of it again at the end of the turn.` },
+  facet: { name: 'Facet', v: [.07, .12, .17], text: (v, g) => g === 'prism' ? `The beam does triple damage ${pc(v)} of the time.` : `${pc(v)} of hits do triple damage.` },
   frac: { name: 'Fracture', v: [.15, .25, .35], text: v => `Rock shatters as soon as it drops below ${pc(v)} strength.` },
-  brake: { name: 'Brake', v: [7, 6, 5], text: v => `Every ${v}th turn, the ground does not rise.` },
-  hot: { name: 'Hot seam', v: [.6, 1, 1.6], text: v => `One column glows every turn. Everything in it takes ${pc(v)} more damage.` },
+  brake: { name: 'Brake', v: [7, 6, 5], text: v => `Every ${v}th turn, the ground does not rise and guardians stand still.` },
+  hot: { name: 'Hot seam', v: [.5, .8, 1.2], text: v => `One column glows every turn. Everything in it takes ${pc(v)} more damage.` },
   under: { name: 'Undercut', v: [5, 4, 3], text: v => `Every ${nth(v)} turn, the weakest dark rock in view breaks loose and falls.` },
   through: { name: 'Follow-through', v: [.5, .8, 1.2], text: (v, g) => `When a hit breaks a rock, ${pc(v)} of its full strength hits the one behind it.` },
   frost: { name: 'Frost', v: [.2, .35, .5], text: v => `Rock you hit freezes. When it breaks, frozen rock it touches loses ${pc(v)} of its full strength.` },
@@ -235,13 +239,17 @@ export const ABIL = {
   gold: { name: 'Prospector', v: [1, 2, 3], text: v => `Each gem you pick up breaks the ${v > 1 ? `${v === 2 ? 'two' : 'three'} nearest rocks` : 'nearest rock'}.` },
   pace: { name: 'Momentum', v: [.06, .1, .16], text: v => `Each turn in a row that breaks ${GOOD} rocks or hurts a guardian adds ${pc(v)} damage, up to ${pc(v * PACES)}.` },
   last: { name: 'Last stand', v: [1.2, 1.8, 2.5], text: v => `On your last shield, all damage goes up ${pc(v)}.` },
+  // for guardians
+  mark: { name: 'Weak spot', v: [1, 1.6, 2.4], text: v => `Every guardian has a weak spot, somewhere else each turn. Hits there do ${pc(v)} more damage.` },
+  sap: { name: 'Sapper', v: [.01, .014, .018], text: v => `Every rock you drop makes the next guardian ${+(v * 100).toFixed(1)}% weaker, up to ${pc(v * SAPS)}.` },
+  stun: { name: 'Stagger', v: [.1, .08, .06], text: v => `When one turn takes ${pc(v)} of a guardian’s strength, it misses its next move. Never twice in a row.` },
   // from past the black hole: their goals are all out there
   eclipse: { name: 'Eclipse', v: [.8, 1.4, 2.2], text: v => `Every ${nth(DARK)} turn goes dark. Dark rock and guardians then take ${pc(v)} more damage.` },
-  link: { name: 'Constellation', v: [.2, .3, .45], text: v => `The first three rocks you hit each turn are linked. What hurts one does ${pc(v)} of it to the others.` },
+  link: { name: 'Constellation', v: [.2, .3, .45], text: v => `The first three things you hit each turn are linked. What hurts one does ${pc(v)} of it to the others.` },
   meteor: { name: 'Meteors', v: [8, 14, 22], text: (v, g, k = 1) => `Every ${nth(SHOWER)} turn, meteors strike the three strongest things in view for ${dm(v * k)} damage each.` },
   anti: { name: 'Antimatter', v: [.15, .25, .4], text: v => `When a rock breaks, so does every rock it touches that was about as strong, within ${pc(v)}.` },
   hole: { name: 'Singularity', v: [3, 4, 6], text: v => `Every ${nth(PIT)} turn, a black hole opens in the thickest rock and swallows ${['three', 'four', 'five', 'six'][v - 3]} of it.` },
-  time: { name: 'Time dilation', v: [1, 2, 3], text: v => `${['Once', 'Twice', 'Three times'][v - 1]} a layer, the ground waits when rock is about to cross the line.` },
+  time: { name: 'Time dilation', v: [1, 2, 3], text: v => `${['Once', 'Twice', 'Three times'][v - 1]} a layer, time stops when rock or a guardian is about to cross the line.` },
   quake: { name: 'Tremor', v: [.7, 1.2, 2], text: (v, g, k = 1) => `Every turn ends with a tremor that does ${dm(v * k)} damage to everything in view.` },
 };
 // What anyone can be offered beside abilities. They take no slot
@@ -257,16 +265,16 @@ export const ALLOYS = {
   storm: { of: ['arc', 'frost'], name: 'Storm', text: 'Lightning strikes six rocks at once, twice as often, and freezes them as Frost does.' },
   vitriol: { of: ['acid', 'shard'], name: 'Vitriol', text: 'Broken rock throws out four acid shards. Acid bites half again as hard and spreads.' },
   diamond: { of: ['facet', 'through'], name: 'Diamond', text: 'A quarter of all hits do triple damage, and the rock behind takes it too.' },
-  perpetual: { of: ['pace', 'brake'], name: 'Perpetual', text: 'Momentum never ends, and every 4th turn the ground does not rise.' },
+  perpetual: { of: ['pace', 'brake'], name: 'Perpetual', text: 'Momentum never ends, and every 4th turn nothing rises, guardians included.' },
   auger: { of: ['drill', 'quake'], name: 'Auger', text: 'The drill is three columns wide, hits harder and shakes everything it passes.' },
   slide: { of: ['cave', 'key'], name: 'Landslide', text: 'Dark rock takes double damage. Falling rock explodes where it lands.' },
-  shatter: { of: ['frac', 'acid'], name: 'Chain break', text: 'Rock shatters below 35% strength and hurts the rock around it. Acid stays at full strength.' },
+  shatter: { of: ['frac', 'acid'], name: 'Chain break', text: 'Rock shatters below 30% strength and hurts the rock around it. Acid stays at full strength.' },
 };
 export const SLOTS = 3, SLOTMAX = 6;
 // Three sorts of upgrade: an ability fills a slot, a part belongs to the gun you hold, a boost is plain gain. Shown by shape (docs/ART.md)
 export const kind = id => ALLOYS[id] ? 'alloy' : PARTS[id] ? 'boost' : ABIL[id] ? 'ability' : 'part', KIND = { ability: 'Ability', alloy: 'Alloy', boost: 'Boost', part: 'Gun part', gun: 'Gun' };
 // What each works on: a card, a tip and every list say so. Whatever is not named here works on guardians too (check.js tries them all)
-export const ROCKONLY = ['key', 'cave', 'frac', 'brake', 'under', 'through', 'link', 'anti', 'time', 'slide'], reach = id => ABIL[id] || ALLOYS[id] ? ROCKONLY.includes(id) ? 'Rock only' : 'Guardians too' : '';
+export const ROCKONLY = ['key', 'cave', 'frac', 'under', 'through', 'anti', 'slide'], FOEONLY = ['mark', 'sap', 'stun'], reach = id => ABIL[id] || ALLOYS[id] ? ROCKONLY.includes(id) ? 'Rock only' : FOEONLY.includes(id) ? 'Guardians only' : 'Guardians too' : '';
 export const NEW = ['blast', 'split', 'shard', 'drill'];                          // run one. The rest have goals: UNLOCK
 
 // ---------------------------------------------------------------- what you keep: the workshop. About you, never about one gun. All of it can be seen from the start
@@ -274,6 +282,7 @@ export const SHOP = {
   slot: { name: 'Bigger bag', text: l => `Carry ${SLOTS + l + 1} abilities, not ${SLOTS + l}.`, cost: [60, 240, 650] },
   prime: { name: 'Running start', text: l => `Start each run with your ability bar ${['a third', 'two thirds', 'almost'][l] || 'almost'} full.`, cost: [30, 90, 220] },
   temper: { name: 'Tempering', text: () => 'All damage goes up 10%, with every gun.', cost: [40, 90, 180, 340, 600] },
+  bane: { name: 'Cold chisel', text: () => 'You do 15% more damage to guardians.', cost: [120, 320, 700] },
   hull: { name: 'Second skin', text: () => 'Start with one more shield.', cost: [100, 420] },
   reach: { name: 'Wider catch', text: l => `Your shots pick up gems from ${['farther away', 'farther still', 'half the shaft away'][l]}.`, cost: [60, 180, 400] },
   reroll: { name: 'Second look', text: () => 'Swap your cards once more per run.', cost: [70, 200, 450] },
@@ -318,6 +327,9 @@ export const UNLOCK = {
   hot: { text: 'Beat the Garnet', n: 1, at: down('garnet'), see: 'boss-garnet' },
   cinder: { text: 'Break 15 vents', n: 15, at: s => s.vents, see: 'vent' },
   brake: { text: 'Beat the Plume', n: 1, at: down('plume'), see: 'boss-plume' },
+  sap: { text: 'Drop 20 rocks in one turn', n: 20, at: s => s.fallTurn },
+  stun: { text: 'Beat 3 guardians without losing a shield', n: 3, at: s => s.clean, see: 'boss' },
+  mark: { text: 'Beat 6 different guardians', n: 6, at: s => s.beat.length, see: 'boss' },
   geyser: { text: 'Beat the Swell', n: 1, at: down('swell'), see: 'boss-swell' },
   eclipse: { text: 'Beat the Binary', n: 1, at: down('binary'), see: 'boss-binary' },
   link: { text: 'Break 60 moons', n: 60, at: s => s.moons, see: 'moon' },
@@ -349,12 +361,12 @@ export const LOOKS = {
 // ---------------------------------------------------------------- guardians. Bodies and behaviour are in bosses.js
 // The first you ever meet in each layer, top to bottom
 export const BOSSES = [
-  { id: 'root', name: 'Taproot', text: 'Its roots climb toward the line. Cut them low and everything above falls off.', r: 57, hp: .5 },
+  { id: 'root', name: 'Taproot', text: 'Its roots climb toward the line. Cut them low and everything above falls off.', r: 57, hp: .6 },
   { id: 'levi', name: 'The Leviathan', text: 'Break it link by link before the skull reaches the line.', r: 60, hp: 1 },
   { id: 'fault', name: 'The Fault', text: 'Solid rock with one gap, and the gap moves. Shoot through it to reach the core.', r: 60, hp: .85 },
-  { id: 'garnet', name: 'The Garnet', text: 'The green crystals feed and shield it. Break them first.', r: 60, hp: .7 },
-  { id: 'plume', name: 'The Plume', text: 'It erupts after four turns. Do enough damage to calm it.', r: 60, hp: 1 },
-  { id: 'dynamo', name: 'The Dynamo', text: 'Only the lit pole takes damage. It pushes your shots aside and gathers iron in front of it.', r: 60, hp: 1 },
+  { id: 'garnet', name: 'The Garnet', text: 'The green crystals feed and shield it. Break them first.', r: 60, hp: .55 },
+  { id: 'plume', name: 'The Plume', text: 'It erupts after four turns. Do enough damage to calm it.', r: 60, hp: 1.1 },
+  { id: 'dynamo', name: 'The Dynamo', text: 'Only the lit pole takes damage. It pushes your shots aside and gathers iron in front of it.', r: 60, hp: .85 },
   { id: 'centre', name: 'The Centre', text: 'It changes twice. First a shell with one gap, then eruptions, then a pull that bends your shots.', r: 72, say: ['Its shell has one gap, which turns every turn. Shoot into it.', 'It erupts after four turns. Do enough damage to calm it.', 'It pulls your shots in one turn and pushes them away the next. The plates round it block them.'], hp: 1.1 },
   { id: 'binary', name: 'The Binary', text: 'Put one star out, and four turns later the other lights it again. Put out both.', r: 36, hp: 1.15 },
   { id: 'giant', name: 'The Red Giant', text: 'A third of what you knock off hangs beside it as gas. Break it next turn, or it falls back in.', r: 86, hp: .95 },
@@ -362,12 +374,12 @@ export const BOSSES = [
 ];
 // and the ones that may be there instead, once you have been through that layer
 export const RIVALS = [
-  { id: 'warren', name: 'The Warren', text: 'Every open burrow pushes earth up at you. Close them one at a time.', r: 60, hp: .55 },
+  { id: 'warren', name: 'The Warren', text: 'Every open burrow pushes earth up at you. Close them one at a time.', r: 60, hp: .75 },
   { id: 'nautilus', name: 'The Nautilus', text: 'Its shell stops most damage. Hit the soft mouth, on the side it swims toward.', r: 60, hp: .75 },
   { id: 'arch', name: 'The Arch', text: 'The lit stone takes double damage. A stone with nothing on either side of it falls.', r: 60, hp: 1.25 },
-  { id: 'egg', name: 'The Thunderegg', text: 'Break a hole in the shell and hit the crystal inside. The shell turns, and slowly closes.', r: 60, hp: .62 },
-  { id: 'swell', name: 'The Swell', text: 'Break it and it splits in two. The smaller ones rise faster.', r: 60, hp: .72 },
-  { id: 'eddy', name: 'The Eddy', text: 'It carries your shots round with it, the other way every turn. The iron moons block them.', r: 60, hp: .78 },
+  { id: 'egg', name: 'The Thunderegg', text: 'Break a hole in the shell and hit the crystal inside. The shell turns, and slowly closes.', r: 60, hp: .52 },
+  { id: 'swell', name: 'The Swell', text: 'Break it and it splits in two. The smaller ones rise faster.', r: 60, hp: .85 },
+  { id: 'eddy', name: 'The Eddy', text: 'It carries your shots round with it, the other way every turn. The iron moons block them.', r: 60, hp: .7 },
 ];
 export const FOES = [...BOSSES, ...RIVALS], foe = id => FOES.find(b => b.id === id);
 // what to know about the one in front of you, as it is now
@@ -381,13 +393,13 @@ export const heatHp = h => h >= 6 ? 1.28 : h >= 1 ? 1.12 : 1;
 
 // ---------------------------------------------------------------- balance
 // Strength of an ordinary rock where each layer begins; it climbs evenly between
-export const HP = { at: [4.2, 11.5, 28, 54, 103, 187, 315, 525, 645, 990, 1600], boss: 17 }, ROOM = [3, 3, 2, 2, 2, 2, 2];   // ROOM: rows of clear ground you are let fall to, layer by layer
+export const HP = { at: [4.2, 11.5, 28, 54, 103, 187, 315, 600, 1000, 1800, 3200], boss: 17 }, ROOM = [3, 3, 2, 2, 2, 2, 2];   // ROOM: rows of clear ground you are let fall to, layer by layer
 // What the ground is made of, layer by layer. cover: the share of it that is rock. size: cells to a clump. bury: how far the rock that holds a clump
 // tends to sit behind the rest of it. dark: the odds of any other rock being fixed as well. Keep cover well under .55, or clumps run together. soft: weaker than its depth, for those who begin there
 export const GROUND = {
   soil: { cover: .42, size: [3, 6], bury: .2 }, lime: { cover: .44, size: [4, 8], bury: .4 }, granite: { cover: .47, size: [5, 9], bury: .6 }, upper: { cover: .45, size: [4, 8], bury: .8 },
   lower: { cover: .47, size: [4, 9], bury: 1 }, outer: { cover: .42, size: [2, 5], bury: 0 }, inner: { cover: .49, size: [5, 10], bury: 1, dark: .06 },
-  disc: { cover: .38, size: [2, 5], bury: .3, soft: .85 }, arms: { cover: .45, size: [4, 8], bury: .6 }, halo: { cover: .45, size: [4, 9], bury: .5 },
+  disc: { cover: .38, size: [2, 5], bury: .3, soft: .9 }, arms: { cover: .45, size: [4, 8], bury: .6 }, halo: { cover: .45, size: [4, 9], bury: .5 },
 };
 // Once you have been through a layer it may be different ground the next time. Never the same twice in one run. not: the layers it does not suit
 const FLOATS = [5];

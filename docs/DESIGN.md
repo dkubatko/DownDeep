@@ -60,6 +60,11 @@ Abilities do their damage from your **power**, never from the gun's own, and "ev
 ## Guardians leave only what is theirs
 A guardian does not throw rock about to give your abilities something to do. Most leave nothing. Five have something of their own in the ground, and each is part of the fight: the Nautilus's old chambers, loose iron the Dynamo pulls to its lit pole, crystals that grow in from the Centre's walls, the weight the Arch passes from stone to stone, and the gas the Red Giant takes back unless you break it. Where the next one comes is outlined while you aim, never nearer to the line than five rows.
 
+How hard a gun hits a guardian is a number of its own (`foe` in data.js). Rock gives many hits to a gun that goes through it or bounces about in it, a guardian does not, so the same damage does not mean the same fight. With it a guardian takes about as many turns with each gun.
+
+## Rock you play around
+A special rock changes what you do with your finger, or it is only a longer description. Its rule fits in one breath and shows in the picture: tar is a hole for shots, kimberlite has an arrow and a path up, entangled rock is tied by a thread. Test a new one with: what do I do differently because it is there? Good ones can be used as well as avoided (kimberlite breaks whatever is over it, however strong).
+
 ## No two dives alike
 Two things change from run to run, and only in layers you have been through (`fate` in run.js): the first time, everyone finds the same.
 - **Guardians.** Each layer but the last has two. After the first is beaten the second comes next, then mostly (72%) the one you did not meet last. Past the black hole every layer has one. The Centre is always the Centre.
@@ -85,7 +90,9 @@ Parts change the shot. Abilities change the ground, the turn or you, and so work
 4. **It has to be worth a slot at the start and at the end.** What works by hits grows with the gun. What does a fixed amount a turn grows with depth (`heft`), and its card shows the number as it is now.
 5. **Text is a promise.** `tools/check.js` stages a scene for every card and measures it. `tools/worth.js` and `tools/value.js` say how much each is worth, and find what does nothing and what does everything.
 6. **"Break" means you broke it.** Rock that falls is dropped, not broken: nothing that works by breaking works by dropping.
-7. **What comes every few turns shows when it is due.** Its square at the foot is lit while you aim that turn (`due` in sim.js), and so is one that is at work just now.
+7. **Say what it works on.** Every card says "Guardians too", "Rock only" or "Guardians only" (`reach` in data.js, and check.js tries each ability on both). Few should be rock only, and a build needs something to look for against guardians: Weak spot (where you aim), Sapper (how you dig before it) and Stagger (one big turn) ask for three different things.
+8. **What multiplies stays small.** Echo, Hot seam and Facet multiply each other and the gun. Up to 1.9 they came to three times and more on a guardian, with nothing given up for it.
+9. **What comes every few turns shows when it is due.** Its square at the foot is lit while you aim that turn (`due` in sim.js), and so is one that is at work just now.
 
 ## What a player owns, and how each grows
 Three places, three different ways to grow. If something new does not clearly belong to one of them, it does not go in.
@@ -99,7 +106,7 @@ Three places, three different ways to grow. If something new does not clearly be
 - **Experience**: 1 for a rock, 20 for a guardian, the same for all guns. Fifteen levels (`LEVELS`), each dearer than the last, and fifteen points fill the whole tree, so no choice in it can be a mistake: only the order is yours. One point in a skill opens the one below it. During a run a level shows for a moment beside the gun and asks nothing of you.
 - **Skills never overlap parts.** Extra shots come from the tree and nowhere else (they used to come from four places). A part is worth between a little less and a quarter more than nothing to someone who does not play to it, and clearly more to someone who does. No two shut each other out, though some pull against each other. Since 1.7 power on the way down comes from skills, abilities and the workshop, so the rock (`HP`) grows a little more slowly.
 - **After every guardian** come the same three choices: Health (two shields), a gun part, or gems. Only then which part, one of up to three, and you can still go back. If none is left the choice says where to unlock more.
-- **No raw damage for sale** beyond Tempering, and whatever is sold must do something for every gun: `tools/check.js` tries each on all six.
+- **No raw damage for sale** beyond Tempering, and the Cold chisel for guardians, and whatever is sold must do something for every gun: `tools/check.js` tries each on all six.
 - **How strong a gun starts and how much its tree adds are balanced together.** Slug, needles and light are strong at once, so their trees are worth more; scatter and comet the other way round. Tune with `tools/bot.js` bare, half and full, never one of the three alone. Everything bought, the middling bot should win between a third and two thirds of its runs with any gun.
 
 **Looks** are the fourth place, and the only one that changes nothing: a metal for each gun, a shot and a trail for all of them. A goal opens one, gems buy it, and from then on it is worn as soon as it stands in the middle. They are what gems are for when the workshop is empty, so they are dear, and nobody needs them all. Three rules: what tells you something (acid, marked, split, hot) is never covered up; size, aim and damage stay the same; whatever is not yet yours can be tried on. The page takes one kind at a time (metal, shot, trail) on one wheel, so there is no limit to how many there can be; what you have not discovered is a single place at its end.
@@ -122,6 +129,6 @@ Rules out there:
 
 **Starting there:** on the page before a run (Dive, or the black hole in the sky at home), once you have been through. Pressure is set there too. Up to four parts, one after the other, and you may stop at any of them; eight abilities at level two at once, two power cores, level 17; the second shelf adds to the parts and the abilities. No gems, so the surface stays the way to earn; loose gems fill the ability bar, and the ledge offers an ability in place of gems. The surface stays the button in the middle.
 
-**Measured with bots of middling skill that own everything the Earth has to offer** (36 runs each, starting at the black hole): with nothing from the second shelf 5 get out, with half of it 20, with all of it 34, and at pressure 3 with all of it 24. Most that fail reach the Lens. So the shelf is what carries you through the galaxy, and pressure is what is left when you own it.
+**Measured with bots of middling skill that own everything the Earth has to offer** (starting at the black hole): with nothing from the second shelf none of 39 get out and most die in the first two layers, with half of it 11 of 39 do, with all of it 8 of 18, and at pressure 3 with all of it 3 of 21. People play better than the bot. Until 1.9 the galaxy was hardly harder than the Earth, and whoever reached it reached its end the first time. So the shelf is what carries you through the galaxy, and pressure is what is left when you own it.
 
 Also built: Pressure (10 steps). Ideas for later: second forms of each gun; a daily shaft, same ground for everyone.
