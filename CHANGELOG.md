@@ -5,6 +5,10 @@ reads it, and only tagged releases go live (README, Releasing).
 
 ## Unreleased
 
+## 1.11.2 (2026-12-27)
+
+- Travel light and Deadline can be unlocked: the guardians you beat are counted now, with at least those your save shows you have beaten already.
+
 ## 1.11.1 (2026-12-27)
 
 - Tremor no longer has the night sky on its card: it comes from Earth.
