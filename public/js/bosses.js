@@ -95,7 +95,7 @@ export const START = {
   centre(b) { b.y = 330; b.gap = 1.6; },
   binary(b) { b.y = 326; b.spin = PI / 6; bits(b, [[.5], [.5]]); },
   giant(b) { b.y = 344; },
-  lens(b) { b.y = 330; b.pull = 1.1; b.lit = 0; },
+  lens(b) { b.y = 330; b.pull = 1.1; b.lit = 1; b.seen = [b.x, b.y]; },
 };
 // ------------------------------------------------------------------ what each does when the shots are home. Returns seconds to watch it by.
 // No guardian throws rock about: what one leaves in the ground is its own, and where it leaves it can be told (coming)
@@ -140,8 +140,8 @@ export const TURN = {
   // what it lost hangs beside it, a turn long. What is left of that then falls back, and it grows by it
   giant(b, w) { climb(b, w, 18.5); const old = [...w.rocks.values()].filter(r => r.puff && r.puff < w.turn), got = min(b.max - b.hp, old.reduce((a, r) => a + r.hp, 0)); for (const r of old) w.remove(r); b.hp += got; if (old.length) w.emit('mend', { b, n: old.length, got, from: old });
     w.body = bodyOf(b); const lost = b.hitAt === w.turn && b.shedAt !== w.turn ? b.hit * REGROW : 0; b.shedAt = w.turn; if (lost < 1) return .5; const row = max(w.top + 2, rowAt(b.y, w) + 1), at = []; for (const q of [-1, 1]) { let c = colAt(b.x); while (c >= 0 && c < COLS && (w.busy(c, row) || abs(X0 + (c + .5) * CELL - b.x) < giantR(b) + 27)) c += q; if (c >= 0 && c < COLS) at.push([c, row]); } for (const q of at) w.drop(...q, { kind: 'puff', puff: w.turn, hp: lost / at.length }); return .6; },
-  // slips away to another column, unseen again
-  lens(b, w) { climb(b, w, 27.5); b.lit = 0; const far = w.luck.next() < .5 ? 2 : 1; if (b.x + b.dir * far * CELL < 78 || b.x + b.dir * far * CELL > 282) b.dir *= -1; b.x = clamp(b.x + b.dir * far * CELL, 78, 282); return .4; },
+  // slips away to any other column, unseen. Where it was last seen stays marked (b.seen)
+  lens(b, w) { climb(b, w, 27.5); b.lit = 0; const l = [-2, -1, 0, 1, 2].map(i => 180 + i * CELL).filter(x => abs(x - b.x) > 9); b.x = l[w.luck.int(l.length)]; return .7; },
   // crystals grow in from the walls, a cell a turn, each held by the one at the wall
   centre(b, w) { const next = spikes({ ...b, turn: b.turn - 1 }, w); climb(b, w, 26); w.body = bodyOf(b); b.arms ||= []; for (const [c, r, a] of next) { const q = w.drop(c, r, { deep: !a.n, spike: a.q, hp: w.base() * (a.n ? .5 : .9) }); if (!q) continue; if (a.n) a.n++; else b.arms.push({ id: q.id, q: a.q, n: 1 }); } let t = .4; if (b.phase === 0) { b.a += PI / 3; w.emit('turned', { b }); } if (b.phase === 1 && --b.pips <= 0) { if (b.took < b.need) { w.emit('erupt', { x: b.x, y: b.y - 60, big: true, b }); w.ouch(1, 'plume'); t = 1; } else w.emit('calm', { b }); b.pips = 4; b.took = 0; } if (b.phase === 2) { b.pull *= -1; b.spin += .6; } return max(t, .45); },
 };

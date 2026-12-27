@@ -1,5 +1,5 @@
 // The loop, one finger, and what follows from what.
-import { gunLevel, draws, RIG, X0, X1, W, ROWS, CELL, ZONES, HOLE, LAST, CENTRE, zoneAt, KINDS, ALLOYS, ABIL, UNLOCK, foe, seamAt, MODS, HEATS } from './data.js';
+import { gunLevel, draws, RIG, X0, X1, W, ROWS, CELL, ZONES, HOLE, LAST, CENTRE, zoneAt, KINDS, ALLOYS, ABIL, UNLOCK, about, seamAt, MODS, HEATS } from './data.js';
 import { newRun, fate, migrate, draft, take, makeWorld, stats, learn, mends, gems, hands, fittings, partsOf, drop } from './run.js';
 import { DT, World } from './sim.js';
 import { save, store, earn, bank, treeOf, pool, note, flush } from './save.js';
@@ -26,7 +26,7 @@ app.ledgeOre = () => gems(g.run, g.world); app.ledgeMend = () => mends(g.run);
 const saveRun = () => { save.run = { run: g.run, world: g.world.dump(), passed }; store(); };
 function begin(run, from, was, held) { g.run = run; g.world = makeWorld(run, from); g.playing = true; g.hint = null; passed = was ?? null; ending = null; document.body.classList.remove('lost'); view.reset(); view.shown = undefined; view.dead = 0; gate = 0; title.on = false; document.querySelector('#home').hidden = true; acc = 0; ui.hide(); mood(); if (!from) saveRun(); if (!held) { document.body.classList.remove('off'); next(); } }
 app.dive = () => { if (title.go) return; title.go = .001; document.body.classList.add('off'); au.play('dive'); app.buzz(18); title.then = () => { const r = save.run; if (r) { try { const old = r.run.v < 5 && r.world.gen.zone >= HOLE, run = migrate(r.run, partsOf(save, r.run.gun)); if (old) { run.in = HOLE; begin(run, null, r.passed == null ? null : HOLE); } else begin(run, r.world, r.passed); return; } catch (e) { console.error(e); save.run = null; store(); } } fresh(); }; };
-const dice = () => Math.random() * 4294967296 >>> 0, fresh = (far, held) => begin(newRun({ far, ...fate({ zone: save.bestZone, met: save.met, ground: save.ground, seed: dice() }), gun: save.gun, shop: save.shop, tree: treeOf(save.gun), have: partsOf(save, save.gun), xp0: save.xp[save.gun] || 0, pool: pool(), seed: dice(), heat: save.heat[save.gun] || 0, alloys: save.bestZone >= 2, first: save.stats.runs === 0 }), null, null, held);
+const dice = () => Math.random() * 4294967296 >>> 0, fresh = (far, held) => begin(newRun({ far, ...fate({ zone: save.bestZone, met: save.met, ground: save.ground, seed: dice() }), gun: save.gun, shop: save.shop, tree: treeOf(save.gun), have: partsOf(save, save.gun), xp0: save.xp[save.gun] || 0, pool: pool(), seed: dice(), heat: save.heat, alloys: save.bestZone >= 2, first: save.stats.runs === 0 }), null, null, held);
 app.again = far => { au.play('dive'); if (far) app.far(); else fresh(); };
 // Down the black hole and out at the other side: from the Centre, or straight from home once you have been there. What is on the screen goes in; `make` puts up the rest
 function through(x, y, make, then) { document.body.classList.add('off'); au.play('hole'); app.buzz([20, 60, 30, 60, 40, 60, 60]); passage = new Passage(view, x, y, make); passage.then = () => { document.body.classList.remove('off'); then(); }; }
@@ -75,7 +75,7 @@ function hint() {
   if (run.n.turns >= 2 && !w.boss) { const d = [...w.rocks.values()].filter(r => r.deep && r.cells.every(c => c[1] < w.top + 8)).map(r => [r, w.hung(r).length]).sort((a, b) => b[1] - a[1])[0]; if (d && d[1] > 1 && !told('deep')) { save.told.push('deep'); store(); view.point = d[0]; say('Dark rock holds up the rock around it. Break it to drop the rest.', { r: d[0] }); return; } }
   if (run.xp > 22 && run.level === 1 && !run.picks.length && once('bar', 'Break rock to earn your next ability.', { bar: 1 })) return;
   const X = !run.n.turns && seamAt(w.gen.zone, run.seams); if (X && !told('seam-' + X.name)) { save.told.push('seam-' + X.name); store(); say(`${X.name}. ${X.line}`); return; }
-  if (w.boss) { const k = 'boss-' + w.boss.id; if (!save.kinds.includes(k)) { save.kinds.push(k); say(foe(w.boss.id).text, { foe: 1 }); } return; }
+  if (w.boss) { const k = 'boss-' + w.boss.id, p = k + (w.boss.phase ? '-' + w.boss.phase : ''); if (!save.kinds.includes(p)) { save.kinds.push(p); if (!save.kinds.includes(k)) save.kinds.push(k); say(about(w.boss), { foe: 1 }); } return; }
   for (const r of w.rocks.values()) if (r.kind !== 'rock' && !r.veil && KINDS[r.kind] && !save.kinds.includes(r.kind) && r.cells.every(c => c[1] < w.top + 8)) { save.kinds.push(r.kind); say(`${KINDS[r.kind].name}. ${KINDS[r.kind].text}`, { r }); return; }
   const Q = w.gates.find(q => Math.max(q.a[1], q.b[1]) < w.top + 8); if (Q && !save.kinds.includes('gate')) { save.kinds.push('gate'); say(`${KINDS.gate.name}. ${KINDS.gate.text}`, { cells: [Q.a, Q.b] }); return; }
   const V = bared && w.rocks.get(bared); if (V && !save.kinds.includes('veil')) { save.kinds.push('veil'); say(`${KINDS.veil.name}. ${KINDS.veil.text}`, { r: V }); }
@@ -90,8 +90,8 @@ function feel(e) {
   switch (e.type) {
     case 'fire': if (!w.gun.light) au.play('fire'); if (!told('gun-' + run.gun)) save.told.push('gun-' + run.gun); if (g.hint) g.hint.drag = null; if (w.gun.turns && !told('veer') && (!g.hint || g.hint.gun)) say('Tap where the comet should go.'); break; case 'veer': if (!told('veer')) save.told.push('veer'); break; case 'hit': if (e.how === 'shot') au.play(e.crit ? 'crit' : 'hit', e.n); else if (e.how === 'burn') au.play('burn', e.n); break; case 'again': saveRun(); hint(); break;
     case 'smash': au.play(e.how === 'fall' ? 'fall' : 'smash', e.n); if (e.r.cells.length > 2) app.buzz(6); break; case 'rise': au.play('rise'); break; case 'bosshit': if (e.how === 'shot') au.play('bosshit', w.tally?.hits || 0); else if (e.how === 'burn') au.play('burn', 20); break;
-    case 'boss': g.hint = null; mood(); saw('boss-' + w.boss.id); { const z = w.gen.zone; if (z < HOLE) save.met[z] = w.boss.id; if (run.seams?.[z]) save.ground[z] = run.seams[z]; else delete save.ground[z]; } break; case 'bossdown': if (g.hint?.foe) g.hint = null; au.play('bossdown'); slowmo = 1.1; app.buzz([30, 40, 60]); break; case 'layer': passed = e.zone; mood(); save.bestZone = Math.max(save.bestZone, e.last ? HOLE - 1 : e.zone); break;
-    case 'hole': gate = 1.9; saveRun(); if (!run.told) { run.told = true; won(); } break; case 'out': gate = 1.7; if (!run.gone) { run.gone = true; save.stats.outs++; if (!save.stats.gunOut.includes(run.gun)) save.stats.gunOut.push(run.gun); report('out'); } saveRun(); break;
+    case 'boss': g.hint = null; mood(); saw('boss-' + w.boss.id); { const z = w.gen.zone; if (z < HOLE) save.met[z] = w.boss.id; if (run.seams?.[z]) save.ground[z] = run.seams[z]; else delete save.ground[z]; } break; case 'phase': if (g.hint?.foe) g.hint = null; break; case 'bossdown': if (g.hint?.foe) g.hint = null; au.play('bossdown'); slowmo = 1.1; app.buzz([30, 40, 60]); break; case 'layer': passed = e.zone; mood(); save.bestZone = Math.max(save.bestZone, e.last ? HOLE - 1 : e.zone); break;
+    case 'hole': gate = 1.9; saveRun(); if (!run.told) { run.told = true; won(); } break; case 'out': gate = 1.7; if (!run.gone) { run.gone = true; climb(run); save.stats.outs++; if (!save.stats.gunOut.includes(run.gun)) save.stats.gunOut.push(run.gun); report('out'); } saveRun(); break;
     case 'crossed': w.refit(stats(run)); save.bestZone = Math.max(save.bestZone, HOLE); mood(); break; case 'bare': bared = e.r.id; saw('veil'); break;
     case 'ouch': au.play('ouch'); app.buzz([40, 30, 40]); run.by = e.how === 'boss' ? `${(w.boss?.name || 'A guardian').replace(/^Taproot/, 'The Taproot')} reached the line.` : WHY[e.how]; break; case 'wind': au.play('wind'); app.buzz([60, 260, 120]); break;
     case 'dead': au.play('dead'); view.dead = .001; ending = { t: 0 }; app.buzz([40, 30, 40, 110, 160]); document.body.classList.add('lost'); g.hint = null; view.says.hidden = true; document.querySelector('#pause').hidden = true; break;
@@ -99,7 +99,9 @@ function feel(e) {
   } if (SND[e.type]) au.play(SND[e.type]);
 }
 // The Centre is broken: that is the win, whatever you do next. It is counted once; the question can be put again if you come back to it later
-function won() { const run = g.run, S = save.stats, G = run.gun, first = run.fresh = (save.heatMax[G] || 0) <= run.heat && run.heat < HEATS; S.wins++; S.press = Math.max(S.press, run.heat); if (!S.gunWon.includes(G)) S.gunWon.push(G); if (first) save.heatMax[G] = run.heat + 1; store(); report('win'); }
+function won() { const run = g.run, S = save.stats, G = run.gun; run.fresh = climb(run); S.wins++; S.press = Math.max(S.press, run.heat); if (!S.gunWon.includes(G)) S.gunWon.push(G); store(); report('win'); }
+// the next step of pressure opens when you get through the Centre, or out of the galaxy, at the last one
+const climb = run => save.heatMax <= run.heat && run.heat < HEATS && (save.heatMax = run.heat + 1);
 function arrived() {
   const run = g.run, w = g.world; if (w.state === 'out') { au.play('win'); ui.out(run, () => app.finish()); return; }
   au.play('win'); ui.win(run, run.fresh, () => app.finish(), () => { ui.hide(); view.render(g, 0); const [x, y] = view.spot(); through(x, y, () => { w.cross(); for (const e of w.drain()) feel(e); view.shown = undefined; view.render(g, 0); }, () => {}); });

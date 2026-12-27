@@ -5,6 +5,15 @@ reads it, and only tagged releases go live (README, Releasing).
 
 ## Unreleased
 
+## 1.9.1 (2026-12-27)
+
+- **Offers show the icon you know.** Every card you are offered carries the same icon the ability has in your slots, and gun parts show their hexagon.
+- **What works on guardians.** Every ability now says "Guardians too" or "Rock only", on the cards, when you tap it and in the lists.
+- **Pressure is set before a run**, together with where you begin. It is yours now, not one gun's: you are as far as you had come with your best gun. The next step opens when you break the Centre, or leave the galaxy, at the highest pressure you have.
+- **The Lens is really hidden.** The dust no longer gives it away, and neither does its move. Your shots bend toward it, a hit makes it show until it slips off to another column, and a faint ring stays where you saw it last.
+- **The Centre is readable in all three shapes.** Its strength and its countdown no longer lie on top of each other, a ring round the core fills as you calm it, its last shape is as big as it looks, and each shape says how it works when it begins.
+- Shorter descriptions throughout, and no more squeezed or cut off ones.
+
 ## 1.9.0 (2026-12-27)
 
 - **Leaderboard.** The cup at the top right of the main screen shows how deep everyone has been who plays signed in with Telegram, and where you stand. It shows the name you have in Telegram, and only players who are signed in can see it. If you are playing as a guest, you can sign in from there.

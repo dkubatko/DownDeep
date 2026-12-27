@@ -161,7 +161,7 @@ function centre(c, b, m) {
     const a0 = a + gap / 2 + .12, a1 = a + TAU - gap / 2 - .12; c.lineCap = 'butt'; c.strokeStyle = '#e2b772'; c.lineWidth = 2.8; c.beginPath(); c.arc(0, 0, 58, a0, a1); c.stroke(); c.lineCap = 'round';
   } else if (ph === 1) {
     disc(c, 0, 0, 72, '#4b1636'); ringOf(c, K.outer, CRIM); ringOf(c, K.mid, GOLD); const g = mix('#591a3b', '#e7cd8a', h); draw(c, K.outer.seams, g, 1.8 + h * 3); draw(c, K.mid.seams, mix('#894334', '#f8f1da', h), 1.4 + h * 1.6); c.strokeStyle = g; c.lineWidth = 2.2 + h * 1.6; c.beginPath(); c.arc(0, 0, 57.8, 0, TAU); c.stroke();
-  } else { for (let i = 0; i < 4; i++) { c.globalAlpha = .16 + i * .06; disc(c, 0, 0, 71 - i * 4.5 + (m.still ? 0 : sin(t * 1.6 - i * .8) * 1.6), '#dcb15b'); } c.globalAlpha = 1; disc(c, 0, 0, 53, '#eaca97'); }
+  } else { const q = 92 + (m.still ? 0 : sin(t * 1.6) * 3); disc(c, 0, 0, q, radial(c, 'cenSun', 0, 0, 66, 95, [0, 'rgba(240,190,110,.5)'], [1, 'rgba(240,190,110,0)'])); disc(c, 0, 0, 72, '#cf9a4c'); disc(c, -.6, -.8, 69.5, '#e2b56a'); disc(c, -.8, -1, 58, '#eaca97'); c.strokeStyle = '#f6e2b4'; c.lineWidth = 2; c.beginPath(); c.arc(0, 0, 70.6, LA - .9, LA + .9); c.stroke(); }
   disc(c, 0, 0, 47.5, ph === 2 ? '#f5e6cd' : '#321131'); if (ph === 2) { for (let i = 0; i < 3; i++) { c.strokeStyle = '#bd8c52'; c.lineWidth = 1.2; c.beginPath(); c.arc(0, 0, 43 - i * 5, t * (.2 + i * .1), t * (.2 + i * .1) + 5); c.stroke(); } disc(c, 0, 0, 29, '#42202f'); } else { disc(c, -1, -1.4, 45, '#4e1a3f'); disc(c, -6, -8, 36, '#622449'); }
   if (m.bad) crack(c, K.cracks, '#231638', '#e7c28a', 2);
 }
@@ -286,11 +286,10 @@ function giant(c, b, m) {
   if (m.back > 0) { c.strokeStyle = fade('#ffd2b4', .75); c.lineWidth = 2; c.setLineDash([4, 7]); c.beginPath(); c.arc(0, 0, max(r + 3, giantR({ hp: b.hp + m.back, max: b.max }) + 3), 0, TAU); c.stroke(); c.setLineDash([]); } c.restore();
 }
 
-// ------------------------------------------------------------------ The Lens: nothing to see. The dust that drifts past goes round it, as your shots do. A hit shows it until the turn is over
-const specks = mem(() => { const R = rng(73); return Array.from({ length: 64 }, () => [R(), R(), .5 + R() * .7, R()]); });
+// ------------------------------------------------------------------ The Lens: nothing to see, only your shots bending. A hit shows it until it slips away; a ring stays where it was seen last
 function lens(c, b, m) {
-  const T = m.still ? 2 : m.t, k = b.glim ?? (b.lit ? 1 : 0), E = 41; c.save(); c.translate(0, m.hurt);
-  for (const [u, v, z, p] of specks()) { const x = X0 + u * (X1 - X0) + sin(T * .2 + p * 6) * 6, y = 432 - ((v + T * .016 * (1 + p)) % 1) * 432, dx = x - b.x, dy = y - b.y, d = hypot(dx, dy) || 1, q = (d + sqrt(d * d + 4 * E * E)) / 2, near = clamp(1.6 - q / 74), a = atan2(dy, dx), o = min(1, min(y, 432 - y) / 50); c.strokeStyle = fade('#dfeadb', (.24 + .4 * near + k * .2) * o); c.lineWidth = z * 1.7; c.lineCap = 'round'; const w = .02 + near * .24; c.beginPath(); c.arc(b.x, b.y, q, a - w, a + w); c.stroke(); }
+  const T = m.still ? 2 : m.t, k = b.glim ?? (b.lit ? 1 : 0); c.save(); c.translate(0, m.hurt);
+  if (!m.still && b.seen && k < 1) { c.globalAlpha = (1 - k) * (b.lit ? 0 : .5); c.strokeStyle = '#d6e6cf'; c.lineWidth = 1.6; c.setLineDash([3, 9]); c.lineDashOffset = -T * 5; c.beginPath(); c.arc(b.seen[0], b.seen[1], 40, 0, TAU); c.stroke(); c.setLineDash([]); c.globalAlpha = 1; }
   if (k > .01) { c.globalAlpha = k; c.save(); c.translate(b.x, b.y); disc(c, 0, 0, 62, radial(c, 'leG', 0, 0, 38, 62, [0, 'rgba(214,230,207,.42)'], [1, 'rgba(214,230,207,0)'])); disc(c, 0, 0, 40, '#04070a'); c.strokeStyle = '#eef6e6'; c.lineWidth = 2.6; c.beginPath(); c.arc(0, 0, 40, 0, TAU); c.stroke(); c.strokeStyle = fade('#d6e6cf', .4); c.lineWidth = 1.2; for (const [r, a] of [[46, .4], [51, 2.6], [56, 4.4]]) { c.beginPath(); c.arc(0, 0, r, a + T * .3, a + T * .3 + 1.7); c.stroke(); } if (m.bad) crack(c, line([P(.4, 40), P(.6, 31)], [P(3, 40), P(2.8, 30)]), '#eef6e6', '#eef6e6', 1.4); c.restore(); c.globalAlpha = 1; } c.restore();
 }
 

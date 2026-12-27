@@ -14,7 +14,7 @@ One objective: touch the centre of the Earth. It should take a good player tens 
 | Hades | Boons are general, Daedalus Hammer parts belong to the weapon. At most two hammers a run, 13 or so per weapon, choose one of three | **Abilities** (any gun) and **parts** (this gun only). A part after any guardian, if you want one |
 | Hades | Weapon aspects are fed by playing | Every gun has a level of its own, and a tree to spend it on |
 | Hades | Six weapons with different movesets, not different stats | Six guns, six different things for your finger to do |
-| Hades, Slay the Spire, Balatro | After the win: a ladder per weapon / class / deck, each step a new rule | **Pressure**, ten steps, climbed separately with each gun |
+| Hades, Slay the Spire, Balatro | After the win: a ladder per weapon / class / deck, each step a new rule | **Pressure**, ten steps, one ladder for all guns, set before a run once the Centre has been broken |
 | Slay the Spire | New cards arrive a few at a time over the first runs | Four abilities in run one, the rest through goals. A goal is named once you have met what it is about |
 | Slay the Spire | Judge a card by how runs go that were offered it at that depth, not by raw win rate | the run log keeps offers as well as picks |
 | Plants vs. Zombies | Never call it a tutorial; one thing at a time; at most eight words; show it when it matters | Hints appear at the moment they are true, once. Buttons on the first screen appear when they mean something |
@@ -120,8 +120,8 @@ Rules out there:
 | Dark halo | Star streams wind toward the line; break one star and those behind it fall | Dark matter: seen only once it is hit |
 - No guardian may get back a fixed amount every turn. Slow guns could never win against that (the slug lost every fight with the first Binary). What comes back is a share: half of the other star, a third of what the giant lost this turn.
 
-**Starting there:** from the black hole in the sky at home, once you have been through. Up to four parts, one after the other, and you may stop at any of them; eight abilities at level two at once, two power cores, level 17; the second shelf adds to the parts and the abilities. No gems, so the surface stays the way to earn; loose gems fill the ability bar, and the ledge offers an ability in place of gems. The surface stays the button in the middle.
+**Starting there:** on the page before a run (Dive, or the black hole in the sky at home), once you have been through. Pressure is set there too. Up to four parts, one after the other, and you may stop at any of them; eight abilities at level two at once, two power cores, level 17; the second shelf adds to the parts and the abilities. No gems, so the surface stays the way to earn; loose gems fill the ability bar, and the ledge offers an ability in place of gems. The surface stays the button in the middle.
 
 **Measured with bots of middling skill that own everything the Earth has to offer** (36 runs each, starting at the black hole): with nothing from the second shelf 5 get out, with half of it 20, with all of it 34, and at pressure 3 with all of it 24. Most that fail reach the Lens. So the shelf is what carries you through the galaxy, and pressure is what is left when you own it.
 
-Also built: Pressure (10 steps x 6 guns). Ideas for later: second forms of each gun; a daily shaft, same ground for everyone.
+Also built: Pressure (10 steps). Ideas for later: second forms of each gun; a daily shaft, same ground for everyone.
