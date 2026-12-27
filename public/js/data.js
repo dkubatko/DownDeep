@@ -42,23 +42,23 @@ export const FACTS = [
   [52000 * LY, 'A small galaxy, being torn apart'], [160000 * LY, 'Large Magellanic Cloud'], [300000 * LY, 'The farthest star clusters'],
 ];
 
-// ---------------------------------------------------------------- what is in the ground
+// ---------------------------------------------------------------- what is in the ground. from: the first layer it is met in. in: the only layers it lives in; without one it is everywhere from there on
 export const KINDS = {
   rock: { name: 'Rock', text: 'The number is how much damage it takes to break. It stays up as long as something joins it to dark rock.' },
   deep: { name: 'Anchor', text: 'Dark rock is bolted in place and holds every rock it is joined to. Break it and they fall.' },
   gas: { name: 'Gas pocket', from: 1, text: 'Explodes when it breaks and damages the rock around it.' },
   geode: { name: 'Geode', from: 1, text: 'Tough, but breaking one fills a large part of your ability bar.' },
-  slab: { name: 'Slab', from: 2, text: 'Its top edge blocks almost all damage. Hit the sides or the underside.' },
-  grow: { name: 'Olivine', from: 3, text: 'Gets stronger every turn and spreads. Break it early.' },
-  vent: { name: 'Vent', from: 4, text: 'Erupts when its dots run out and breaks a shield. Break it first.' },
-  float: { name: 'Molten iron', from: 5, text: 'Drifts sideways every turn. It needs no support, so it never falls.' },
-  pole: { name: 'Lodestone', from: 5, text: 'Pulls your shots toward it.' },
-  moon: { name: 'Moon', from: 7, text: 'Circles its dark rock, one step every turn. Break the dark rock and all its moons fly off.' },
-  gate: { name: 'Wormhole', from: 7, text: 'What goes in one end comes out of the other, still flying the same way.' },
-  star: { name: 'Protostar', from: 8, text: 'Leave it alone. When its dots run out it lights up and burns the rock around it.' },
-  pulsar: { name: 'Pulsar', from: 8, text: 'Its beam strikes the first thing in its way every turn, then swings a quarter round. With nothing between you and it, that is a shield.' },
-  veil: { name: 'Dark matter', from: 9, text: 'You cannot see it until it is close or something hits it. Your aiming line still bounces off it.' },
-  stream: { name: 'Star stream', from: 9, text: 'Winds toward the line, one step every turn. Break one star and all those behind it fall.' },
+  slab: { name: 'Slab', from: 2, in: ['granite', 'inner'], text: 'Its top edge blocks almost all damage. Hit the sides or the underside.' },
+  grow: { name: 'Olivine', from: 3, in: ['upper'], text: 'Gets stronger every turn and spreads. Break it early.' },
+  vent: { name: 'Vent', from: 4, in: ['lower', 'inner'], text: 'Erupts when its dots run out and breaks a shield. Break it first.' },
+  float: { name: 'Molten iron', from: 5, in: ['outer'], text: 'Drifts sideways every turn. It needs no support, so it never falls.' },
+  pole: { name: 'Lodestone', from: 5, in: ['outer', 'inner'], text: 'Pulls your shots toward it. Your aiming line does not show it.' },
+  moon: { name: 'Moon', from: 7, in: ['disc'], text: 'Circles its dark rock, one step every turn. Break the dark rock and all its moons fly off.' },
+  gate: { name: 'Wormhole', from: 7, in: ['disc'], text: 'What goes in one end comes out of the other, still flying the same way.' },
+  star: { name: 'Protostar', from: 8, in: ['arms'], text: 'Leave it alone. When its dots run out it lights up and burns the rock around it.' },
+  pulsar: { name: 'Pulsar', from: 8, in: ['arms'], text: 'Its beam strikes the first thing in its way every turn, then swings a quarter round. With nothing between you and it, that is a shield.' },
+  veil: { name: 'Dark matter', from: 9, in: ['halo'], text: 'You cannot see it until it is close or something hits it. Your aiming line still bounces off it.' },
+  stream: { name: 'Star stream', from: 9, in: ['halo'], text: 'Winds toward the line, one step every turn. Break one star and all those behind it fall.' },
 };
 
 // ---------------------------------------------------------------- guns: six different things for one finger to do. See docs/DESIGN.md
@@ -356,7 +356,7 @@ export const BOSSES = [
   { id: 'centre', name: 'The Centre', text: 'Its plates block your shots, and its pull bends them. Crystals grow in from the walls, each row held by the one at the wall.', r: 72, hp: 1.1 },
   { id: 'binary', name: 'The Binary', text: 'Put one star out, and four turns later the other gives it half of its own strength. Put out both.', r: 36, hp: 1.15 },
   { id: 'giant', name: 'The Red Giant', text: 'A third of what you knock off hangs beside it as gas. Break that next turn, or it falls back in.', r: 86, hp: .95 },
-  { id: 'lens', name: 'The Lens', text: 'You cannot see it, but it bends your aiming line. Shoot where the line curls.', r: 40, hp: 1.15 },
+  { id: 'lens', name: 'The Lens', text: 'You cannot see it, but dust drifts round it and your shots bend toward it. A hit makes it show.', r: 40, hp: 1.15 },
 ];
 // and the ones that may be there instead, once you have been through that layer
 export const RIVALS = [
@@ -405,5 +405,7 @@ export const FARSEAMS = {
   shoal: { name: 'Star streams', line: 'Streams wind through every stretch.', add: 'stream', not: [9] },
 };
 export const seamAt = (zone, seams) => SEAMS[seams?.[zone]] || FARSEAMS[seams?.[zone]];
+// the special rock you may meet in a layer: its own first, then what this run's ground brings, then what is everywhere
+export const kindsAt = (zone, seams) => { const id = zoneAt(zone).id, add = seamAt(zone, seams)?.add, L = Object.keys(KINDS); return [...L.filter(k => KINDS[k].in?.includes(id)), ...L.filter(k => k === add && !KINDS[k].in.includes(id)), ...L.filter(k => KINDS[k].from <= zone && !KINDS[k].in)]; };
 export const hpAt = (i, k) => { const A = HP.at, n = A.length - 1, g = i + k, q = Math.min(n - 1, Math.floor(g)); return A[q] * Math.pow(A[q + 1] / A[q], g - q); };
 export const xpNeed = l => 41 + l * 22;

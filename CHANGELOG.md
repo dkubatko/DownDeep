@@ -5,6 +5,12 @@ reads it, and only tagged releases go live (README, Releasing).
 
 ## Unreleased
 
+## 1.8.0 (2026-12-27)
+
+- **Aiming takes judgement now.** The aiming line shows your shot bouncing off walls and rock, and no longer what the ground does to it on the way. Lodestones and guardians that pull or push still bend your shots, but you have to allow for it yourself. At a wormhole the line ends at the mouth.
+- **The Lens** can't be found with the aiming line any more. Watch the dust that drifts round it.
+- **The pause menu tells you where you are.** Next to your build there is a new tab, named after the layer. It shows the special rock that lives there and what this run's ground brings. At a guardian it shows who it is and how it fights, and once you have met one, you see it coming from the start of its layer.
+
 ## 1.7.2 (2026-12-26)
 
 - **Red dots** lead all the way to what is new: from the menu to the right gun, to its tab, to the part, point, look, ability or workshop item itself. A dot goes out once you have seen that. New abilities and parts are first on their page.

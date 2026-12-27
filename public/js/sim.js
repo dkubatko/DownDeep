@@ -233,11 +233,11 @@ export class World {
     const dx = tx - RIG.x, dy = ty - RIG.y, L = Math.hypot(dx, dy) || 1, X = sx - RIG.x, Y = sy - RIG.y, side = (dx * Y - dy * X) / L, k = clamp((dx * X + dy * Y) / L / L, .22, .78), w = clamp((Math.hypot(tx - sx, ty - sy) - 14) / 50, 0, 1); return { a: Math.atan2(dy, dx), L, h: clamp(side / (4 * k * (1 - k)) * w, -L * .5, L * .5) };
   }
   // the line itself, a point every STEP, dx beside the middle one. After T it goes on straight, as far as the walls, the floor or the line.
-  // What pulls at shots bends the whole line, and the aim shows it bent: the middle is walked again step by step, turned a little more by each pull (off)
+  // What pulls at shots bends the whole line: the middle is walked again step by step, turned a little more by each pull (off)
   path(a, L, h, dx = 0) {
     const X = Math.cos(a), Y = Math.sin(a), P = [], cx = RIG.x + X * L / 2 - Y * h * 2, cy = RIG.y + Y * L / 2 + X * h * 2, ex = RIG.x + X * L, ey = RIG.y + Y * L, R = this.gun.r, N = 48; let px, py, left = 0, tx = X, ty = Y;
     const W = this.pulls(); let rx, ry, mx, my, off = 0; const warp = (x, y, ux, uy) => { if (!W.length) return [x, y, ux, uy]; if (mx === undefined) { mx = x; my = y; } else { const l = Math.hypot(x - rx, y - ry), t = Math.atan2(uy, ux) + off, c = Math.cos(t), s = Math.sin(t); mx += c * l; my += s * l; const [p, q] = bend(W, mx, my, c, s, l); off += Math.atan2(c * q - s * p, c * p + s * q); } rx = x; ry = y; const t = Math.atan2(uy, ux) + off; return [mx, my, Math.cos(t), Math.sin(t)]; };
-    let under = false, gx = 0, gy = 0; const me = {}, put = (...o) => { const [x, y, ux, uy] = warp(...o); let u = x - uy * dx + gx, v = y + ux * dx + gy, jump; const q = this.warp(me, u, v, ux, uy); if (q) { gx += q[0] - u; gy += q[1] - v; u = q[0]; v = q[1]; jump = 1; } if (v > 6) under = true; if (P.length && (u < X0 - 2 || u > X1 + 2 || v > ROWS * CELL - R || v < 3 && uy < 0 && under)) return false; P.push(jump ? [u, v, ux, uy, 1] : [u, v, ux, uy]); return true; };
+    let under = false, gx = 0, gy = 0; const me = {}, put = (...o) => { const [x, y, ux, uy] = warp(...o); let u = x - uy * dx + gx, v = y + ux * dx + gy, jump; const q = this.warp(me, u, v, ux, uy); if (q && this.blind) { P.push([u, v, ux, uy]); return false; } if (q) { gx += q[0] - u; gy += q[1] - v; u = q[0]; v = q[1]; jump = 1; } if (v > 6) under = true; if (P.length && (u < X0 - 2 || u > X1 + 2 || v > ROWS * CELL - R || v < 3 && uy < 0 && under)) return false; P.push(jump ? [u, v, ux, uy, 1] : [u, v, ux, uy]); return true; };
     const at = q => [(1 - q) ** 2 * RIG.x + 2 * q * (1 - q) * cx + q * q * ex, (1 - q) ** 2 * RIG.y + 2 * q * (1 - q) * cy + q * q * ey], along = q => { const u = (1 - q) * (cx - RIG.x) + q * (ex - cx), v = (1 - q) * (cy - RIG.y) + q * (ey - cy), l = Math.hypot(u, v) || 1; return [u / l, v / l]; };
     // round a tight bend the row closes up, or its inside would double back on itself
     if (dx) { let k = 0; for (let i = 0, [u, v] = along(0), [x, y] = at(0); i < N; i++) { const [m, n] = along((i + 1) / N), [X1, Y1] = at((i + 1) / N); k = Math.max(k, Math.abs(u * n - v * m) / (Math.hypot(X1 - x, Y1 - y) || 1)); [u, v, x, y] = [m, n, X1, Y1]; } dx *= Math.max(.25, Math.min(1, .75 / (k * this.row()[0] * -1 || 1e-9))); }
@@ -256,14 +256,17 @@ export class World {
   flip() { if (this.state !== 'fly' || !this.flips) return false; const l = this.shots.filter(b => b.gun && !b.drill && !b.gone && !b.path); if (!l.length) return false; this.flips--; for (const b of l) { const X = RIG.x - b.x, Y = RIG.y - b.y, d = Math.hypot(X, Y) || 1; b.vx = X / d; b.vy = Y / d; b.called = true; b.met = new Set(); b.age = Math.min(b.age, 1.5); } this.emit('flip', { l: l.map(b => [b.x, b.y, Math.atan2(b.vy, b.vx)]) }); return true; }
   steer(a) { if (this.ray) this.ray.want = clamp(a, .12, Math.PI - .12); }
   burn(on) { if (this.ray) this.ray.on = on; }
-  // everything that bends a shot just now: a guardian's pull, and lodestones. The same for every gun, and for the aim
-  pulls() { return [...(this.boss && this.boss.hp > 0 ? wells(this.boss) : []), ...(this.poles || []).filter(r => this.rocks.has(r.id) && this.y(r.cells[0][1]) < ROWS * CELL).map(r => { const [x, y] = this.mid(r); return { x, y, k: 1.2, far: 120 }; })]; }
+  // The aim, as you see it. It knows the shot, the walls and the rock. What the ground does to a shot on its way (pulls and pushes, wormholes) it leaves out, and the Lens while it is hidden:
+  // that is yours to judge. how: trace, lanes or beam
+  sight(how, ...a) { this.blind = true; try { return this[how](...a); } finally { this.blind = false; } }
+  // everything that bends a shot just now: a guardian's pull, and lodestones. The same for every gun
+  pulls() { return this.blind ? [] : [...(this.boss && this.boss.hp > 0 ? wells(this.boss) : []), ...(this.poles || []).filter(r => this.rocks.has(r.id) && this.y(r.cells[0][1]) < ROWS * CELL).map(r => { const [x, y] = this.mid(r); return { x, y, k: 1.2, far: 120 }; })]; }
   // the light: where it goes, what it touches. Walls and rock each count as a corner
   // With Silvered walls it ends at the first rock, with a Fork it splits there. n: how many corners it still had
   beam(a, x = RIG.x, y = RIG.y, corners = this.s.corners, skip = null, side = false) {
     let vx = Math.cos(a), vy = Math.sin(a), n = corners, left = 1300 + 340 * Math.max(0, corners - 3), thru = skip; const me = {}, pts = [[x, y]], met = [], F = ROWS * CELL, R = this.gun.r, W = this.pulls();
     while (left > 0) {
-      if (W.length) { [vx, vy] = bend(W, x, y, vx, vy, 5); const q = Math.hypot(vx, vy); vx /= q; vy /= q; if (left % 25 === 0) pts.push([x, y]); } x += vx * 5; y += vy * 5; left -= 5; { const q = this.warp(me, x, y, vx, vy); if (q) { pts.push([x, y]); [x, y] = q; pts.push([x, y, 1]); thru = null; } } let nx = 0, ny = 0, wall = 1; if (x < X0 + R) { x = X0 + R; nx = 1; } else if (x > X1 - R) { x = X1 - R; nx = -1; } if (y > F - R) { y = F - R; ny = -1; } if (y < RIG.y) break;
+      if (W.length) { [vx, vy] = bend(W, x, y, vx, vy, 5); const q = Math.hypot(vx, vy); vx /= q; vy /= q; if (left % 25 === 0) pts.push([x, y]); } x += vx * 5; y += vy * 5; left -= 5; { const q = this.warp(me, x, y, vx, vy); if (q && this.blind) break; if (q) { pts.push([x, y]); [x, y] = q; pts.push([x, y, 1]); thru = null; } } let nx = 0, ny = 0, wall = 1; if (x < X0 + R) { x = X0 + R; nx = 1; } else if (x > X1 - R) { x = X1 - R; nx = -1; } if (y > F - R) { y = F - R; ny = -1; } if (y < RIG.y) break;
       if (thru && !this.over(x, y, R, thru)) thru = null; const h = this.touch(x, y, R, thru); if (h) { nx = h.nx; ny = h.ny; x += nx * h.o; y += ny * h.o; wall = 0; } if (!nx && !ny) continue;
       pts.push([x, y]); met.push({ x: x - nx * R, y: y - ny * R, nx, ny, r: h?.r, boss: h?.boss, s: h?.s, wall, vx, vy }); if (n-- <= 0 || h && (this.s.bank || this.s.m.fork && !side)) return { pts, met, n }; const d = vx * nx + vy * ny; if (d < 0) { vx -= 2 * d * nx; vy -= 2 * d * ny; }
     }
@@ -296,7 +299,7 @@ export class World {
   touch(x, y, R, skip) {
     let best = null; const c0 = Math.floor((x - R - X0) / CELL), c1 = Math.floor((x + R - X0) / CELL), r0 = Math.floor((y - R - this.rise) / CELL) + this.top, r1 = Math.floor((y + R - this.rise) / CELL) + this.top;
     for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) { const k = this.at(c, r); if (!k || k === skip || skip?.has?.(k)) continue; const h = this.touchCell(x, y, R, c, r, k, skip); if (h && (!best || h.o > best.o)) { best = h; h.r = k; h.c = c; } }
-    const b = this.boss; if (b && b.hp > 0) { for (const s of this.body) { const h = touchShape(s, x, y, R); if (h && (!best || h.o > best.o)) { best = h; h.boss = b; h.s = s; } } }
+    const b = this.boss; if (b && b.hp > 0 && !(this.blind && b.id === 'lens' && !b.lit)) { for (const s of this.body) { const h = touchShape(s, x, y, R); if (h && (!best || h.o > best.o)) { best = h; h.boss = b; h.s = s; } } }
     return best;
   }
 
@@ -306,7 +309,7 @@ export class World {
     if (!this.gates.length) return null; const mid = q => [X0 + (q[0] + .5) * CELL, this.y(q[1]) + CELL / 2]; if (b.out) { const [p, q] = b.out; if (Math.hypot(x - X0 - (p + .5) * CELL, y - this.y(q) - CELL / 2) < GATE + 3) return null; b.out = null; }
     for (const g of this.gates) { if (Math.max(g.a[1], g.b[1]) >= this.top + ROWS) continue; for (const [p, q] of [[g.a, g.b], [g.b, g.a]]) { const [px, py] = mid(p), dx = x - px, dy = y - py; if (dx * dx + dy * dy > GATE * GATE || dx * vx + dy * vy > 0) continue; const [qx, qy] = mid(q), d = 2 * (dx * vx + dy * vy); b.out = q; return [qx + dx - d * vx, qy + dy - d * vy, g, p, q]; } } return null;
   }
-  // where a shot fired this way would go; used for the aiming line. Same collisions, no consequences.
+  // where a shot fired this way would go; the aiming line is this, seen through `sight`. Same collisions, no consequences.
   // What goes straight through rock goes through it here too, what sticks stops, and what falls through the floor comes in again at the top
   trace(a, bounces, far = 900) {
     a = clamp(a, .12, Math.PI - .12); const g = this.gun; if (g.lodge) return this.lanes(a, 300, 0, [0])[0]; if (g.light) { const B = this.beam(a, undefined, undefined, Math.min(bounces, this.s.corners)); return { pts: B.pts, hit: B.met.find(m => !m.wall)?.r || B.met.find(m => m.boss)?.boss || null, side: this.forks(B).map(f => f.pts) }; }
@@ -318,7 +321,7 @@ export class World {
         else { if (W.length) [vx, vy] = bend(W, x, y, vx, vy, sp * DT); const m = Math.hypot(vx, vy) || 1; vx /= m; vy /= m; N = Math.ceil(sp * DT / Math.min(6, Math.max(3, R))); }
         st = sp * DT / N; if ((g.heavy || W.length) && ++tick % 3 === 0) pts.push([x, y]);
       }
-      i = (i + 1) % N; x += vx * st; y += vy * st; left -= st; { const q = this.warp(me, x, y, vx, vy); if (q) { pts.push([x, y]); [x, y] = q; pts.push([x, y, 1]); thru = null; } }
+      i = (i + 1) % N; x += vx * st; y += vy * st; left -= st; { const q = this.warp(me, x, y, vx, vy); if (q && this.blind) break; if (q) { pts.push([x, y]); [x, y] = q; pts.push([x, y, 1]); thru = null; } }
       const side = x < X0 + R ? 1 : x > X1 - R ? -1 : 0; if (side) { x = side > 0 ? X0 + R : X1 - R; vx = side * Math.abs(vx) * (g.heavy ? .7 : 1); }
       if (y > F - R && laps > 0) { laps--; y = F - R; if (turn()) return { pts, hit, on }; y = -R - 1; vy = Math.max(.12, Math.abs(vy)); pts.push([x, y, 1]); thru = null; continue; } if (y > F - R) { y = F - R; if (g.heavy) { on.push([x, y]); return { pts: [...pts, [x, y]], hit, on, rest: true }; } vy = -Math.abs(vy); } if (!g.heavy) { if (y < RIG.y - 4 && vy < 0) break; if (side || y === F - R) { if (Math.abs(vy) < .06) vy = vy < 0 ? -.12 : .12; if (turn()) return { pts, hit, on }; } } else if (side) pts.push([x, y]);
       if (thru && ![...thru].some(k => this.over(x, y, R, k))) thru = null; const h = this.touch(x, y, R, thru); if (!h) continue; const d = vx * h.nx + vy * h.ny;
