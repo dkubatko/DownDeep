@@ -155,8 +155,8 @@ export const worth = (gun, gd = 1, zone = 0) => { const p = 1 / (GUNS[gun].dmg *
 // so much damage, in hits of your own
 const BITS = [[.1, 'a tenth'], [.2, 'a fifth'], [.25, 'a quarter'], [.33, 'a third'], [.5, 'half'], [.67, 'two thirds'], [.75, 'three quarters']], NUMS = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'], near = (x, l) => l.reduce((a, b) => Math.abs(Math.log(b[0] / x)) < Math.abs(Math.log(a[0] / x)) ? b : a);
 export const hits = (x, g) => {
-  const beam = g === 'prism'; if (x < .87) { const w = near(x, BITS)[1]; return beam ? `${w === 'half' ? 'half a' : w + ' of a'} second of your beam` : w === 'half' ? 'half a hit' : w + ' of a hit'; }
-  const h = x < 4 ? Math.round(x * 2) / 2 : Math.round(x), n = Math.floor(h), w = (NUMS[n] || n) + (h > n ? ' and a half' : ''); return beam ? `${w} second${h > 1 ? 's' : ''} of your beam` : `${w} of your hits`;
+  const beam = g === 'prism'; if (x < .87) { const w = near(x, BITS)[1]; return beam ? `${w === 'half' ? 'half a' : w + ' of a'} second of beam` : w === 'half' ? 'half a hit' : w + ' of a hit'; }
+  const h = x < 4 ? Math.round(x * 2) / 2 : Math.round(x), n = Math.floor(h), w = (NUMS[n] || n) + (h > n ? ' and a half' : ''); return beam ? `${w} second${h > 1 ? 's' : ''} of beam` : `${w} of your hits`;
 };
 const per = (v, l) => l[v - 1];
 export const FIRE = 3, GUSH = 3, GOOD = 4, PACES = 5, DARK = 4, SHOWER = 4, STARS = 3;                               // Cinders burn so long, the Geyser comes so often, a good turn is so many rocks, and Momentum counts so many of them. Every so many turns it goes dark, and Meteors fall. STARS: rocks to a Constellation.
@@ -167,7 +167,7 @@ export const ABIL = {
   split: { name: 'Cleave', v: [.6, .8, 1], not: ['needle', 'prism'], text: (v, g) => `${g === 'comet' ? 'The comet' : 'Each ' + it(g)} splits in two on its first hit. The extra ${it(g)} does ${pc(g === 'comet' ? v * TWIN : v)} damage.` },
   shard: { name: 'Shrapnel', v: [2, 3, 5], text: (v, g, k) => `Every rock you break throws out ${v} shards, each as strong as ${hits(2.5 * k, g)}.` },
   key: { name: 'Keystone', v: [.4, .75, 1.2], text: v => `Dark rock, which holds up the rock around it, takes ${pc(v)} more damage.` },
-  acid: { name: 'Acid', v: [1.5, 2.5, 4], text: (v, g, k) => `Whatever you hit is eaten by acid at the end of every turn, as strong as ${hits(v * k, g)}.` },
+  acid: { name: 'Acid', v: [1.5, 2.5, 4], text: (v, g, k) => `Acid eats whatever you hit at the end of every turn, as strong as ${hits(v * k, g)}.` },
   cave: { name: 'Knock-on', v: [.15, .25, .4], text: v => `When rock breaks or falls, the rock behind it takes ${pc(v)} of its full strength.` },
   arc: { name: 'Arc', v: [13, 10, 7], text: (v, g) => g === 'prism' ? `${every(v, g)}, lightning jumps to three more rocks.` : `${every(v, g)} send${many(v, g) ? '' : 's'} lightning to three more rocks.` },
   echo: { name: 'Echo', v: [.25, .4, .55], not: ['prism'], text: v => `Whatever took the most damage takes ${pc(v)} of it again at the end of the turn.` },
@@ -176,15 +176,15 @@ export const ABIL = {
   hot: { name: 'Hot seam', v: [.5, .8, 1.2], text: v => `One column glows every turn. Everything in it takes ${pc(v)} more damage.` },
   under: { name: 'Undercut', v: [5, 4, 3], text: v => `Every ${nth(v)} turn, the weakest dark rock in view breaks loose and falls.` },
   frost: { name: 'Frost', v: [.2, .35, .5], text: v => `Rock you hit freezes. When it breaks, frozen rock it touches loses ${pc(v)} of its full strength.` },
-  cinder: { name: 'Cinders', v: [4, 7, 11], text: (v, g, k) => `Rock you break leaves a fire, as strong as ${hits(v * k, g)}. It burns the rock around it for three turns.` },
+  cinder: { name: 'Cinders', v: [4, 7, 11], text: (v, g, k) => `Rock you break burns its neighbours for 3 turns, as strong as ${hits(v * k, g)}.` },
   keg: { name: 'Powder keg', v: [.25, .4, .6], text: v => `${pc(v)} of broken rock leaves a gas pocket. It explodes when hit, or a turn later.` },
   geyser: { name: 'Geyser', v: [6, 11, 18], text: (v, g, k) => `Every ${nth(GUSH)} turn, the fullest column erupts, as strong as ${hits(v * k, g)}.` },
   gold: { name: 'Prospector', v: [1, 2, 3], text: v => `Each gem you pick up breaks the ${v > 1 ? `${v === 2 ? 'two' : 'three'} nearest rocks` : 'nearest rock'}.` },
   pace: { name: 'Momentum', v: [.06, .1, .16], text: v => `Each turn in a row that breaks ${GOOD} rocks or hurts a guardian adds ${pc(v)} damage, up to ${pc(v * PACES)}.` },
   last: { name: 'Last stand', v: [1.2, 1.8, 2.5], text: v => `On your last shield, all damage goes up ${pc(v)}.` },
   // what your shots do on their way, not where they hit
-  trail: { name: 'Burning trail', v: [.7, 1.2, 1.9], text: (v, g, k) => `${g === 'prism' ? 'The beam leaves' : 'Your shots leave'} a trail of fire, which burns the rock beside it. Each flame is as strong as ${hits(v * k, g)}.` },
-  volt: { name: 'Static', v: [1.8, 2.8, 4.4], text: (v, g, k, p) => g === 'prism' ? 'A long beam builds up a charge, which strikes the nearest rock as lightning.' : `A hit after a long flight sends lightning to the nearest rock, as strong as ${hits(v * (GUNS[g] || GUNS.shot).w * p, g)}.` },
+  trail: { name: 'Burning trail', v: [.7, 1.2, 1.9], text: (v, g, k) => `Fire trails ${g === 'prism' ? 'the beam' : 'your shots'} and burns the rock beside it, as strong as ${hits(v * k, g)}.` },
+  volt: { name: 'Static', v: [1.8, 2.8, 4.4], text: (v, g, k, p) => g === 'prism' ? 'A long beam builds up a charge, which strikes the nearest rock as lightning.' : `Shots that flew far send lightning to the nearest rock, as strong as ${hits(v * (GUNS[g] || GUNS.shot).w * p, g)}.` },
   ghost: { name: 'Afterimage', v: [.15, .25, .4], text: v => `Your last shot is fired again along with the new one, for ${pc(v)} of its damage.` },
   bounty: { name: 'Bounty', v: [.005, .0075, .01], text: v => `Break the rock that is marked each turn, and damage goes up ${+(v * 100).toFixed(2)}% for this run.` },
   full: { name: 'Full set', v: [4, 3, 2], text: v => `Break 3 kinds of rock in one turn to stop the ground. Ready again after ${v} turns.` },
@@ -196,14 +196,14 @@ export const ABIL = {
   // from past the black hole: their goals are all out there
   eclipse: { name: 'Eclipse', v: [.8, 1.4, 2.2], text: v => `Every ${nth(DARK)} turn goes dark. Dark rock and guardians then take ${pc(v)} more damage.` },
   link: { name: 'Constellation', v: [.2, .3, .45], text: v => `The first three things you hit each turn share ${pc(v)} of the damage any of them takes.` },
-  meteor: { name: 'Meteors', v: [8, 14, 22], text: (v, g, k) => `Every ${nth(SHOWER)} turn, three meteors strike the strongest things in view, each as strong as ${hits(v * k, g)}.` },
+  meteor: { name: 'Meteors', v: [8, 14, 22], text: (v, g, k) => `Every ${nth(SHOWER)} turn, meteors hit the 3 strongest things, as strong as ${hits(v * k, g)}.` },
   anti: { name: 'Antimatter', v: [.15, .25, .4], text: v => `When a rock breaks, so does every rock it touches that was about as strong, within ${pc(v)}.` },
   time: { name: 'Time dilation', v: [1, 2, 3], text: v => `${['Once', 'Twice', 'Three times'][v - 1]} a layer, time stops when rock or a guardian is about to cross the line.` },
-  quake: { name: 'Tremor', v: [.7, 1.2, 2], text: (v, g, k) => `Every turn ends with a tremor, as strong as ${hits(v * k, g)}. It shakes everything in view.` },
+  quake: { name: 'Tremor', v: [.7, 1.2, 2], text: (v, g, k) => `After every turn a tremor hits everything in view, as strong as ${hits(v * k, g)}.` },
   ricochet: { name: 'Ricochet', v: [.6, 1, 1.6], not: ['slug', 'needle'], text: (v, g) => `${g === 'prism' ? 'The beam does' : 'Shots do'} ${v === 1 ? 'double' : pc(v) + ' more'} damage on the way back up to you.` },
   // steel shot
-  boulder: { gun: 'shot', name: 'Boulder', v: [2, 3, 4.5], text: v => `Your last ball is a boulder. It does ${per([2, 3, 4.5].indexOf(v) + 1, ['double', 'triple', 'four and a half times the'])} damage, and rolls through rock it breaks.` },
-  pierce: { gun: 'shot', name: 'Tungsten tip', v: [2, 4, 7], text: v => `Your first ${NUMS[v]} balls go straight through the first rock they hit, instead of bouncing off.` },
+  boulder: { gun: 'shot', name: 'Boulder', v: [3, 4, 6], text: v => `Your last ball is a boulder. It does ${per([3, 4, 6].indexOf(v) + 1, ['triple', 'four times the', 'six times the'])} damage, and rolls through rock it breaks.` },
+  pierce: { gun: 'shot', name: 'Tungsten tip', v: [2, 4, 7], text: v => `Your first ${NUMS[v]} balls go straight through the first rock they hit.` },
   bank: { gun: 'shot', name: 'Bank shot', v: [.3, .45, .7], text: v => `Every side wall a ball bounces off makes it ${pc(v)} stronger. Three walls at most.`, goal: { text: 'Break 200 rocks after a bounce off a side wall', n: 200 } },
   back: { gun: 'shot', name: 'Trapdoor', v: [1, 1.75, 3], text: v => `Balls fall through the floor once, and come in again at the top with ${v === 1 ? 'double' : pc(v) + ' more'} damage.`, goal: { text: 'Break 10 rocks in one turn, 30 times', n: 30 } },
   // heavy slug
@@ -213,12 +213,12 @@ export const ABIL = {
   sledge: { gun: 'slug', name: 'Sledgehammer', v: [.5, .75, 1.1], text: v => `Hitting dark rock also hurts all the rock joined to it, for ${pc(v)} of the damage.`, goal: { text: 'Break 200 dark rocks', n: 200 } },
   // scatter
   barrel: { gun: 'scatter', name: 'Second barrel', v: [.35, .5, .7], text: v => `You get a second shot every turn, with ${pc(v)} of the pellets. Aim it wherever you like.` },
-  muzzle: { gun: 'scatter', name: 'Muzzle blast', v: [2.5, 4, 6], text: (v, g) => `Every shot starts with a blast, as strong as ${hits(v, g)}. It hurts everything in the top three rows.` },
+  muzzle: { gun: 'scatter', name: 'Muzzle blast', v: [2.5, 4, 6], text: (v, g) => `Every shot starts with a blast through the top three rows, as strong as ${hits(v, g)}.` },
   rubber: { gun: 'scatter', name: 'Rubber', v: [.2, .3, .45], text: v => `Everything a pellet hits, walls too, makes it ${pc(v)} stronger.`, goal: { text: 'Hit 8 rocks with one shot, 40 times', n: 40 } },
   choke: { gun: 'scatter', name: 'Full choke', v: [.35, .55, .8], text: v => `The tighter you aim, the harder pellets hit: up to ${pc(v)} more damage.`, goal: { text: 'Break 150 rocks with a tight spread', n: 150 } },
   // needles
-  wire: { gun: 'needle', name: 'Tripwire', v: [.8, 1.3, 2], text: (v, g) => `The row is twice as wide. Wires between the needles cut the rock they cross, each as strong as ${hits(v, g)}.` },
-  fuse: { gun: 'needle', name: 'Fuse', v: [.6, 1, 1.5], text: (v, g) => `Every needle explodes where it sticks, as strong as ${hits(v, g)}, and is then pulled back.` },
+  wire: { gun: 'needle', name: 'Tripwire', v: [1, 2, 3], text: (v, g) => `The row is twice as wide, with wires between the needles as strong as ${hits(v, g)}.` },
+  fuse: { gun: 'needle', name: 'Fuse', v: [.6, 1, 1.5], text: (v, g) => `Every needle explodes where it sticks, as strong as ${hits(v, g)}.` },
   pins: { gun: 'needle', name: 'Pincushion', v: [.25, .4, .6], text: v => `The row is half as wide. Every needle in a rock makes pulling them out hurt ${pc(v)} more.`, goal: { text: 'Put 4 needles into one rock, 40 times', n: 40 } },
   core: { gun: 'needle', name: 'Core sample', v: [.5, .9, 1.4], text: v => `Once a needle has hit dark rock, it does ${pc(v)} more damage for the rest of the turn.`, goal: { text: 'Hit dark rock 800 times', n: 800 } },
   // light
@@ -246,8 +246,8 @@ export const ACTS = {
   brace: { name: 'Brace', how: 'turn', v: [1, 1, 1], cd: [7, 6, 5], text: () => 'The ground does not rise after this turn, and a guardian stands still.' },
   winch: { name: 'Winch', how: 'now', v: [HAUL, HAUL, HAUL], cd: [8, 7, 6], text: () => 'Pulls the ground back down two rows, with everything in it.' },
   over: { name: 'Overcharge', how: 'turn', v: [1, 1.5, 2], cd: [5, 5, 5], text: (v, g) => `${g === 'prism' ? 'The beam does' : 'Your shots do'} ${v === 1 ? 'double' : v === 2 ? 'triple' : 'two and a half times the'} damage this turn.` },
-  bolt: { name: 'Thunderbolt', how: 'now', v: [.6, .8, 1], cd: [5, 5, 5], text: v => `Lightning strikes the three strongest rocks in view for ${v === 1 ? 'all' : pc(v)} of their strength, a guardian for ${costs('bolt', v)}.` },
-  freeze: { name: 'Cold snap', how: 'now', v: [.3, .45, .6], cd: [6, 6, 6], text: v => `Freezes all rock in view. When one breaks, the frozen ones beside it lose ${pc(v)} of their strength.` },
+  bolt: { name: 'Thunderbolt', how: 'now', v: [.6, .8, 1], cd: [5, 5, 5], text: v => `Strikes the three strongest rocks for ${v === 1 ? 'all' : pc(v)} of their strength, a guardian for ${costs('bolt', v)}.` },
+  freeze: { name: 'Cold snap', how: 'now', v: [.3, .45, .6], cd: [6, 6, 6], text: v => `Freezes all rock. When one breaks, the frozen ones beside it lose ${pc(v)} of their strength.` },
   refire: { name: 'Second go', how: 'turn', v: [1, 1, 1], cd: [7, 6, 5], text: () => 'You fire once more this turn. Aim it wherever you like.' },
   guard: { name: 'Bulwark', how: 'turn', v: [1, 1, 1], cd: [8, 7, 6], text: () => 'Nothing can break your shields this turn.' },
   hole: { name: 'Singularity', how: 'spot', v: [4, 6, 8], cd: [6, 6, 6], text: v => `Drag it onto a spot. A black hole opens there and swallows the ${NUMS[v]} nearest rocks.` },
