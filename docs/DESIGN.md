@@ -91,7 +91,7 @@ There are three kinds. **Passive, any gun:** what the ground, the turn or you do
 3. **Passive is always on, active is never on by itself.** The text of a passive one says when it works. An active one waits for you:
    - It rests for a number of turns, not for a number of rocks: turns can be counted in your head and planned with. The number is a mark on its card, and the ring round its slot has one segment a turn. A new one is ready at once.
    - Using one never costs the turn's shot. What is for a place is dragged there, and lights up what it will reach. What works on the coming shot is a switch and can be taken back until you fire.
-   - It is worth holding on to for the right moment, and never the main thing you do: a dozen turns of only shooting must still be the game. With all of them the bots get a fifth to a third of their damage from active ones.
+   - It is worth holding on to for the right moment, and never the main thing you do: a dozen turns of only shooting must still be the game. With all of them the bots get some 15 to 30% of their damage from active ones.
    - What it takes from rock is a share of the rock's full strength, so it is worth the same at any depth. A guardian loses a share too (`FOE`), a small one.
    - One slot, two more from the workshop. When they are full, a new one takes the place of an old one.
 4. **It has to be worth a slot at the start and at the end.** What works by hits grows with the gun. What does a fixed amount a turn grows with depth (`heft`), and its card says it in hits of your gun as it is now ("as strong as two of your hits", `worth` in data.js). Never a bare number of damage: nobody knows what 1.8 is.
