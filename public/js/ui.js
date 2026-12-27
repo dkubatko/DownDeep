@@ -1,5 +1,5 @@
 // Every screen that isn't the shaft. Each takes its colours from the layer you are in.
-import { kindsAt, foe, foeAt, seamAt, ABIL, PARTS, ALLOYS, MODS, GUNS, TREE, LINKS, UNLOCK, SHOP, KINDS, BOSSES, ZONES, SPACE, HOLE, LAST, CENTRE, PACK, LOOKS, kind, KIND, HEAT, HEATS, zoneAt, RIVALS, say, metres, gunLevel, reachable, LEVELS } from './data.js';
+import { kindsAt, foe, foeAt, seamAt, ABIL, PARTS, ALLOYS, MODS, GUNS, TREE, LINKS, UNLOCK, SHOP, KINDS, BOSSES, ZONES, SPACE, HOLE, LAST, CENTRE, PACK, LOOKS, kind, KIND, HEAT, HEATS, zoneAt, LAYERS, RIVALS, say, metres, gunLevel, reachable, LEVELS } from './data.js';
 import { joins, guns, more as offers, choices as others, slots as bag, slotsUsed, loosen, spare, step, hands, partsOf, known as abils } from './run.js';
 import { save, store, wipe, account, buy, price, level, progress, seen, owns, toward, points, treeOf, skill, lookAt, newOn, newGun, seeParts, seeAbils, stay, news, wares, lacks, seeWares, looksOn, newLooks, seeLooks, lookGoal, lookKey, opened, hasLook, wears, wear, buyLook } from './save.js';
 import { mix, alpha, light } from './pen.js';
@@ -9,7 +9,7 @@ import { icon, partIcon } from './icons.js';
 import { sharing } from './share.js';
 import { rig } from './rigs.js';
 import { hole, galaxy } from './hole.js';
-import { acct, signIn, signOut, atHome } from './account.js';
+import { acct, signIn, signOut, atHome, top } from './account.js';
 const $ = s => document.querySelector(s), layer = $('#layer'), home = $('#home'), pause = $('#pause'), strip = $('#strip'), toast = $('#toast'), tip = $('#tip'), purse = $('#purse');
 const NIGHT = { bg: '#12161f', top: '#232b3a', on: '#fbf3e2', rock: '#e2b981' };
 export const thing = id => ABIL[id] || PARTS[id] || ALLOYS[id];
@@ -41,8 +41,8 @@ export function makeUI(app) {
     app.leave(); g.sheet = false; layer.hidden = true; layer.innerHTML = ''; ui.paint(null); pause.hidden = true; strip.innerHTML = ''; ui.tip(null); const S = save.stats, been = S.runs > 0, N = news();
     // a button turns up when there is something behind it
     const n = (c, ic, name, show, dot) => show ? `<button class="n ${c} ${dot ? 'dot' : ''}">${icon(ic)}<b>${name}</b></button>` : '<span></span>';
-    home.innerHTML = `${been && acct.signin && !account() ? `<button class="in">${icon('plane')}Sign in</button>` : ''}${been ? help : ''}<nav>${n('gu', 'guns', 'Guns', been, N.guns)}${n('sh', 'shop', 'Workshop', been, N.shop)}<span class="hole"></span>${n('fi', 'able', 'Abilities', been, N.goals)}${n('se', 'gear', 'Settings', true)}</nav><button class="core">${save.run ? 'Go on' : 'Dive'}</button>${save.bestZone >= HOLE && !save.run ? '<button class="far" aria-label="Start at the black hole"></button>' : ''}`; home.hidden = false; money();
-    const h = (q, f) => home.querySelector(q)?.addEventListener('click', () => { au.wake(); au.play('ui'); f(); }); h('.gu', ui.guns); h('.sh', () => ui.shop()); h('.in', signIn); h('.fi', () => ui.abilities()); h('.gd', () => ui.guide(ui.home)); h('.se', () => ui.settings(ui.home)); h('.far', ui.far); home.querySelector('.core').addEventListener('click', () => { au.wake(); app.dive(); }); ui.again = null; app.home(); atHome();
+    home.innerHTML = `${been && acct.signin && !account() ? `<button class="in">${icon('plane')}Sign in</button>` : ''}${been ? help : ''}${been && (acct.signin || acct.tg) ? `<button class="tb" aria-label="Leaderboard">${icon('cup')}</button>` : ''}<nav>${n('gu', 'guns', 'Guns', been, N.guns)}${n('sh', 'shop', 'Workshop', been, N.shop)}<span class="hole"></span>${n('fi', 'able', 'Abilities', been, N.goals)}${n('se', 'gear', 'Settings', true)}</nav><button class="core">${save.run ? 'Go on' : 'Dive'}</button>${save.bestZone >= HOLE && !save.run ? '<button class="far" aria-label="Start at the black hole"></button>' : ''}`; home.hidden = false; money();
+    const h = (q, f) => home.querySelector(q)?.addEventListener('click', () => { au.wake(); au.play('ui'); f(); }); h('.gu', ui.guns); h('.sh', () => ui.shop()); h('.in', signIn); h('.fi', () => ui.abilities()); h('.gd', () => ui.guide(ui.home)); h('.tb', ui.board); h('.se', () => ui.settings(ui.home)); h('.far', ui.far); home.querySelector('.core').addEventListener('click', () => { au.wake(); app.dive(); }); ui.again = null; app.home(); atHome();
   };
 
   // close whatever is open, with nothing in its place yet
@@ -254,6 +254,18 @@ on('.node', keep(b => { sel = +b.dataset.i; draw(); })); on('.scroll.skills .lea
   ui.guide = back => {
     const z = Math.max(save.bestZone, g.playing && g.world ? Math.min(LAST, g.world.gen.zone) : 0), L = [...Object.entries(KINDS).map(([id, k]) => [(k.from || 0) <= z, `<canvas data-k="${id}" width="168" height="168"></canvas>`, k]), ...BOSSES.flatMap((b, i) => [[b, i < z], [RIVALS[i], false]].filter(q => q[0]).map(([b, been]) => [save.kinds.includes('boss-' + b.id) || been, `<canvas data-b="${b.id}" data-z="${i}" width="168" height="168"></canvas>`, b]))], row = l => l.filter(q => q[0]).map(([, c, k]) => `<div class="rec pic">${c}<div><b>${k.name}</b><p>${k.text}</p></div></div>`).join(''), n = L.filter(([on, , k]) => !on && (z >= HOLE || !(k.from >= HOLE) && !BOSSES.slice(HOLE).includes(k))).length, K = Object.keys(KINDS).length; const body = `<h3 class="sub">Rock</h3>${row(L.slice(0, K))}${L.slice(K).some(q => q[0]) ? `<h3 class="sub">Guardians</h3>${row(L.slice(K))}` : ''}${n ? `<p class="soft pad">${few(n, 'more thing')} ${n === 1 ? 'lives' : 'live'} further ${z >= HOLE ? 'out' : 'down'}.</p>` : ''}`;
     page('Field guide', `<div class="scroll">${body}</div>`, back); app.view.portraits(layer);
+  };
+  // ---------------------------------------------------------- the leaderboard: how deep everyone has been who plays signed in
+  // Names come from other people: they are only ever set as text
+  const where = m => { const z = LAYERS.find(q => m <= q.to) || LAYERS[LAST]; return [m === CENTRE ? 'The Centre' : m >= LAYERS[LAST].to * .9999 ? 'Out of the galaxy' : z.name, z.rock]; };
+  const rank = q => { const [n, un] = metres(q.best), [at, hue] = where(q.best), e = document.createElement('div'); e.className = `rank${q.you ? ' you' : ''}${q.n < 4 ? ' p' + q.n : ''}`; e.innerHTML = `<span>${q.n}</span><div><b></b><small><i style="background:${hue}"></i>${at}</small></div><em>${n}<small>${un}</small></em>`; e.querySelector('b').textContent = q.name; return e; };
+  let ranks = null;
+  ui.board = async () => {
+    const me = account()?.id; page('Leaderboard', '<div class="scroll ranks"></div>'); const sc = layer.querySelector('.scroll'), here = () => sc.isConnected; ui.again = () => { if (account()?.id !== me) ui.board(); };
+    const word = (t, b = '') => { sc.innerHTML = `<p class="soft pad0">${t}</p>${b}`; }, ask = () => { word('Sign in to see how deep everyone has been, and where you stand.', acct.signin ? `<button class="go in">Sign in with Telegram</button>` : ''); on('.in', signIn); };
+    const draw = () => { sc.innerHTML = ''; layer.querySelector('.mine')?.remove(); sc.append(...ranks.rows.map(rank)); more(); const y = ranks.you, r = sc.querySelector('.you'); if (y && (!r || r.offsetTop + r.offsetHeight > sc.offsetTop + sc.clientHeight)) { const q = rank(y); q.classList.add('mine'); sc.after(q); more(); } if (!ranks.rows.length) word('Nobody has been down yet.'); };
+    if (!me) { ranks = null; ask(); return; } if (ranks?.me === me) draw(); else setTimeout(() => { if (here() && !sc.firstChild) word('Loading…'); }, 400);
+    const o = await top(); if (!here()) return; if (o?.out) { ranks = null; ask(); } else if (o) { ranks = { ...o, me }; const at = sc.scrollTop; draw(); sc.scrollTop = at; } else if (ranks?.me !== me) word('No connection. Try again in a moment.');
   };
   // ---------------------------------------------------------- settings
   ui.settings = back => {

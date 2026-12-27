@@ -49,6 +49,8 @@ Difficulty comes from how hard rock is (`HP`), never from how much of it there i
 
 **The pause menu says what you carry and where you are**, on two tabs. Your build comes first, always. The layer's own tab has its guardian once you have met it (or stand before it), what this run's ground brings, and the rock that lives there (`kindsAt`, checked against what `slab` really makes). At a guardian it lists only what is really in the ground. The whole field guide stays behind the "?".
 
+**The leaderboard is one number: your deepest**, the same one that hangs on the cable at home. Equal depths share a place, and who got there first stands on top. It is behind a cup under the "?", from your first run on, and asks nothing of anyone who plays alone.
+
 **Solid ground.** Blocks collide as full squares with barely rounded corners (`RR` in sim.js), and a side that touches another block is flat. Drawn gaps are only drawn. A ball never passes between two blocks that touch, not even corner to corner, and never leaves a flat run of blocks at an odd angle.
 
 Abilities do their damage from your **power**, never from the gun's own, and "every so many hits" counts heavy hits for more. An ability that makes no sense on a gun is not offered for it (`not` in data.js).

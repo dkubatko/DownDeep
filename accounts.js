@@ -11,7 +11,7 @@
 //      BOT_TOKEN       for the Mini App
 // Without them the game runs as before and never mentions signing in.
 import { createHash, createHmac, createPublicKey, randomBytes, timingSafeEqual, verify } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 const DAY = 86400e3;
@@ -19,6 +19,8 @@ const SESSION_LIFE = 180 * DAY;
 const LAUNCH_LIFE = DAY;             // how old a Mini App's launch data may be
 const LOGIN_LIFE = 10 * 60e3;        // how long someone may take on Telegram's page
 const MAX_SAVE = 400 * 1024;
+const TOP = 100;                     // how many the leaderboard shows
+const EDGE = 1e6 * 9.4607e15;        // nothing is deeper than the edge of the galaxy, in metres
 
 const sha = s => createHash('sha256').update(s).digest('hex');
 const token = () => randomBytes(32).toString('base64url');
@@ -40,12 +42,28 @@ export function makeAccounts({ data, share, env = process.env, now = Date.now, g
   const playerFile = id => { if (!/^\d{1,20}$/.test(id)) throw new Error('bad player id'); return join(PLAYERS, id + '.json'); };
   const player = id => read(playerFile(id)) || { id, name: '', rev: 0, save: null };
 
+  // ---------------------------------------------------------- the leaderboard: everyone who has signed in and been down, deepest first
+  // Read from the files once, then kept up to date as they are written. bestAt: since when that has been their deepest, so of two who are level the one there first is above
+  const depth = save => { const d = Number(save?.best); return d > 0 ? Math.min(d, EDGE) : 0; };
+  let board = null;
+  const entry = p => ({ id: p.id, name: p.name || 'Player', best: depth(p.save), at: p.bestAt || p.at || '' });
+  function standings() {
+    if (!board) { board = new Map(); for (const f of readdirSync(PLAYERS)) if (/^\d+\.json$/.test(f)) try { const p = read(join(PLAYERS, f)); board.set(p.id, entry(p)); } catch (e) { console.error('leaderboard:', f, e.message); } }
+    return [...board.values()].filter(q => q.best > 0).sort((a, b) => b.best - a.best || (a.at < b.at ? -1 : a.at > b.at ? 1 : 0));
+  }
+  const keep = p => { write(playerFile(p.id), p); board?.set(p.id, entry(p)); };
+  // nobody's Telegram id leaves the server: only the name, the depth, and which one is you
+  function top(id) {
+    const l = standings(); let n = 0; const rows = l.map((q, i) => ({ n: n = i && l[i - 1].best === q.best ? n : i + 1, name: q.name, best: q.best, ...(q.id === id ? { you: true } : {}) }));
+    return { rows: rows.slice(0, TOP), you: rows.find(q => q.you) || null };
+  }
+
   // ---------------------------------------------------------- sessions: only a hash of each token is kept
   const sessions = new Map(Object.entries((web || mini) && read(SESSIONS) || {}));
   const keepSessions = () => { for (const [k, s] of sessions) if (now() - s.at > SESSION_LIFE) sessions.delete(k); write(SESSIONS, Object.fromEntries(sessions)); };
   function open(user) {
     const p = player(user.id);
-    if (p.name !== user.name || !p.rev) write(playerFile(user.id), { ...p, name: user.name });
+    if (p.name !== user.name || !p.rev) keep({ ...p, name: user.name });
     const t = token();
     sessions.set(sha(t), { id: user.id, at: now() });
     keepSessions();
@@ -137,6 +155,7 @@ export function makeAccounts({ data, share, env = process.env, now = Date.now, g
     if (at === 'GET /api/me') { const s = who(req); json(res, 200, { signin: web, ...(s ? seen(player(s.id)) : { user: null }) }); return true; }
     if (web && at === 'GET /auth/telegram') { begin(res); return true; }
     if (web && at === 'GET /auth/callback') { await finish(req, res, url); return true; }
+    if (at === 'GET /api/top') { const s = who(req); if (s) json(res, 200, top(s.id)); else json(res, 401, { error: 'signed out' }); return true; }
     if (!['POST /api/tg', 'PUT /api/save', 'POST /api/signout', 'POST /api/share'].includes(at)) return false;
     try {
       if (at === 'POST /api/tg') {
@@ -155,7 +174,8 @@ export function makeAccounts({ data, share, env = process.env, now = Date.now, g
       const o = await body(req), p = player(s.id);
       if (o?.save?.v !== 2 || !Number.isInteger(o.base)) { json(res, 400, { error: 'not a save' }); return true; }
       if (o.base !== p.rev || (o.id !== undefined && o.id !== s.id)) { json(res, 409, seen(p)); return true; }
-      write(playerFile(s.id), { ...p, rev: p.rev + 1, at: new Date(now()).toISOString(), by: typeof o.by === 'string' && /^[\w-]{16,40}$/.test(o.by) ? o.by : null, save: o.save });
+      const time = new Date(now()).toISOString();
+      keep({ ...p, rev: p.rev + 1, at: time, bestAt: depth(o.save) === depth(p.save) ? p.bestAt || p.at || time : time, by: typeof o.by === 'string' && /^[\w-]{16,40}$/.test(o.by) ? o.by : null, save: o.save });
       json(res, 200, { rev: p.rev + 1 });
     } catch (e) { if (!e.status) console.error('accounts:', e.message); if (!res.headersSent) json(res, e.status || 500, { error: e.status ? e.message : 'server' }); }
     return true;

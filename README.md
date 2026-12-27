@@ -51,6 +51,8 @@ They belong in `.env` next to the compose file, never in git. The game's own bot
 
 Players are `players/<telegram id>.json` and sessions are `sessions.json`, both under `DATA` (the log folder unless set). Back that folder up. Each save has a number, and a device can only replace the save it last saw. If two devices played apart, the player chooses which to keep, at home and never during a run. The run log does not say who played.
 
+`GET /api/top` is the leaderboard: the hundred deepest `best`s, from the players' own saves, with the name each has in Telegram and never an id. Only someone who is signed in gets it. Saves are kept by the device that plays, so a depth is taken on trust (up to the edge of the galaxy). To take someone off, delete their file or set their `best` to 0, and restart.
+
 ## Releasing
 Live at https://downdeep.3rdplacelounge.com. A push to `main` is built and checked, and changes nothing for players. To release:
 

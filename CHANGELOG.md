@@ -5,6 +5,10 @@ reads it, and only tagged releases go live (README, Releasing).
 
 ## Unreleased
 
+## 1.9.0 (2026-12-27)
+
+- **Leaderboard.** The cup at the top right of the main screen shows how deep everyone has been who plays signed in with Telegram, and where you stand. It shows the name you have in Telegram, and only players who are signed in can see it. If you are playing as a guest, you can sign in from there.
+
 ## 1.8.0 (2026-12-27)
 
 - **Aiming takes judgement now.** The aiming line shows your shot bouncing off walls and rock, and no longer what the ground does to it on the way. Lodestones and guardians that pull or push still bend your shots, but you have to allow for it yourself. At a wormhole the line ends at the mouth.

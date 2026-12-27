@@ -82,6 +82,11 @@ async function push(leaving = false) {
   if (newer) await arrive(newer); else if (waiting && !app.busy()) check();
 }
 
+// the leaderboard, with what was just played already in it. out: only those who are signed in see it. Null: no connection
+export async function top() {
+  try { await push(); const r = await ask('api/top', { signal: AbortSignal.timeout(8000) }); return r.ok ? await r.json() : r.status === 401 ? { out: true } : null; } catch { return null; }
+}
+
 // ---------------------------------------------------------- in and out
 export function signIn() { location.href = '/auth/telegram'; }
 export async function signOut() {
