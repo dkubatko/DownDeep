@@ -5,6 +5,8 @@ reads it, and only tagged releases go live (README, Releasing).
 
 ## Unreleased
 
+## 1.10.0 (2026-12-27)
+
 - **Three new rocks you have to play around.** Tar swallows every shot that hits it. Kimberlite shoots straight up when hit and breaks what is above it, rock or one of your shields. Entangled rock comes in twos: break both in one turn, or the first one comes back.
 - **Abilities for guardians.** Weak spot gives every guardian a target that moves each turn. Sapper makes the next guardian weaker for every rock you drop. Stagger makes a guardian miss its move when one turn hurts it enough. All three are opened by goals.
 - **More abilities work on guardians.** Brake holds them still, Time dilation stops them at the line, and Constellation ties them to the rock you hit.
