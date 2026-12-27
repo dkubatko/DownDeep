@@ -5,6 +5,10 @@ reads it, and only tagged releases go live (README, Releasing).
 
 ## Unreleased
 
+## 1.11.1 (2026-12-27)
+
+- Tremor no longer has the night sky on its card: it comes from Earth.
+
 ## 1.11.0 (2026-12-27)
 
 - **A new choice screen.** Every card shows the ability at work right away, next to its icon, its name and what it does. Cards keep one size, and above them you see the shaft you are in.

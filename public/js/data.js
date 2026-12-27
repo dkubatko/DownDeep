@@ -288,7 +288,7 @@ export const SLOTS = 3, SLOTMAX = 6;
 export const kind = id => ALLOYS[id] ? 'alloy' : PARTS[id] ? 'boost' : ABIL[id] ? 'ability' : 'part', KIND = { ability: 'Ability', alloy: 'Alloy', boost: 'Boost', part: 'Gun part', gun: 'Gun' };
 // What each works on: a card, a tip and every list say so. Whatever is not named here works on guardians too (check.js tries them all)
 // what came from past the black hole looks it, wherever it is offered
-export const COSMIC = ['eclipse', 'link', 'meteor', 'anti', 'hole', 'time', 'quake'];
+export const COSMIC = ['eclipse', 'link', 'meteor', 'anti', 'hole', 'time'];
 export const ROCKONLY = ['key', 'frac', 'under', 'anti', 'full'], FOEONLY = ['stun', 'rip', 'soon'], reach = id => ABIL[id] || ALLOYS[id] ? ROCKONLY.includes(id) ? 'Rock only' : FOEONLY.includes(id) ? 'Guardians only' : 'Guardians too' : '';
 export const NEW = ['blast', 'split', 'shard', 'drill'];                          // run one. The rest have goals: UNLOCK
 
