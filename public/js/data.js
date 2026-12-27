@@ -214,7 +214,7 @@ export const heft = z => 1 + .6 * z;
 const dm = x => x < 10 ? +x.toFixed(1) : Math.round(x), pc = x => Math.round(x * 100) + '%', nth = n => n + (n % 10 === 1 && n !== 11 ? 'st' : n % 10 === 2 && n !== 12 ? 'nd' : n % 10 === 3 && n !== 13 ? 'rd' : 'th');
 const every = (v, g) => { const G = GUNS[g] || GUNS.shot; if (G.light) return `Every ${(v / G.w).toFixed(1)} seconds`; if (G.w > 1) return G.w >= v ? 'Every hit' : `${Math.round(G.w / v * 100)}% of hits`; const n = Math.max(1, Math.round(v / G.w)); return n === 1 ? 'Every hit' : n === 2 ? 'Every other hit' : `Every ${nth(n)} hit`; };
 const many = (v, g) => /%/.test(every(v, g)), round = { slug: 'slug', prism: 'the beam', needle: 'needle', comet: 'comet', scatter: 'pellet', shot: 'ball' }, it = g => round[g] || 'ball';
-export const FIRE = 3, GUSH = 3, GOOD = 4, PACES = 5, DARK = 4, SHOWER = 4, PIT = 5, STARS = 3, SAPS = 25, SPOT = 30;                               // Cinders burn so long, the Geyser comes so often, a good turn is so many rocks, and Momentum counts so many of them. Every so many turns it goes dark, Meteors fall and a Singularity opens. STARS: rocks to a Constellation. SAPS: rocks a Sapper counts. SPOT: how near a hit has to be to a weak spot
+export const FIRE = 3, GUSH = 3, GOOD = 4, PACES = 5, DARK = 4, SHOWER = 4, PIT = 5, STARS = 3;                               // Cinders burn so long, the Geyser comes so often, a good turn is so many rocks, and Momentum counts so many of them. Every so many turns it goes dark, Meteors fall and a Singularity opens. STARS: rocks to a Constellation.
 export const TWIN = .6;                                                           // Cleave gives a gun with a single shot another whole gun: it does this much of what the card would say
 export const ABIL = {
   blast: { name: 'Charge', v: [15, 11, 8], text: (v, g) => g === 'prism' ? `${every(v, g)}, the beam sets off an explosion that damages nearby rock.` : `${every(v, g)} explode${many(v, g) ? '' : 's'} and damage${many(v, g) ? '' : 's'} nearby rock.` },
@@ -240,8 +240,6 @@ export const ABIL = {
   pace: { name: 'Momentum', v: [.06, .1, .16], text: v => `Each turn in a row that breaks ${GOOD} rocks or hurts a guardian adds ${pc(v)} damage, up to ${pc(v * PACES)}.` },
   last: { name: 'Last stand', v: [1.2, 1.8, 2.5], text: v => `On your last shield, all damage goes up ${pc(v)}.` },
   // for guardians
-  mark: { name: 'Weak spot', v: [1, 1.6, 2.4], text: v => `Every guardian has a weak spot, somewhere else each turn. Hits there do ${pc(v)} more damage.` },
-  sap: { name: 'Sapper', v: [.01, .014, .018], text: v => `Every rock you drop makes the next guardian ${+(v * 100).toFixed(1)}% weaker, up to ${pc(v * SAPS)}.` },
   stun: { name: 'Stagger', v: [.1, .08, .06], text: v => `When one turn takes ${pc(v)} of a guardian’s strength, it misses its next move. Never twice in a row.` },
   // from past the black hole: their goals are all out there
   eclipse: { name: 'Eclipse', v: [.8, 1.4, 2.2], text: v => `Every ${nth(DARK)} turn goes dark. Dark rock and guardians then take ${pc(v)} more damage.` },
@@ -274,7 +272,7 @@ export const SLOTS = 3, SLOTMAX = 6;
 // Three sorts of upgrade: an ability fills a slot, a part belongs to the gun you hold, a boost is plain gain. Shown by shape (docs/ART.md)
 export const kind = id => ALLOYS[id] ? 'alloy' : PARTS[id] ? 'boost' : ABIL[id] ? 'ability' : 'part', KIND = { ability: 'Ability', alloy: 'Alloy', boost: 'Boost', part: 'Gun part', gun: 'Gun' };
 // What each works on: a card, a tip and every list say so. Whatever is not named here works on guardians too (check.js tries them all)
-export const ROCKONLY = ['key', 'cave', 'frac', 'under', 'through', 'anti', 'slide'], FOEONLY = ['mark', 'sap', 'stun'], reach = id => ABIL[id] || ALLOYS[id] ? ROCKONLY.includes(id) ? 'Rock only' : FOEONLY.includes(id) ? 'Guardians only' : 'Guardians too' : '';
+export const ROCKONLY = ['key', 'cave', 'frac', 'under', 'through', 'anti', 'slide'], FOEONLY = ['stun'], reach = id => ABIL[id] || ALLOYS[id] ? ROCKONLY.includes(id) ? 'Rock only' : FOEONLY.includes(id) ? 'Guardians only' : 'Guardians too' : '';
 export const NEW = ['blast', 'split', 'shard', 'drill'];                          // run one. The rest have goals: UNLOCK
 
 // ---------------------------------------------------------------- what you keep: the workshop. About you, never about one gun. All of it can be seen from the start
@@ -327,9 +325,7 @@ export const UNLOCK = {
   hot: { text: 'Beat the Garnet', n: 1, at: down('garnet'), see: 'boss-garnet' },
   cinder: { text: 'Break 15 vents', n: 15, at: s => s.vents, see: 'vent' },
   brake: { text: 'Beat the Plume', n: 1, at: down('plume'), see: 'boss-plume' },
-  sap: { text: 'Drop 20 rocks in one turn', n: 20, at: s => s.fallTurn },
   stun: { text: 'Beat 3 guardians without losing a shield', n: 3, at: s => s.clean, see: 'boss' },
-  mark: { text: 'Beat 6 different guardians', n: 6, at: s => s.beat.length, see: 'boss' },
   geyser: { text: 'Beat the Swell', n: 1, at: down('swell'), see: 'boss-swell' },
   eclipse: { text: 'Beat the Binary', n: 1, at: down('binary'), see: 'boss-binary' },
   link: { text: 'Break 60 moons', n: 60, at: s => s.moons, see: 'moon' },

@@ -5,6 +5,10 @@ reads it, and only tagged releases go live (README, Releasing).
 
 ## Unreleased
 
+## 1.10.1 (2026-12-27)
+
+- **Weak spot and Sapper are gone.** Several guardians have a weak spot of their own already, and Sapper was too good to ever leave out. If you have them in a run, you choose something else for each of their levels.
+
 ## 1.10.0 (2026-12-27)
 
 - **Three new rocks you have to play around.** Tar swallows every shot that hits it. Kimberlite shoots straight up when hit and breaks what is above it, rock or one of your shields. Entangled rock comes in twos: break both in one turn, or the first one comes back.
