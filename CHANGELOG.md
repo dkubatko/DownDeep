@@ -5,6 +5,12 @@ reads it, and only tagged releases go live (README, Releasing).
 
 ## Unreleased
 
+## 1.11.0 (2026-12-27)
+
+- **A new choice screen.** Every card shows the ability at work right away, next to its icon, its name and what it does. Cards keep one size, and above them you see the shaft you are in.
+- **Marks.** Small round signs say what sets an ability apart: rock only, guardians only, or an alloy it leads to, with two notches a side for the levels both abilities need. Tap one to read what it means. They are in the pause menu too.
+- **Abilities from past the Centre** have the night sky on their card.
+- In Safari, tapping an ability in the pause menu shows it again.
 - **Eight new abilities.**
   - Burning trail: your shots leave a trail of fire. After the turn it burns the rock beside it.
   - Static: after a long flight, a hit sends lightning to the nearest rock.
@@ -14,7 +20,7 @@ reads it, and only tagged releases go live (README, Releasing).
   - Travel light: all damage goes up for every empty ability slot. A choice can be left with nothing.
   - Riposte: every shield you lose to a guardian costs it a share of its strength.
   - Deadline: beat a guardian fast enough, and take one more of its rewards.
-- **Alloys, made clear.** Two abilities, both at level 2, can merge: the alloy is among your very next choices. It holds both at full level in one slot, and does one new thing on top, which is what its text says. A card tells you which alloy it leads to and what is still missing, and the pause menu lists those within your reach.
+- **Alloys, made clear.** Two abilities, both at level 2, can merge: the alloy is among your very next choices. It holds both at full level in one slot, and does one new thing on top, which is what its text says. A mark on the card shows which alloy it leads to and which level is still missing.
 - **Six new alloys**: Thunder, Wildfire, Steam, Mirage, Jackpot and All in. Vitriol, Chain break, Landslide, Auger and Diamond do something simpler than before.
 - When Brake or Full set holds the ground, it really stays, even with a lot of room above the rock.
 - **Cave-in and Follow-through are now one ability, Knock-on.** When rock breaks or falls, the rock behind it takes a share of its full strength, and so do guardians. If you have both in a run, you keep the better level and choose something else for the other.

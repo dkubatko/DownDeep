@@ -281,6 +281,7 @@ function showpiece(cc, id, time, w, h) {
 }
 // runs every canvas[data-demo] under a root until it is taken away. look, on the canvas: something to be tried on in that picture
 export function play(root) {
-  const L2 = [...root.querySelectorAll('canvas[data-demo]')].map((cv, i) => { const D = Math.min(3, devicePixelRatio || 1), r = cv.getBoundingClientRect(); cv.width = Math.round((cv.clientWidth || 96) * D); cv.height = Math.round((cv.clientHeight || 96) * D); return { cv, c: cv.getContext('2d'), o: i * .45, r }; }); if (!L2.length) return; const t0 = performance.now(), still = matchMedia('(prefers-reduced-motion: reduce)').matches; let n = 0;
-  const f = now => { if (!L2[0].cv.isConnected) return; if (still && n++) return; for (const q of L2) { if (q.cv.hold && q.cv.done) continue; q.cv.done = true; const f = () => demo(q.c, q.cv.dataset.demo, still || q.cv.hold ? .7 : (now - t0) / 1000, q.cv.width, q.cv.height); q.cv.look ? tryOn(q.cv.look, f) : f(); } requestAnimationFrame(f); }; f(t0);
+  const all = [...root.querySelectorAll('canvas[data-demo]')], many = all.length > 2; let odd = 0;
+  const L2 = all.map((cv, i) => { const D = Math.min(many ? 2 : 3, devicePixelRatio || 1), r = cv.getBoundingClientRect(); cv.width = Math.round((cv.clientWidth || 96) * D); cv.height = Math.round((cv.clientHeight || 96) * D); return { cv, c: cv.getContext('2d'), o: i * .45, r }; }); if (!L2.length) return; const t0 = performance.now(), still = matchMedia('(prefers-reduced-motion: reduce)').matches; let n = 0;
+  const f = now => { if (!L2[0].cv.isConnected) return; if (still && n++) return; if (many && !still && odd++ % 2) { requestAnimationFrame(f); return; } for (const q of L2) { if (q.cv.hold && q.cv.done) continue; q.cv.done = true; const f = () => demo(q.c, q.cv.dataset.demo, still || q.cv.hold ? .7 : (now - t0) / 1000, q.cv.width, q.cv.height); q.cv.look ? tryOn(q.cv.look, f) : f(); } requestAnimationFrame(f); }; f(t0);
 }

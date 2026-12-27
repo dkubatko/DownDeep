@@ -222,37 +222,37 @@ export const ABIL = {
   split: { name: 'Cleave', v: [.6, .8, 1], not: ['needle', 'prism'], text: (v, g) => `${g === 'comet' ? 'The comet' : 'Each ' + it(g)} splits in two on its first hit. The extra ${it(g)} does ${pc(g === 'comet' ? v * TWIN : v)} damage.` },
   shard: { name: 'Shrapnel', v: [2, 3, 5], text: (v, g, k = 1) => `Every rock you break throws out ${v} shards that do ${dm(2.5 * k)} damage each.` },
   drill: { name: 'Drill bit', v: [2, 4, 7], text: (v, g, k = 1) => `A drill leads every turn and does ${dm(v * k)} damage to everything in its path.` },
-  key: { name: 'Keystone', v: [.4, .75, 1.2], text: v => `Dark rock takes ${pc(v)} more damage.` },
+  key: { name: 'Keystone', v: [.4, .75, 1.2], text: v => `Dark rock, which holds up the rock around it, takes ${pc(v)} more damage.` },
   acid: { name: 'Acid', v: [1.5, 2.5, 4], text: (v, g, k = 1) => `Whatever you hit takes ${dm(v * k)} damage at the end of every turn from then on.` },
   cave: { name: 'Knock-on', v: [.15, .25, .4], text: v => `When rock breaks or falls, the rock behind it takes ${pc(v)} of its full strength.` },
   arc: { name: 'Arc', v: [13, 10, 7], text: (v, g) => g === 'prism' ? `${every(v, g)}, lightning jumps to three more rocks.` : `${every(v, g)} send${many(v, g) ? '' : 's'} lightning to three more rocks.` },
   echo: { name: 'Echo', v: [.25, .4, .55], not: ['prism'], text: v => `Whatever took the most damage takes ${pc(v)} of it again at the end of the turn.` },
-  facet: { name: 'Facet', v: [.07, .12, .17], text: (v, g) => g === 'prism' ? `The beam does triple damage ${pc(v)} of the time.` : `${pc(v)} of hits do triple damage.` },
+  facet: { name: 'Facet', v: [.07, .12, .17], text: (v, g) => g === 'prism' ? `The beam does triple damage ${pc(v)} of the time.` : `${pc(v)} of hits find a flaw in the rock, and do triple damage.` },
   frac: { name: 'Fracture', v: [.15, .25, .35], text: v => `Rock shatters as soon as it drops below ${pc(v)} strength.` },
   brake: { name: 'Brake', v: [7, 6, 5], text: v => `Every ${v}th turn, the ground does not rise and guardians stand still.` },
   hot: { name: 'Hot seam', v: [.5, .8, 1.2], text: v => `One column glows every turn. Everything in it takes ${pc(v)} more damage.` },
   under: { name: 'Undercut', v: [5, 4, 3], text: v => `Every ${nth(v)} turn, the weakest dark rock in view breaks loose and falls.` },
   frost: { name: 'Frost', v: [.2, .35, .5], text: v => `Rock you hit freezes. When it breaks, frozen rock it touches loses ${pc(v)} of its full strength.` },
   cinder: { name: 'Cinders', v: [4, 7, 11], text: (v, g, k = 1) => `Rock you break leaves a fire. For three turns it does ${dm(v * k)} damage to the rock around it.` },
-  keg: { name: 'Powder keg', v: [.25, .4, .6], text: v => `${pc(v)} of the rock you break leaves a gas pocket. It explodes when hit, or a turn later.` },
+  keg: { name: 'Powder keg', v: [.25, .4, .6], text: v => `${pc(v)} of broken rock leaves a gas pocket. It explodes when hit, or a turn later.` },
   geyser: { name: 'Geyser', v: [6, 11, 18], text: (v, g, k = 1) => `Every ${nth(GUSH)} turn, the fullest column erupts. Everything in it takes ${dm(v * k)} damage.` },
   gold: { name: 'Prospector', v: [1, 2, 3], text: v => `Each gem you pick up breaks the ${v > 1 ? `${v === 2 ? 'two' : 'three'} nearest rocks` : 'nearest rock'}.` },
   pace: { name: 'Momentum', v: [.06, .1, .16], text: v => `Each turn in a row that breaks ${GOOD} rocks or hurts a guardian adds ${pc(v)} damage, up to ${pc(v * PACES)}.` },
   last: { name: 'Last stand', v: [1.2, 1.8, 2.5], text: v => `On your last shield, all damage goes up ${pc(v)}.` },
   // what your shots do on their way, not where they hit
-  trail: { name: 'Burning trail', v: [.7, 1.2, 1.9], text: (v, g, k = 1) => `${g === 'prism' ? 'The beam leaves' : 'Your shots leave'} a trail of fire. After the turn it burns the rock beside it, for ${dm(v * k)} damage a flame.` },
-  volt: { name: 'Static', v: [1.8, 2.8, 4.4], text: (v, g) => g === 'prism' ? 'The beam builds up a charge, faster the farther it reaches. It strikes the nearest rock as lightning.' : `After a long flight, ${g === 'comet' ? 'the comet’s' : 'a'} hit sends lightning to the nearest rock, for up to ${dm(v)} damage.` },
+  trail: { name: 'Burning trail', v: [.7, 1.2, 1.9], text: (v, g, k = 1) => `${g === 'prism' ? 'The beam leaves' : 'Your shots leave'} a trail of fire, which burns the rock beside it for ${dm(v * k)} damage a flame.` },
+  volt: { name: 'Static', v: [1.8, 2.8, 4.4], text: (v, g) => g === 'prism' ? 'A long beam builds up a charge, which strikes the nearest rock as lightning.' : `A hit after a long flight sends lightning to the nearest rock, for up to ${dm(v)} damage.` },
   ghost: { name: 'Afterimage', v: [.15, .25, .4], text: v => `Your last shot is fired again along with the new one, for ${pc(v)} of its damage.` },
-  bounty: { name: 'Bounty', v: [.005, .0075, .01], text: v => `One rock is marked every turn. Break it that turn, and all damage goes up ${+(v * 100).toFixed(2)}% for the rest of the run.` },
-  full: { name: 'Full set', v: [4, 3, 2], text: v => `Break three kinds of rock in one turn, and the ground does not rise. Ready again after ${v} turns.` },
+  bounty: { name: 'Bounty', v: [.005, .0075, .01], text: v => `Break the rock that is marked each turn, and damage goes up ${+(v * 100).toFixed(2)}% for this run.` },
+  full: { name: 'Full set', v: [4, 3, 2], text: v => `Break 3 kinds of rock in one turn to stop the ground. Ready again after ${v} turns.` },
   light: { name: 'Travel light', v: [.06, .1, .15], text: v => `All damage goes up ${pc(v)} for every empty ability slot.` },
   // for guardians
   rip: { name: 'Riposte', v: [.12, .18, .25], text: v => `Every shield you lose in a fight with a guardian costs it ${pc(v)} of its full strength.` },
   soon: { name: 'Deadline', v: [6, 7, 8], text: v => `Beat a guardian within ${v} turns, and take one more of its rewards.` },
-  stun: { name: 'Stagger', v: [.1, .08, .06], text: v => `When one turn takes ${pc(v)} of a guardian’s strength, it misses its next move. Never twice in a row.` },
+  stun: { name: 'Stagger', v: [.1, .08, .06], text: v => `A guardian that loses ${pc(v)} strength in one turn misses a move. Never two in a row.` },
   // from past the black hole: their goals are all out there
   eclipse: { name: 'Eclipse', v: [.8, 1.4, 2.2], text: v => `Every ${nth(DARK)} turn goes dark. Dark rock and guardians then take ${pc(v)} more damage.` },
-  link: { name: 'Constellation', v: [.2, .3, .45], text: v => `The first three things you hit each turn are linked. What hurts one does ${pc(v)} of it to the others.` },
+  link: { name: 'Constellation', v: [.2, .3, .45], text: v => `The first three things you hit each turn share ${pc(v)} of the damage any of them takes.` },
   meteor: { name: 'Meteors', v: [8, 14, 22], text: (v, g, k = 1) => `Every ${nth(SHOWER)} turn, meteors strike the three strongest things in view for ${dm(v * k)} damage each.` },
   anti: { name: 'Antimatter', v: [.15, .25, .4], text: v => `When a rock breaks, so does every rock it touches that was about as strong, within ${pc(v)}.` },
   hole: { name: 'Singularity', v: [3, 4, 6], text: v => `Every ${nth(PIT)} turn, a black hole opens in the thickest rock and swallows ${['three', 'four', 'five', 'six'][v - 3]} of it.` },
@@ -261,7 +261,7 @@ export const ABIL = {
 };
 // What anyone can be offered beside abilities. They take no slot
 export const PARTS = {
-  dense: { name: 'Harder hits', max: 4, text: () => 'All damage goes up 12%.' },
+  dense: { name: 'Harder hits', max: 4, text: () => 'All damage goes up 12% for the rest of this run.' },
   hull: { name: 'Extra shield', max: 3, text: () => 'You carry one more shield for this run.' },
   rich: { name: 'Good seam', max: 2, text: () => 'Gems are worth 40% more for this run.' },
 };
@@ -287,6 +287,8 @@ export const SLOTS = 3, SLOTMAX = 6;
 // Three sorts of upgrade: an ability fills a slot, a part belongs to the gun you hold, a boost is plain gain. Shown by shape (docs/ART.md)
 export const kind = id => ALLOYS[id] ? 'alloy' : PARTS[id] ? 'boost' : ABIL[id] ? 'ability' : 'part', KIND = { ability: 'Ability', alloy: 'Alloy', boost: 'Boost', part: 'Gun part', gun: 'Gun' };
 // What each works on: a card, a tip and every list say so. Whatever is not named here works on guardians too (check.js tries them all)
+// what came from past the black hole looks it, wherever it is offered
+export const COSMIC = ['eclipse', 'link', 'meteor', 'anti', 'hole', 'time', 'quake'];
 export const ROCKONLY = ['key', 'frac', 'under', 'anti', 'full'], FOEONLY = ['stun', 'rip', 'soon'], reach = id => ABIL[id] || ALLOYS[id] ? ROCKONLY.includes(id) ? 'Rock only' : FOEONLY.includes(id) ? 'Guardians only' : 'Guardians too' : '';
 export const NEW = ['blast', 'split', 'shard', 'drill'];                          // run one. The rest have goals: UNLOCK
 
