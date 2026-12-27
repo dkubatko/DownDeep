@@ -118,11 +118,11 @@ export class View {
       case 'untied': this.add({ k: 'ring', x: e.x, y: e.y, R: 46, life: .4, col: TIE }); break;
       // what only guardians feel
       case 'stun': { const [x, y] = heart(e.b); this.shake = Math.max(this.shake, .5); this.bossJolt = 1.4; this.reel = 1; this.add({ k: 'ring', x, y, R: 110, life: .45, col: light(tint('stun'), .35) }); break; }
-      case 'sprout': e.r.age0 = this.t; if (e.tie) { const [x, y] = w.mid(e.r); this.add({ k: 'ring', x, y, R: 40, life: .35, col: TIE }); } if (e.by) { const [x, y] = w.mid(e.by), [x1, y1] = w.mid(e.r); this.add({ k: 'vine', x, y, x1, y1, life: .5 }); } break;
+      case 'sprout': this.own(e.r).age0 = this.t; if (e.tie) { const [x, y] = w.mid(e.r); this.add({ k: 'ring', x, y, R: 40, life: .35, col: TIE }); } if (e.by) { const [x, y] = w.mid(e.by), [x1, y1] = w.mid(e.r); this.add({ k: 'vine', x, y, x1, y1, life: .5 }); } break;
       case 'slide': e.r.sl = 1; break;
       // a protostar lights up. Dark matter shows itself
       case 'ignite': this.shake = Math.max(this.shake, .9); this.add({ k: 'burst', x: e.x, y: e.y, R: 104, how: 'flash', life: .5 }); this.add({ k: 'ring', x: e.x, y: e.y, R: 118, life: .5, col: '#fff0cc' }); break;
-      case 'bare': e.r.age0 = this.t; this.bedOf = null; this.add({ k: 'melt', r: e.r, life: .5, col: '#d6e6cf' }); break;
+      case 'bare': this.own(e.r).age0 = this.t; this.bedOf = null; this.add({ k: 'melt', r: e.r, life: .5, col: '#d6e6cf' }); break;
       // wormholes, pulsars, and what the abilities from out there do
       case 'warp': if (this.fx.length < 50) for (const [x, y] of [[e.x, e.y], [e.x1, e.y1]]) this.add({ k: 'ring', x, y, R: 24, life: .24, col: FOLD[(e.g.c || 0) % 3] }); break;
       case 'pulse': this.add({ k: 'pulse', x: e.x + Math.sign(Math.round(e.x1 - e.x)) * 23, y: e.y + Math.sign(Math.round(e.y1 - e.y)) * 23, x1: e.x1, y1: e.y1, you: e.you, life: .42 }); this.shake = Math.max(this.shake, e.you ? 1 : .45); if (e.you) this.lineHit = 1; break;
@@ -262,7 +262,7 @@ export class View {
   // Moons go round their dark rock, one step a turn: the ring they keep to, and lights that run along it the way they will go. If something is in the way it stands still, and so do they
   orbits(w, c) {
     for (const h of w.rocks.values()) {
-      if (!h.orb) continue; const X = h.cells.map(q => q[0]), Y = h.cells.map(q => q[1]), y0 = w.y(Math.min(...Y)) - CELL / 2, y1 = w.y(Math.max(...Y)) + CELL * 1.5, x0 = X0 + (Math.min(...X) - .5) * CELL, x1 = X0 + (Math.max(...X) + 1.5) * CELL; if (y0 > this.far || y1 < this.near) continue; const l = w.moons(h); if (!l.length) continue; const m = this.own(h); if (m.gone !== w.turn + ',' + w.rev) { m.gone = w.turn + ',' + w.rev; m.next = !!w.next1(h, l); }
+      if (!h.orb) continue; const X = h.cells.map(q => q[0]), Y = h.cells.map(q => q[1]), y0 = w.y(Math.min(...Y)) - CELL / 2, y1 = w.y(Math.max(...Y)) + CELL * 1.5, x0 = X0 + (Math.min(...X) - .5) * CELL, x1 = X0 + (Math.max(...X) + 1.5) * CELL; if (y0 > this.far || y1 < this.near) continue; const l = w.moons(h); if (!l.length) continue; const m = this.own(h); if (m.lane !== w.turn + ',' + w.rev) { m.lane = w.turn + ',' + w.rev; m.next = !!w.next1(h, l); }
       const r = CELL / 2, P = new Path2D(); P.roundRect(x0, y0, x1 - x0, y1 - y0, r); c.strokeStyle = alpha(this.fg, .16); c.lineWidth = 7; c.stroke(P); if (!m.next) continue; const all = 2 * (x1 - x0 + y1 - y0) - 8 * r + TAU * r, gap = all / Math.round(all / 48); c.save(); c.strokeStyle = alpha(this.fg, .62); c.lineWidth = 2; c.lineCap = 'round'; c.setLineDash([7, gap - 7]); c.lineDashOffset = -h.orb * this.t * 16 % gap; c.stroke(P); c.restore();
     }
   }
@@ -273,7 +273,7 @@ export class View {
     for (const r of w.rocks.values()) r.at = null; const px = this.s * this.d, danger = w.due('brake') || w.due('time') ? 1e9 : w.top; for (const r of w.rocks.values()) {
       const c0 = Math.min(...r.cells.map(q => q[0])), r0 = Math.min(...r.cells.map(q => q[1])); let x = X0 + c0 * CELL, y = w.y(r0); if (r.veil || y > this.far || y + 240 < this.near) continue; const Z = zoneAt(r.zone), sp = sprite(r, Z, px, r.kind === 'grow' && !this.clear(w, r).length);
       r.jolt = Math.max(0, (r.jolt || 0) - dt * 8); if (r.sl) { r.sl = Math.max(0, r.sl - dt * 4.5); x -= (r.slid || 0) * CELL * ease.io(r.sl); y -= (r.slidY || 0) * CELL * ease.io(r.sl); } if (r.shake) { x += Math.sin(this.t * 70 + r.id) * 1.6; y += 1.5; } if (this.trem && !this.calm) x += Math.sin(this.t * 62 + r0 * .8) * 2.6 * this.trem; { const m = this.own(r); if (m.sear) m.sear = Math.max(0, m.sear - dt * 1.8); }
-      const J = r.jolt * r.jolt * 4.5; x += r.kx * J; y += r.ky * J; const k = clamp(r.hp / r.max, 0, 1), born = r.age0 !== undefined ? clamp((this.t - r.age0) / .32) : 1; c.save(); c.translate(x, y); if (born < 1) { const e = ease.back(born); c.translate(sp.w / 2, sp.h / 2); c.scale(e, e); c.translate(-sp.w / 2, -sp.h / 2); }
+      const J = r.jolt * r.jolt * 4.5; x += r.kx * J; y += r.ky * J; const k = clamp(r.hp / r.max, 0, 1), at0 = this.own(r).age0, born = at0 !== undefined ? clamp((this.t - at0) / .32) : 1; c.save(); c.translate(x, y); if (born < 1) { const e = ease.back(born); c.translate(sp.w / 2, sp.h / 2); c.scale(e, e); c.translate(-sp.w / 2, -sp.h / 2); }
       const G = this.own(r).gone; let shut = false; if (G) { const e = ease.in(clamp((this.t - G[2]) / .5)), [mx, my] = w.mid(r); shut = e > .25; c.translate((G[0] - mx) * e, (G[1] - my) * e); c.translate(sp.w / 2, sp.h / 2); c.rotate(e * 2.4); c.scale(1 - .85 * e, 1 - .85 * e); c.translate(-sp.w / 2, -sp.h / 2); }
       if (r.swell > 0) { r.swell -= dt * 2.4; const e = 1 + Math.sin(clamp(r.swell) * Math.PI) * .09; c.translate(sp.w / 2, sp.h / 2); c.scale(e, e); c.translate(-sp.w / 2, -sp.h / 2); }
       c.drawImage(sp.sh, -PAD * 2, -PAD * 2); this.outside(c, w, r, sp, dt); r.at = [x, y, sp, born < 1 || shut]; this.own(r).m = c.getTransform(); c.restore();

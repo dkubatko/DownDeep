@@ -7,6 +7,11 @@ reads it, and only tagged releases go live (README, Releasing).
 
 - **Cave-in and Follow-through are now one ability, Knock-on.** When rock breaks or falls, the rock behind it takes a share of its full strength, and so do guardians. If you have both in a run, you keep the better level and choose something else for the other.
 
+## 1.10.2 (2026-12-27)
+
+- **Planets with moons are visible again.** They were drawn as a tiny dot, but still stopped shots and cost you a shield at the line.
+- **Rock no longer turns invisible after you leave and come back.** Rock that had appeared during a run, such as dark matter that had shown itself, stayed unseen for minutes when you reopened the game, and could still cost you a shield.
+
 ## 1.10.1 (2026-12-27)
 
 - **Weak spot and Sapper are gone.** Several guardians have a weak spot of their own already, and Sapper was too good to ever leave out. If you have them in a run, you choose something else for each of their levels.
