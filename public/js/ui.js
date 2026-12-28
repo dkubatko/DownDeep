@@ -325,7 +325,8 @@ on('.node', keep(b => { sel = +b.dataset.i; draw(); })); on('.scroll.skills .lea
   // ---------------------------------------------------------- the leaderboard: how deep everyone has been who plays signed in
   // Names come from other people: they are only ever set as text
   const where = m => { const z = LAYERS.find(q => m <= q.to) || LAYERS[LAST]; return [m === CENTRE ? 'The Centre' : m >= LAYERS[LAST].to * .9999 ? 'Out of the galaxy' : z.name, z.rock]; };
-  const rank = q => { const [n, un] = metres(q.best), [at, hue] = where(q.best), e = document.createElement('div'); e.className = `rank${q.you ? ' you' : ''}${q.n < 4 ? ' p' + q.n : ''}`; e.innerHTML = `<span>${q.n}</span><div><b></b><small><i style="background:${hue}"></i>${at}</small></div><em>${n}<small>${un}</small></em>`; e.querySelector('b').textContent = q.name; return e; };
+  // what lies past the Centre is not given away to those who have not been there
+  const rank = q => { const hid = q.best > CENTRE && save.bestZone < HOLE && !q.you, [n, un] = hid ? ['???', ''] : metres(q.best), [at, hue] = hid ? ['Past the Centre', '#8d86a6'] : where(q.best), e = document.createElement('div'); e.className = `rank${q.you ? ' you' : ''}${q.n < 4 ? ' p' + q.n : ''}`; e.innerHTML = `<span>${q.n}</span><div><b></b><small><i style="background:${hue}"></i>${at}</small></div><em>${n}<small>${un}</small></em>`; e.querySelector('b').textContent = q.name; return e; };
   let ranks = null;
   ui.board = async () => {
     const me = account()?.id; page('Leaderboard', '<div class="scroll ranks"></div>'); const sc = layer.querySelector('.scroll'), here = () => sc.isConnected; ui.again = () => { if (account()?.id !== me) ui.board(); };

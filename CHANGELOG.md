@@ -5,6 +5,10 @@ reads it, and only tagged releases go live (README, Releasing).
 
 ## Unreleased
 
+## 1.14.2 (2026-12-28)
+
+- Leaderboard: until you have been past the Centre yourself, how far others got out there shows as ???.
+
 ## 1.14.1 (2026-12-28)
 
 - **The deeper layers are harder.** Rock and guardians are 12% stronger where layer 5 begins, 20% in layer 6 and 25% in the last one, up to the first layer after the black hole. The first three layers are as they were.
