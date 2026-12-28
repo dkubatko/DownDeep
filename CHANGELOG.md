@@ -5,6 +5,11 @@ reads it, and only tagged releases go live (README, Releasing).
 
 ## Unreleased
 
+## 1.14.0 (2026-12-28)
+
+- **Heavy slug: it goes where your finger is.** The throw is worked out so that its curve passes through the point you touch. Before, you set the direction it left the gun in, and it always came down short.
+- Heavy slug: you can aim and fire the next one while the first is still falling.
+
 ## 1.13.1 (2026-12-28)
 
 - Workshop: tap an item to read more about it.
