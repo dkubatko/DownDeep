@@ -5,6 +5,8 @@ reads it, and only tagged releases go live (README, Releasing).
 
 ## Unreleased
 
+## 1.14.1 (2026-12-28)
+
 - **The deeper layers are harder.** Rock and guardians are 12% stronger where layer 5 begins, 20% in layer 6 and 25% in the last one, up to the first layer after the black hole. The first three layers are as they were.
 - The guns are closer in strength.
   - Steel shot, stronger: Harder steel 25/50/75% (was 12/25/40), First strike 35/70/100% (was 25/50/75), Warming up 7/14/20% (was 4/8/12), Full magazine three more balls (was two).
