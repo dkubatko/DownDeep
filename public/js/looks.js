@@ -29,6 +29,8 @@ export function ball(c, id, x, y, r, t = 0, dim = false) {
   else if (id === 'corona') { const g = c.createRadialGradient(x, y, r * .7, x, y, r * 2.3), k = dim ? '#c9701c' : '#ffbe6e'; g.addColorStop(0, alpha(dim ? '#c9701c' : '#ffe2b0', .95)); g.addColorStop(.25, alpha(k, .4)); g.addColorStop(1, alpha(k, 0)); disc(g, r * 2.3); disc('#fff3d8', r * 1.08); disc('#0c0a14', r * .92); }
   else disc(COL.plain);
 }
+// a needle is too thin to wear any of them, so it wears it as a pin does: the shaft takes the one colour, the head at its end is the thing itself
+export function head(c, id, x, y, r, t = 0, dim = false) { if (id && id !== 'plain') ball(c, id, x, y, id === 'ringed' ? r * .84 : id === 'corona' ? r * .92 : r, t, dim); }
 const h = n => { const q = Math.sin(n * 127.1) * 43758.5453; return q - Math.floor(q); };
 // A trail is two things. The streak hangs on the shot. The grains do not: each is left behind where the shot was, and from then on lives its own life there.
 // SHED: how many grains a shot leaves in a second, and how long the longest of them lives
@@ -36,11 +38,13 @@ export const SHED = { dust: [44, .85], ember: [46, .8], frost: [30, 1.15], star:
 // the streak. P: where the shot has been, newest first. w: how wide it is. gone: how far it has flown in all, so that what waves stays in its place. a: how strong
 export function tail(c, id, P, w, t, { seed = 0, a: A0 = 1, dim = false, col = COL.plain, len: long = 34, gone = 0 } = {}) {
   if (P.length < 2) return; let L = 0; const A = [0]; for (let i = 1; i < P.length; i++) A.push(L += Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1])); if (L < 2) return; const z = Math.max(.55, Math.min(1.5, w / 9)), tone = k => dim ? mix(k, '#2c2536', .45) : k;
-  const at = d => { let i = 1; while (i < P.length - 1 && A[i] < d) i++; const k = Math.min(1, (d - A[i - 1]) / (A[i] - A[i - 1] || 1)), a = P[i - 1], b = P[i]; return [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, b[1] - a[1], a[0] - b[0]]; };
+  const on = d => { d = Math.max(0, Math.min(L, d)); let i = 1; while (i < P.length - 1 && A[i] < d) i++; const k = Math.min(1, (d - A[i - 1]) / (A[i] - A[i - 1] || 1)), a = P[i - 1], b = P[i]; return [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, b[1] - a[1], a[0] - b[0]]; };
+  // where it bounced, sideways turns gradually and the streak draws in, or a wide one goes square there. The fifth number: how much of it is left
+  const turn = Math.max(2, w * .7), at = d => { const p = on(d), a = on(d - turn), b = on(d + turn), x = b[1] - a[1], y = a[0] - b[0]; return [p[0], p[1], x, y, Math.min(1, Math.hypot(x, y) / (Math.min(L, d + turn) - Math.max(0, d - turn) || 1))]; };
   // one shape with one gradient, so nothing overlaps and no seams show
   const taper = (len, col, w0, a0, wave) => {
-    const M = Math.min(L, len * z), n = wave ? 20 : 12, l = [], r = [];
-    for (let i = 0; i <= n; i++) { const u = i / n, p = at(Math.max(.01, M * u)), m = Math.hypot(p[2], p[3]) || 1, q = w0 * .5 * (1 - u * .85), o = wave ? wave(M * u, u) : 0; l.push([p[0] + p[2] / m * (o + q), p[1] + p[3] / m * (o + q)]); r.unshift([p[0] + p[2] / m * (o - q), p[1] + p[3] / m * (o - q)]); }
+    const M = Math.min(L, len * z), n = wave ? 28 : 14, l = [], r = [];
+    for (let i = 0; i <= n; i++) { const u = i / n, p = at(Math.max(.01, M * u)), m = Math.hypot(p[2], p[3]) || 1, q = w0 * .5 * (1 - u * .85) * Math.max(.45, p[4]), o = wave ? wave(M * u, u) * p[4] ** 2 : 0; l.push([p[0] + p[2] / m * (o + q), p[1] + p[3] / m * (o + q)]); r.unshift([p[0] + p[2] / m * (o - q), p[1] + p[3] / m * (o - q)]); }
     const a = at(.01), b = at(M), g = c.createLinearGradient(a[0], a[1], b[0], b[1]); for (let i = 0; i <= 4; i++) g.addColorStop(i / 4, alpha(tone(typeof col === 'function' ? col(i / 4) : col), a0 * A0 * (1 - i / 4))); c.fillStyle = g; c.beginPath(); for (const p of [...l, ...r]) c.lineTo(p[0], p[1]); c.closePath(); c.fill();
   };
   const sway = (k, s) => (d, u) => Math.sin((gone - d) * .085 / z + t * s + k) * w * .55 * Math.min(1, u * 2.4);
