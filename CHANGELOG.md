@@ -5,6 +5,15 @@ reads it, and only tagged releases go live (README, Releasing).
 
 ## Unreleased
 
+- **The deeper layers are harder.** Rock and guardians are 12% stronger where layer 5 begins, 20% in layer 6 and 25% in the last one, up to the first layer after the black hole. The first three layers are as they were.
+- The guns are closer in strength.
+  - Steel shot, stronger: Harder steel 25/50/75% (was 12/25/40), First strike 35/70/100% (was 25/50/75), Warming up 7/14/20% (was 4/8/12), Full magazine three more balls (was two).
+  - Scatter, stronger: Harder pellets 20/40/60% (was 6/12/17), Packed shell four more pellets (was two).
+  - Comet, a little stronger: 5% more damage, heats up slightly faster, Heavier core 10/20/30% (was 7/14/20).
+  - Heavy slug, weaker: 19% less damage, Harder shock 25/50/75% (was 35/70/100).
+  - Needles, weaker: 15% less damage.
+  - Light, weaker: 14% less damage, Hotter 15/30/45% (was 24/48/70).
+
 ## 1.14.0 (2026-12-28)
 
 - **Heavy slug: it goes where your finger is.** The throw is worked out so that its curve passes through the point you touch. Before, you set the direction it left the gun in, and it always came down short.
