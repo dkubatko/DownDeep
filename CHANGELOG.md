@@ -5,6 +5,13 @@ reads it, and only tagged releases go live (README, Releasing).
 
 ## Unreleased
 
+## 1.12.3 (2026-12-28)
+
+- Looks: the first and the last item now stop in the middle.
+- Needles show the shot you picked: it is the head of every needle, in the preview and in play. Before, only their colour changed a little.
+- The large picture of each gun is redrawn. Shots leave from the gun itself and keep their real size beside it, slugs fly in arcs, needles follow a curve, stick and are pulled back.
+- Trails bend smoothly where a shot bounces.
+
 ## 1.12.2 (2026-12-28)
 
 - With one slot for active abilities, a reward's marks no longer run off its card. What a new one replaces is said once, under the title.
