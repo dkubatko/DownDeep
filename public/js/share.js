@@ -12,7 +12,8 @@ import { rig } from './rigs.js';
 import { acct, ask } from './account.js';
 
 const W = 1080, H = 1350, INK = '#fbf3e2', SITE = () => location.origin + '/';
-export const words = (run, d) => run.out ? 'I got out of the galaxy in Down Deep.' : run.won && d <= CENTRE ? 'I reached the centre of the Earth in Down Deep.' : `I got ${say(d)} ${d > CENTRE ? 'out' : 'down'} in Down Deep.`;
+// whoever gets this may not have been past the Centre: what is there, and how far it goes, stays a secret
+export const words = (run, d) => run.out ? 'I went past the centre of the Earth in Down Deep, all the way to the end.' : d > CENTRE ? 'I went past the centre of the Earth in Down Deep.' : run.won && d <= CENTRE ? 'I reached the centre of the Earth in Down Deep.' : `I got ${say(d)} down in Down Deep.`;
 
 const drawn = (svg, col) => new Promise(ok => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = 'data:image/svg+xml,' + encodeURIComponent(svg.replace('<svg', `<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" style="color:${col}"`)); });
 
@@ -34,8 +35,8 @@ export async function card(run, { d, Z, Q, a }) {
   // the words, over what they are about
   const X = 84, fit = (s, size, wd, max) => { while (size > 20) { c.font = font(size, 700, wd); if (c.measureText(s).width <= max) break; size -= 2; } return size; }, put = (s, y, size, o = {}) => { c.globalAlpha = o.a ?? 1; type(c, s, X, y, size, on, o.w || 600, o.wd || 'n'); c.globalAlpha = 1; };
   put('Down Deep', 142, 46, { w: 700, wd: 'e' });
-  const kick = run.out ? 'Out of the galaxy' : run.won && !far ? 'To the centre of the Earth' : far ? 'Out as far as' : 'Down as far as', [v, u] = metres(d), big = fit(v, 230, 'e', 640), Y = 500;
-  put(kick, Y - big * .8 - 34, 44, { a: .8 }); put(v, Y, big, { w: 750, wd: 'e' }); put(u, Y + 92, 74, { wd: 'e' }); if (Z.name) put(Z.name, Y + 166, 44, { a: .8 });
+  const kick = far ? 'Past the centre of the Earth' : run.won ? 'To the centre of the Earth' : 'Down as far as', [v, u] = far ? ['???', run.out ? 'to the very end' : ''] : metres(d), big = fit(v, 230, 'e', 640), Y = 500;
+  put(kick, Y - big * .8 - 34, 44, { a: .8 }); put(v, Y, big, { w: 750, wd: 'e' }); put(u, Y + 92, 74, { wd: 'e' }); if (Z.name && !far) put(Z.name, Y + 166, 44, { a: .8 });
   // what it was done with
   const T = 92, P = 14, per = 6, rows = Math.min(3, Math.ceil(kit.length / per)), y0 = H - 178 - rows * (T + P);
   put(GUNS[run.gun].name, y0 - 34, 52, { w: 700 });
