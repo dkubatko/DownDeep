@@ -6,6 +6,7 @@ reads it, and only tagged releases go live (README, Releasing).
 ## Unreleased
 
 - **Guardians give active abilities now.** You decide when to use them, then they rest for a number of turns. Drag Dynamite, a Drill or a Singularity to its place in the shaft; tap Winch, Thunderbolt or Cold snap; switch on Brace, Overcharge, Second go or Bulwark for the shot you are about to fire. There are ten.
+- They stand in the bottom right corner of the shaft, where your thumb is, and fade while you aim.
 - You start with one slot for them. The workshop sells a second and a third.
 - After a guardian you can take a new one, make one you have stronger, or put it in the place of another.
 - **Gun parts are gone, and the best of them are abilities now.** Every gun has four of its own. They have three levels like all the others, and are only offered with that gun. What you had unlocked stays unlocked.

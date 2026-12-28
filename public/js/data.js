@@ -176,7 +176,7 @@ export const ABIL = {
   hot: { name: 'Hot seam', v: [.5, .8, 1.2], text: v => `One column glows every turn. Everything in it takes ${pc(v)} more damage.` },
   under: { name: 'Undercut', v: [5, 4, 3], text: v => `Every ${nth(v)} turn, the weakest dark rock in view breaks loose and falls.` },
   frost: { name: 'Frost', v: [.2, .35, .5], text: v => `Rock you hit freezes. When it breaks, frozen rock it touches loses ${pc(v)} of its full strength.` },
-  cinder: { name: 'Cinders', v: [4, 7, 11], text: (v, g, k) => `Rock you break burns its neighbours for 3 turns, as strong as ${hits(v * k, g)}.` },
+  cinder: { name: 'Cinders', v: [4, 7, 11], text: (v, g, k) => `Broken rock burns rock beside it for 3 turns, as strong as ${hits(v * k, g)}.` },
   keg: { name: 'Powder keg', v: [.25, .4, .6], text: v => `${pc(v)} of broken rock leaves a gas pocket. It explodes when hit, or a turn later.` },
   geyser: { name: 'Geyser', v: [6, 11, 18], text: (v, g, k) => `Every ${nth(GUSH)} turn, the fullest column erupts, as strong as ${hits(v * k, g)}.` },
   gold: { name: 'Prospector', v: [1, 2, 3], text: v => `Each gem you pick up breaks the ${v > 1 ? `${v === 2 ? 'two' : 'three'} nearest rocks` : 'nearest rock'}.` },
@@ -213,7 +213,7 @@ export const ABIL = {
   sledge: { gun: 'slug', name: 'Sledgehammer', v: [.5, .75, 1.1], text: v => `Hitting dark rock also hurts all the rock joined to it, for ${pc(v)} of the damage.`, goal: { text: 'Break 200 dark rocks', n: 200 } },
   // scatter
   barrel: { gun: 'scatter', name: 'Second barrel', v: [.35, .5, .7], text: v => `You get a second shot every turn, with ${pc(v)} of the pellets. Aim it wherever you like.` },
-  muzzle: { gun: 'scatter', name: 'Muzzle blast', v: [2.5, 4, 6], text: (v, g) => `Every shot starts with a blast through the top three rows, as strong as ${hits(v, g)}.` },
+  muzzle: { gun: 'scatter', name: 'Muzzle blast', v: [2.5, 4, 6], text: (v, g) => `Each shot first blasts the top three rows, as strong as ${hits(v, g)}.` },
   rubber: { gun: 'scatter', name: 'Rubber', v: [.2, .3, .45], text: v => `Everything a pellet hits, walls too, makes it ${pc(v)} stronger.`, goal: { text: 'Hit 8 rocks with one shot, 40 times', n: 40 } },
   choke: { gun: 'scatter', name: 'Full choke', v: [.35, .55, .8], text: v => `The tighter you aim, the harder pellets hit: up to ${pc(v)} more damage.`, goal: { text: 'Break 150 rocks with a tight spread', n: 150 } },
   // needles
