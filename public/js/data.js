@@ -69,11 +69,11 @@ export const KINDS = {
 // n shots, dmg each, w: how much one hit counts toward "every so many hits". past: how many layers you must have been through to find it
 export const GUNS = {
   shot: { name: 'Steel shot', act: 'Drag to aim, release to fire.', text: 'Fires a stream of steel balls that bounce until they return.', past: 0, n: 5, dmg: 1, r: 5, speed: 640, gap: .08, w: 1, foe: 1.3 },
-  slug: { name: 'Heavy slug', act: 'Two lobs per turn. Aim each one, even while the first still falls.', text: 'Falls hard and does not return. The longer the drop, the harder it hits.', past: 1, n: 1, lobs: 2, dmg: 6.4, r: 10, speed: 430, gap: .1, fall: 1350, heavy: true, foe: 1.3, wear: 7, w: 5 },
+  slug: { name: 'Heavy slug', act: 'Two lobs per turn. Aim each one, even while the first still falls.', text: 'Falls hard and does not return. The longer the drop, the harder it hits.', past: 1, n: 1, lobs: 2, dmg: 5.2, r: 10, speed: 430, gap: .1, fall: 1350, heavy: true, foe: 1.3, wear: 7, w: 5 },
   scatter: { name: 'Scatter', act: 'Drag far for a tight spread, near for a wide one.', text: 'Fires 14 pellets at once. Strong up close, weak at a distance.', past: 2, n: 14, dmg: 1, r: 3.8, speed: 780, gap: 0, fan: [1.15, .14], wear: 4, reach: true, w: .5, foe: 1.3 },
-  needle: { name: 'Needles', act: 'Draw the path your needles take.', text: 'Touch to aim, drag to bend the path. Needles go through two rocks and stick in the next one that holds, then are pulled straight back to the gun, cutting again.', past: 3, n: 5, dmg: 2.7, r: 3.4, speed: 900, gap: 0, pierce: 2, lodge: true, w: 1.5, foe: .85 },
-  prism: { name: 'Light', act: 'Hold to fire the beam, move to steer it.', text: 'The beam reflects three times. Lift your finger to put it out and save the rest for this turn.', past: 4, n: 0, dmg: 14, r: 2.5, burn: 1.7, corners: 3, light: true, w: 20 },
-  comet: { name: 'Comet', act: 'Fire, then tap to turn it.', text: 'One ball that gets hotter with every hit, up to 25 times. You can turn it once per shot.', past: 5, n: 1, dmg: 3.7, r: 10, speed: 600, gap: .3, gain: .22, turns: 1, w: 2.5, foe: 1.6 },
+  needle: { name: 'Needles', act: 'Draw the path your needles take.', text: 'Touch to aim, drag to bend the path. Needles go through two rocks and stick in the next one that holds, then are pulled straight back to the gun, cutting again.', past: 3, n: 5, dmg: 2.3, r: 3.4, speed: 900, gap: 0, pierce: 2, lodge: true, w: 1.5, foe: .85 },
+  prism: { name: 'Light', act: 'Hold to fire the beam, move to steer it.', text: 'The beam reflects three times. Lift your finger to put it out and save the rest for this turn.', past: 4, n: 0, dmg: 12, r: 2.5, burn: 1.7, corners: 3, light: true, w: 20 },
+  comet: { name: 'Comet', act: 'Fire, then tap to turn it.', text: 'One ball that gets hotter with every hit, up to 25 times. You can turn it once per shot.', past: 5, n: 1, dmg: 3.9, r: 10, speed: 600, gap: .3, gain: .23, turns: 1, w: 2.5, foe: 1.6 },
 };
 // ---------------------------------------------------------------- skills: what makes a gun better at what it always does, whatever parts are on it
 // Playing a gun earns it experience: every rock 1, every guardian XPBOSS, the same for all of them. Every level is one point, and there are as many levels as points
@@ -86,17 +86,17 @@ const pct = v => Math.round(v * 100) + '%', some = (v, one, many) => v === 1 ? '
 export const TREE = {
   shot: [
     { k: 'n', icon: 'balls', name: 'More balls', v: [1, 2, 3], text: v => `Fires ${some(v, 'ball')} every turn.` },
-    { k: 'gd', icon: 'harder', name: 'Harder steel', v: [.12, .25, .4], text: v => `Balls do ${pct(v)} more damage.` },
+    { k: 'gd', icon: 'harder', name: 'Harder steel', v: [.25, .5, .75], text: v => `Balls do ${pct(v)} more damage.` },
     { k: 'see', icon: 'sight', name: 'Longer sight', v: [1, 2], text: v => `The aiming line shows ${bounces(v)} bounces, not two.` },
-    { k: 'first', icon: 'first', name: 'First strike', v: [.25, .5, .75], text: v => `The first hit of every ball does ${pct(v)} more damage.` },
-    { k: 'warmup', icon: 'warm', name: 'Warming up', v: [.04, .08, .12], text: v => `Every hit makes a ball ${pct(v)} stronger until it comes home.` },
-    { k: 'n', icon: 'full', name: 'Full magazine', v: [2], text: v => `Fires ${some(v, 'ball')} every turn.` },
+    { k: 'first', icon: 'first', name: 'First strike', v: [.35, .7, 1], text: v => `The first hit of every ball does ${pct(v)} more damage.` },
+    { k: 'warmup', icon: 'warm', name: 'Warming up', v: [.07, .14, .2], text: v => `Every hit makes a ball ${pct(v)} stronger until it comes home.` },
+    { k: 'n', icon: 'full', name: 'Full magazine', v: [3], text: v => `Fires ${some(v, 'ball')} every turn.` },
   ],
   slug: [
     { k: 'gd', icon: 'harder', name: 'Heavier slug', v: [.25, .5, .75], text: v => `Slugs do ${pct(v)} more damage.` },
     { k: 'ring', icon: 'wide', name: 'Wider shock', v: [.12, .24, .36], text: v => `The shockwave reaches ${pct(v)} farther.` },
     { k: 'see', icon: 'sight', name: 'Longer sight', v: [1, 2], text: v => `The aiming line shows ${v === 1 ? 'the landing after the first' : 'two landings after the first'}.` },
-    { k: 'shock', icon: 'shock', name: 'Harder shock', v: [.35, .7, 1], text: v => `The shockwave does ${pct(v)} more damage.` },
+    { k: 'shock', icon: 'shock', name: 'Harder shock', v: [.25, .5, .75], text: v => `The shockwave does ${pct(v)} more damage.` },
     { k: 'fall', icon: 'fall', name: 'Longer fall', v: [.25, .5, .75], text: v => `The height a slug falls from adds ${pct(v)} more damage.` },
     { k: 'lobs', icon: 'full', name: 'Third lob', v: [1], text: () => 'Fires three slugs every turn, not two.' },
   ],
@@ -104,9 +104,9 @@ export const TREE = {
     { k: 'n', icon: 'balls', name: 'More pellets', v: [1, 2, 3], text: v => `Fires ${some(v, 'pellet')} every turn.` },
     { k: 'far', icon: 'far', name: 'Longer reach', v: [.34, .67, 1], text: v => v === 1 ? 'Pellets are as strong far away as they are up close.' : `Pellets lose ${v < .5 ? 'a third' : 'two thirds'} less strength on the way.` },
     { k: 'see', icon: 'sight', name: 'Longer sight', v: [1, 2], text: v => `The aim shows where the spread goes after ${v === 1 ? 'its first bounce' : 'two bounces'}.` },
-    { k: 'gd', icon: 'harder', name: 'Harder pellets', v: [.06, .12, .17], text: v => `Pellets do ${pct(v)} more damage.` },
+    { k: 'gd', icon: 'harder', name: 'Harder pellets', v: [.2, .4, .6], text: v => `Pellets do ${pct(v)} more damage.` },
     { k: 'wear', icon: 'bounce', name: 'Livelier pellets', v: [1, 2, 4], text: v => `Pellets last ${some(v, 'bounce')}.` },
-    { k: 'n', icon: 'full', name: 'Packed shell', v: [2], text: v => `Fires ${some(v, 'pellet')} every turn.` },
+    { k: 'n', icon: 'full', name: 'Packed shell', v: [4], text: v => `Fires ${some(v, 'pellet')} every turn.` },
   ],
   needle: [
     { k: 'n', icon: 'pins', name: 'More needles', v: [1, 2, 3], text: v => `Fires ${some(v, 'needle')} every turn.` },
@@ -119,7 +119,7 @@ export const TREE = {
   prism: [
     { k: 'burn', icon: 'lamp', name: 'Longer burn', v: [.3, .6, .9], text: v => `The beam burns ${v} seconds longer.` },
     { k: 'corners', icon: 'mirror', name: 'More mirrors', v: [1, 2, 3], text: v => `The beam reflects ${v === 1 ? 'once' : v === 2 ? 'twice' : 'three times'} more.` },
-    { k: 'gd', icon: 'harder', name: 'Hotter', v: [.24, .48, .7], text: v => `The beam does ${pct(v)} more damage.` },
+    { k: 'gd', icon: 'harder', name: 'Hotter', v: [.15, .3, .45], text: v => `The beam does ${pct(v)} more damage.` },
     { k: 'keep', icon: 'clear', name: 'Clearer beam', v: [.05, .1, .15], text: v => `The beam loses ${18 - v * 100}% of its strength at every reflection, not 18%.` },
     { k: 'see', icon: 'sight', name: 'Longer sight', v: [1, 2], text: v => `The aiming line shows ${bounces(v)} reflections, not two.` },
     { k: 'burn', icon: 'full', name: 'Full lamp', v: [.75], text: v => `The beam burns ${v} seconds longer.` },
@@ -129,7 +129,7 @@ export const TREE = {
     { k: 'turns', icon: 'turn', name: 'Thrusters', v: [1, 2], text: v => `Turn the comet ${v === 1 ? 'once' : 'twice'} more per shot.` },
     { k: 'gain', icon: 'heat', name: 'Quick to heat', v: [.1, .2, .3], text: v => `Every hit heats the comet ${pct(v)} more.` },
     { k: 'hard', icon: 'hard', name: 'Hard turn', v: [2, 3, 4], text: v => `Every turn heats the comet as much as ${v === 1 ? 'a hit' : v + ' hits'}.` },
-    { k: 'gd', icon: 'harder', name: 'Heavier core', v: [.07, .14, .2], text: v => `The comet does ${pct(v)} more damage.` },
+    { k: 'gd', icon: 'harder', name: 'Heavier core', v: [.1, .2, .3], text: v => `The comet does ${pct(v)} more damage.` },
     { k: 'turns', icon: 'full', name: 'Last turn', v: [1], text: () => 'Turn the comet once more per shot.' },
   ],
 };
@@ -411,7 +411,7 @@ export const heatHp = h => h >= 6 ? 1.28 : h >= 1 ? 1.12 : 1;
 
 // ---------------------------------------------------------------- balance
 // Strength of an ordinary rock where each layer begins; it climbs evenly between
-export const HP = { at: [4.2, 11.5, 28, 54, 103, 187, 315, 600, 1000, 1800, 3200], boss: 17 }, ROOM = [3, 3, 2, 2, 2, 2, 2];   // ROOM: rows of clear ground you are let fall to, layer by layer
+export const HP = { at: [4.2, 11.5, 28, 56, 115, 225, 395, 750, 1000, 1800, 3200], boss: 17 }, ROOM = [3, 3, 2, 2, 2, 2, 2];   // ROOM: rows of clear ground you are let fall to, layer by layer
 // What the ground is made of, layer by layer. cover: the share of it that is rock. size: cells to a clump. bury: how far the rock that holds a clump
 // tends to sit behind the rest of it. dark: the odds of any other rock being fixed as well. Keep cover well under .55, or clumps run together. soft: weaker than its depth, for those who begin there
 export const GROUND = {

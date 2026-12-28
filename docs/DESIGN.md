@@ -38,7 +38,7 @@ Difficulty comes from how hard rock is (`HP`), never from how much of it there i
 ## Guns: what your finger does
 | gun | the act | its tree adds |
 |---|---|---|
-| Steel shot | aim a stream | balls, five at first and ten at most |
+| Steel shot | aim a stream | balls, five at first and eleven at most |
 | Heavy slug | two lobs a turn, each aimed: the throw goes through the finger, and the next need not wait for the first to land. Falls, does not bounce. Hits as hard as it falls | weight, shockwave, a third lob |
 | Scatter | drag near for wide, far for tight. Strong up close, feeble far off | pellets, reach, bounces |
 | Needles | draw the path: touch to aim, drag to bend it. A row flies along it, sticks, and is pulled straight back to the gun | needles, depth, a harder pull |
