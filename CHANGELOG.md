@@ -5,6 +5,10 @@ reads it, and only tagged releases go live (README, Releasing).
 
 ## Unreleased
 
+## 1.13.1 (2026-12-28)
+
+- Workshop: tap an item to read more about it.
+
 ## 1.13.0 (2026-12-28)
 
 - The workshop is a list. Every item says what it does and what it costs without a tap, and a bright price means you can buy it now.
