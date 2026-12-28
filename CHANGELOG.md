@@ -5,6 +5,10 @@ reads it, and only tagged releases go live (README, Releasing).
 
 ## Unreleased
 
+## 1.12.2 (2026-12-28)
+
+- With one slot for active abilities, a reward's marks no longer run off its card. What a new one replaces is said once, under the title.
+
 ## 1.12.1 (2026-12-28)
 
 - What a card says uses its full width on iPhones.
