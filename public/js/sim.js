@@ -250,8 +250,10 @@ export class World {
 
   // ------------------------------------------------------------ firing
   // f: 0..1, how far the finger is from the gun. Only the scatter cares
+  // can the next one go? Weight takes its time coming down, so a slug may follow another that is still falling
+  open() { return this.state === 'aim' || this.state === 'fly' && !!this.gun.heavy && this.left > 1 && !this.mag.length && this.hull > 0 && !(this.boss && this.boss.hp <= 0) && (!!this.boss || [...this.rocks.values()].some(r => this.seen(r))); }
   fire(a, { f = .5, L = 300, h = 0 } = {}) {
-    if (this.state !== 'aim') return false; a = clamp(a, .12, Math.PI - .12); const g = this.gun, s = this.s, again = this.left > 0, m = s.m; for (const id in this.armed) { this.spend(id); if (id === 'refire') this.left += again ? 1 : 0; else this.live[id] = 1; } const more = !again && this.armed.refire ? 1 : 0; this.armed = {}; this.state = 'fly'; this.t = 0; this.hold = 0; if (!again) { this.begin(); this.left = s.lobs + more; this.shocks = []; this.touched.clear(); this.into = new Map(); this.q.ember = this.q.hot || 0; this.q.hot = 0; } this.fired = 0; this.aim = a; this.veers = s.turns; this.tight = g.fan && f >= .66;
+    if (!this.open()) return false; if (this.state === 'fly') this.left--; a = clamp(a, .12, Math.PI - .12); const g = this.gun, s = this.s, again = this.left > 0, m = s.m; for (const id in this.armed) { this.spend(id); if (id === 'refire') this.left += again ? 1 : 0; else this.live[id] = 1; } const more = !again && this.armed.refire ? 1 : 0; this.armed = {}; this.state = 'fly'; this.t = 0; this.hold = 0; if (!again) { this.begin(); this.left = s.lobs + more; this.shocks = []; this.touched.clear(); this.into = new Map(); this.q.ember = this.q.hot || 0; this.q.hot = 0; } this.fired = 0; this.aim = a; this.veers = s.turns; this.tight = g.fan && f >= .66;
     const list = []; let t = 0; if (g.light) { this.ray = { left: s.burn, all: s.burn, on: true, a, want: a, tick: 0, hot: 0, old: s.ghost ? this.past.map(q => q.a) : [] }; this.mag = list; this.ammo = 0; this.emit('fire', { a, again }); return true; }
     const n = this.rounds(), fan = this.spread(f), row = g.lodge ? this.row() : null, mul = this.choked(f), volley = (n, at, o) => { for (let i = 0; i < n; i++) list.push({ t: at + i * g.gap, a: fan ? a + (n > 1 ? (i / (n - 1) - .5) * fan : 0) : a, gun: true, i, path: row ? this.path(a, L, h, row[i]) : null, mul, ...o }); return at + n * g.gap; };
     const t1 = volley(n, t); if (m.boulder) Object.assign(list[list.length - 1], { giant: true, t: t1 + .1 }); if (m.twin) volley(1, t, { a: Math.PI - a, twin: true, mul: mul * m.twin });
@@ -273,6 +275,11 @@ export class World {
   spread(f) { const g = this.gun; return g.fan ? g.fan[0] + (g.fan[1] - g.fan[0]) * clamp(f, 0, 1) : 0; }
   // needles follow a line you draw: from the gun through the place you first touched (S) to where your finger is (T). As three numbers: the way there, how far,
   // and how far the middle of it is pulled aside. Touch without moving and it is straight
+  // The throw that takes a slug through this point: sideways it keeps its speed, downward it falls. There is one such throw at most; a point too high and too far to the side gets the flattest there is
+  static lob(x, y, g, R = g.r) {
+    const dx = clamp(x, X0 + R, X1 - R) - RIG.x, dy = Math.min(y, ROWS * CELL - R) - RIG.y, v = g.speed, k = g.fall / (2 * v * v), up = g.fall * DT / 2 / v, q = 1 + 4 * k * (dy - k * dx * dx);
+    let a = q <= 1 ? 0 : Math.atan2(Math.sqrt(q) - 1, 2 * k * Math.abs(dx)); a = Math.atan2(Math.max(0, Math.sin(a) - up), Math.cos(a)); return dx < 0 ? Math.PI - a : a;
+  }
   static draw([sx, sy], [tx, ty]) {
     const dx = tx - RIG.x, dy = ty - RIG.y, L = Math.hypot(dx, dy) || 1, X = sx - RIG.x, Y = sy - RIG.y, side = (dx * Y - dy * X) / L, k = clamp((dx * X + dy * Y) / L / L, .22, .78), w = clamp((Math.hypot(tx - sx, ty - sy) - 14) / 50, 0, 1); return { a: Math.atan2(dy, dx), L, h: clamp(side / (4 * k * (1 - k)) * w, -L * .5, L * .5) };
   }
