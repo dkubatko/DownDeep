@@ -5,6 +5,10 @@ reads it, and only tagged releases go live (README, Releasing).
 
 ## Unreleased
 
+## 1.12.1 (2026-12-28)
+
+- What a card says uses its full width on iPhones.
+
 ## 1.12.0 (2026-12-28)
 
 - **Guardians give active abilities now.** You decide when to use them, then they rest for a number of turns. Drag Dynamite, a Drill or a Singularity to its place in the shaft; tap Winch, Thunderbolt or Cold snap; switch on Brace, Overcharge, Second go or Bulwark for the shot you are about to fire. There are ten.
