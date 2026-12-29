@@ -13,7 +13,7 @@ import { makeBot } from './telegram.js';
 const HERE = fileURLToPath(new URL('.', import.meta.url)), ROOT = join(HERE, 'public'), PORT = +process.env.PORT || 8460;
 const LOGS = process.env.LOGS || join(HERE, 'logs'), FILE = join(LOGS, 'runs.jsonl'), MOVED = /^https:\/\/[a-z0-9.-]+$/i.test(process.env.MOVED_TO || '') ? process.env.MOVED_TO : '';
 const PUBLIC = /^https:\/\/[a-z0-9.-]+$/i.exec((process.env.PUBLIC_URL || '').replace(/\/+$/, ''))?.[0];
-const bot = makeBot(), accounts = makeAccounts({ data: process.env.DATA || LOGS, share: bot.share });
+const bot = makeBot(), accounts = makeAccounts({ data: process.env.DATA || LOGS, share: bot.share, reach: bot.on && bot.reach });
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json', '.txt': 'text/plain; charset=utf-8' };
 
 // One name for the whole set of files. The page asks for everything under /v/<name>/, so a phone can never mix old files with new

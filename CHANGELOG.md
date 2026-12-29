@@ -5,6 +5,8 @@ reads it, and only tagged releases go live (README, Releasing).
 
 ## Unreleased
 
+- After you get out of the galaxy, the Telegram bot can tell you when there are new layers. It writes only to those who ask, on the last page or in Settings, where it can be turned off again.
+
 ## 1.14.3 (2026-12-29)
 
 - Sharing a run that went past the Centre no longer gives away what is there: the picture and the sentence say ??? instead of the distance.

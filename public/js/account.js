@@ -6,7 +6,7 @@
 import { save, device, slot, account, setAccount, guest, dropGuest, sync, setSync, replace, played, onStore } from './save.js';
 
 const inTelegram = /(^#|&)tgWebAppData=/.test(location.hash);
-export const acct = { signin: false, live: false, tg: null };
+export const acct = { signin: false, live: false, tg: null, news: null };      // news: is the bot to tell them about new layers. Null: it cannot
 let token = null, app = null, waiting = false, choosing = false, busy = false, stale = false, timer = 0, changes = 0, last = 0;
 
 export const ask = (path, { method = 'GET', body, ...o } = {}) => fetch(path, {
@@ -45,7 +45,7 @@ async function arrive(o) {
   if (o.signin !== undefined) acct.signin = o.signin;
   if (!o.user) { acct.live = false; app.changed(); return; }
   if (choosing || app.busy()) { waiting = true; return; }
-  setAccount(o.user); acct.live = true; stale = false;
+  setAccount(o.user); acct.live = true; stale = false; acct.news = o.news ?? null;
   let mine = sync();
 
   if (o.rev < mine.rev) mine = setSync({ rev: o.rev, dirty: true });                       // the server lost something: give it back
@@ -85,6 +85,13 @@ async function push(leaving = false) {
 // the leaderboard, with what was just played already in it. out: only those who are signed in see it. Null: no connection
 export async function top() {
   try { await push(); const r = await ask('api/top', { signal: AbortSignal.timeout(8000) }); return r.ok ? await r.json() : r.status === 401 ? { out: true } : null; } catch { return null; }
+}
+
+// the bot tells them when there are new layers, or no longer. In Telegram it asks first whether the bot may write.
+// Returns what came of it: true, or 'no' if they said no to Telegram, or a link if they have to open the chat with the bot themselves, or null without a connection
+export async function news(on) {
+  const tg = acct.tg; if (on && tg?.initData && tg.isVersionAtLeast('6.9') && !tg.initDataUnsafe?.user?.allows_write_to_pm && !await new Promise(ok => tg.requestWriteAccess(ok))) return 'no';
+  try { const r = await ask('api/news', { method: 'POST', body: { on }, signal: AbortSignal.timeout(12e3) }); if (!r.ok) return null; const o = await r.json(); acct.news = o.news; return o.link || true; } catch { return null; }
 }
 
 // ---------------------------------------------------------- in and out

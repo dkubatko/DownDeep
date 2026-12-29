@@ -50,6 +50,11 @@ export function makeBot({ env = process.env, get = fetch, log = console } = {}) 
       return { id: m.id, link };
     } catch (e) { log.error('share:', String(e?.message || e).replaceAll(TOKEN, '…')); return { id: null, link }; }
   }
+  // Can the bot write to this player? Asking shows "typing" for a moment and leaves nothing behind. Null: yes, or no telling just now. Else the link that opens the chat, where they have to press Start
+  async function reach(user) {
+    if (!on) return null; try { await call('sendChatAction', { chat_id: user, action: 'typing' }); return null; } catch (e) { if (!/forbidden|chat not found/i.test(e?.message)) { log.error('news:', String(e?.message || e).replaceAll(TOKEN, '…')); return null; } }
+    try { me ||= await call('getMe'); return `https://t.me/${me.username}?start=news`; } catch { return null; }
+  }
   // true if the request was for a shared picture
   function picture(req, res) {
     const name = /^\/shared\/([\w-]+)\.jpg$/.exec(req.url.split('?')[0])?.[1], q = name && shots.get(name); if (!q || Date.now() > q.until || !['GET', 'HEAD'].includes(req.method)) return false;
@@ -64,5 +69,5 @@ export function makeBot({ env = process.env, get = fetch, log = console } = {}) 
     }
     return false;
   }
-  return { on, hook, register, share, picture };
+  return { on, hook, register, share, picture, reach };
 }

@@ -27,7 +27,7 @@ const token = () => randomBytes(32).toString('base64url');
 const same = (a, b) => a.length === b.length && timingSafeEqual(Buffer.from(a), Buffer.from(b));
 const cookies = req => Object.fromEntries((req.headers.cookie || '').split(/;\s*/).filter(Boolean).map(c => [c.slice(0, c.indexOf('=')), c.slice(c.indexOf('=') + 1)]));
 
-export function makeAccounts({ data, share, env = process.env, now = Date.now, get = fetch }) {
+export function makeAccounts({ data, share, reach, env = process.env, now = Date.now, get = fetch }) {
   const { TG_CLIENT_ID: CLIENT = '', TG_CLIENT_SECRET: SECRET = '', BOT_TOKEN = '' } = env;
   const PUBLIC = (env.PUBLIC_URL || '').replace(/\/+$/, '');
   const ISSUER = env.TG_ISSUER || 'https://oauth.telegram.org';
@@ -147,7 +147,8 @@ export function makeAccounts({ data, share, env = process.env, now = Date.now, g
     req.on('end', () => { try { ok(JSON.parse(Buffer.concat(parts))); } catch { no(Object.assign(new Error('not JSON'), { status: 400 })); } });
   });
   const json = (res, status, o, headers = {}) => res.writeHead(status, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', ...headers }).end(JSON.stringify(o));
-  const seen = p => ({ user: { id: p.id, name: p.name }, rev: p.rev, by: p.by || null, save: p.save });
+  // news: whether they asked the bot to tell them about new layers, and since when. Not part of the save: it is the server's to know, and erasing progress leaves it be. Left out where there is no bot to tell them
+  const seen = p => ({ user: { id: p.id, name: p.name }, rev: p.rev, by: p.by || null, save: p.save, ...(reach ? { news: !!p.news } : {}) });
 
   // true when the request was one of ours
   return async function accounts(req, res, url) {
@@ -156,7 +157,7 @@ export function makeAccounts({ data, share, env = process.env, now = Date.now, g
     if (web && at === 'GET /auth/telegram') { begin(res); return true; }
     if (web && at === 'GET /auth/callback') { await finish(req, res, url); return true; }
     if (at === 'GET /api/top') { const s = who(req); if (s) json(res, 200, top(s.id)); else json(res, 401, { error: 'signed out' }); return true; }
-    if (!['POST /api/tg', 'PUT /api/save', 'POST /api/signout', 'POST /api/share'].includes(at)) return false;
+    if (!['POST /api/tg', 'PUT /api/save', 'POST /api/signout', 'POST /api/share', 'POST /api/news'].includes(at)) return false;
     try {
       if (at === 'POST /api/tg') {
         let user = null;
@@ -170,6 +171,7 @@ export function makeAccounts({ data, share, env = process.env, now = Date.now, g
       if (!s) { json(res, 401, { error: 'signed out' }); return true; }
       if (at === 'POST /api/signout') { sessions.delete(s.key); keepSessions(); json(res, 200, {}, { 'Set-Cookie': `dd_session=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax${secure}` }); return true; }
       if (at === 'POST /api/share') { const m = await share?.(s.id, await body(req)); json(res, m ? 200 : 503, m || { error: 'no bot' }); return true; }
+      if (at === 'POST /api/news') { if (!reach) { json(res, 503, { error: 'no bot' }); return true; } const on = (await body(req))?.on === true, { news, ...p } = player(s.id); keep(on ? { ...p, news: news || new Date(now()).toISOString() } : p); json(res, 200, { news: on, link: on ? await reach(s.id) : null }); return true; }
       // a save replaces the one it was built on. If another device got there first, the caller gets that one back and decides
       const o = await body(req), p = player(s.id);
       if (o?.save?.v !== 2 || !Number.isInteger(o.base)) { json(res, 400, { error: 'not a save' }); return true; }
