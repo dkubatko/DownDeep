@@ -5,6 +5,10 @@ reads it, and only tagged releases go live (README, Releasing).
 
 ## Unreleased
 
+## 1.14.3 (2026-12-29)
+
+- Sharing a run that went past the Centre no longer gives away what is there: the picture and the sentence say ??? instead of the distance.
+
 ## 1.14.2 (2026-12-28)
 
 - Leaderboard: until you have been past the Centre yourself, how far others got out there shows as ???.
