@@ -238,19 +238,19 @@ export const GUNABIL = Object.fromEntries(Object.keys(GUNS).map(g => [g, Object.
 // ---------------------------------------------------------------- active abilities: you decide when. They come from guardians, have slots of their own, and need some turns before they can be used again
 // how: 'spot' and 'column' are dragged to where they go; 'now' happens at once; 'turn' is for the shot about to be fired, and can be taken back until then.
 // cd: turns until it is ready again. What they do is a share of a thing's own full strength, so it is worth the same at any depth. FOE: that share, of a guardian
-export const FOE = { dyn: [.05, .075, .1], drill: [.05, .075, .1], bolt: [.06, .09, .12], hole: .02 }, DYNR = 88, BOLTS = 3, HAUL = 2;
+export const FOE = { dyn: [.12, .16, .2], drill: [.12, .16, .2], bolt: [.15, .2, .25], hole: .02 }, DYNR = 100, BOLTS = 6, HAUL = 3, HOLD = 2;
 const costs = (id, v) => `${+(FOE[id][ACTS[id].v.indexOf(v)] * 100).toFixed(1)}%`;
 export const ACTS = {
-  dyn: { name: 'Dynamite', how: 'spot', v: [.4, .6, .8], cd: [5, 5, 5], text: v => `Drag it onto a spot. Rock around it loses ${pc(v)} of its full strength, a guardian ${costs('dyn', v)}.` },
-  drill: { name: 'Drill', how: 'column', v: [.4, .6, .85], cd: [4, 4, 4], text: v => `Drag it over a column. Rock in it loses ${pc(v)} of its full strength, a guardian ${costs('drill', v)}.` },
-  brace: { name: 'Brace', how: 'turn', v: [1, 1, 1], cd: [7, 6, 5], text: () => 'The ground does not rise after this turn, and a guardian stands still.' },
-  winch: { name: 'Winch', how: 'now', v: [HAUL, HAUL, HAUL], cd: [8, 7, 6], text: () => 'Pulls the ground back down two rows, with everything in it.' },
-  over: { name: 'Overcharge', how: 'turn', v: [1, 1.5, 2], cd: [5, 5, 5], text: (v, g) => `${g === 'prism' ? 'The beam does' : 'Your shots do'} ${v === 1 ? 'double' : v === 2 ? 'triple' : 'two and a half times the'} damage this turn.` },
-  bolt: { name: 'Thunderbolt', how: 'now', v: [.6, .8, 1], cd: [5, 5, 5], text: v => `Strikes the three strongest rocks for ${v === 1 ? 'all' : pc(v)} of their strength, a guardian for ${costs('bolt', v)}.` },
-  freeze: { name: 'Cold snap', how: 'now', v: [.3, .45, .6], cd: [6, 6, 6], text: v => `Freezes all rock. What breaks takes ${pc(v)} off the frozen rock beside it.` },
-  refire: { name: 'Second go', how: 'turn', v: [1, 1, 1], cd: [7, 6, 5], text: () => 'You fire once more this turn. Aim it wherever you like.' },
-  guard: { name: 'Bulwark', how: 'turn', v: [1, 1, 1], cd: [8, 7, 6], text: () => 'Nothing can break your shields this turn.' },
-  hole: { name: 'Singularity', how: 'spot', v: [4, 6, 8], cd: [6, 6, 6], text: v => `Drag it onto a spot. A black hole opens there and swallows the ${NUMS[v]} nearest rocks.` },
+  dyn: { name: 'Dynamite', how: 'spot', v: [.6, .8, 1], cd: [12, 12, 12], text: v => `Drag it onto a spot. Rock around it loses ${v === 1 ? 'all' : pc(v)} of its full strength, a guardian ${costs('dyn', v)}.` },
+  drill: { name: 'Drill', how: 'column', v: [.6, .8, 1], cd: [10, 10, 10], text: v => `Drag it over a column. Rock in it loses ${v === 1 ? 'all' : pc(v)} of its full strength, a guardian ${costs('drill', v)}.` },
+  brace: { name: 'Brace', how: 'turn', v: [HOLD, HOLD, HOLD], cd: [14, 12, 10], text: () => `For ${NUMS[HOLD]} turns the ground does not rise, and a guardian stands still.` },
+  winch: { name: 'Winch', how: 'now', v: [HAUL, HAUL, HAUL], cd: [16, 14, 12], text: () => `Pulls the ground back down ${NUMS[HAUL]} rows, with everything in it.` },
+  over: { name: 'Overcharge', how: 'turn', v: [2, 2.5, 3], cd: [12, 12, 12], text: (v, g) => `${g === 'prism' ? 'The beam does' : 'Your shots do'} ${v === 3 ? 'four times the' : v === 2 ? 'triple' : 'three and a half times the'} damage this turn.` },
+  bolt: { name: 'Thunderbolt', how: 'now', v: [.7, .85, 1], cd: [12, 12, 12], text: v => `Strikes the ${NUMS[BOLTS]} strongest rocks for ${v === 1 ? 'all' : pc(v)} of their strength, a guardian for ${costs('bolt', v)}.` },
+  freeze: { name: 'Cold snap', how: 'now', v: [.5, .7, .9], cd: [14, 14, 14], text: v => `Freezes all rock. What breaks takes ${pc(v)} off the frozen rock beside it.` },
+  refire: { name: 'Second go', how: 'turn', v: [1, 1, 1], cd: [12, 10, 8], text: () => 'You fire once more this turn. Aim it wherever you like.' },
+  guard: { name: 'Bulwark', how: 'turn', v: [HOLD, HOLD, HOLD], cd: [16, 14, 12], text: () => `Nothing can break your shields for ${NUMS[HOLD]} turns.` },
+  hole: { name: 'Singularity', how: 'spot', v: [6, 8, 10], cd: [12, 12, 12], text: v => `Drag it onto a spot. A black hole opens there and swallows the ${NUMS[v]} nearest rocks.` },
 };
 export const BELT = 1, BELTMAX = 3, STARTACTS = ['dyn', 'brace', 'drill', 'winch'];
 // What anyone can be offered beside abilities. They take no slot
@@ -411,7 +411,7 @@ export const heatHp = h => h >= 6 ? 1.28 : h >= 1 ? 1.12 : 1;
 
 // ---------------------------------------------------------------- balance
 // Strength of an ordinary rock where each layer begins; it climbs evenly between
-export const HP = { at: [4.2, 11.5, 28, 56, 115, 225, 395, 750, 1000, 1800, 3200], boss: 17 }, ROOM = [3, 3, 2, 2, 2, 2, 2];   // ROOM: rows of clear ground you are let fall to, layer by layer
+export const HP = { at: [4.2, 11, 25.5, 49, 97, 188, 325, 620, 850, 1550, 2800], boss: 17 }, ROOM = [3, 3, 2, 2, 2, 2, 2];   // ROOM: rows of clear ground you are let fall to, layer by layer
 // What the ground is made of, layer by layer. cover: the share of it that is rock. size: cells to a clump. bury: how far the rock that holds a clump
 // tends to sit behind the rest of it. dark: the odds of any other rock being fixed as well. Keep cover well under .55, or clumps run together. soft: weaker than its depth, for those who begin there
 export const GROUND = {

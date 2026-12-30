@@ -18,13 +18,13 @@ app.buzz = p => { if (save.set.buzz && !haptic(p)) try { navigator.vibrate?.(p);
 app.refresh = () => { au.levels(); au.wake(); view.calm = !save.set.shake; view.nums = save.set.nums; };
 app.busy = () => !title.on || !!title.go; app.changed = () => { app.refresh(); if (title.on && !ui.open()) ui.home(); else if (ui.open()) ui.again?.(); };
 app.home = () => { if (title.show(save)) store(); document.body.classList.remove('off'); au.go('home', 0); au.slow(false); };
-app.leave = () => { g.playing = false; view.says.hidden = true; g.world = null; g.run = null; g.hint = null; ending = null; gate = 0; document.body.classList.remove('lost'); };
-app.shut = () => { if (g.playing) { ui.paint(zoneAt(g.world.here())); ui.bar(); ui.strip(g.run); au.slow(false); } };
+app.leave = () => { g.playing = false; view.says.hidden = true; g.world = null; g.run = null; g.hint = g.using = null; ending = null; gate = 0; document.body.classList.remove('lost'); };
+app.shut = () => { if (g.playing) { ui.paint(zoneAt(g.world.here())); ui.bar(); ui.strip(g.run); au.slow(false); if (later) { later = false; auto(); } } };
 app.ledgeOre = () => gems(g.run, g.world); app.ledgeMend = () => mends(g.run);
 
 // ------------------------------------------------------------ beginning and ending
 const saveRun = () => { save.run = { run: g.run, world: g.world.dump(), passed }; store(); };
-function begin(run, from, was, held) { g.run = run; g.world = makeWorld(run, from); g.playing = true; g.hint = null; passed = was ?? null; ending = null; g.carry = null; document.body.classList.remove('lost'); view.reset(); view.shown = undefined; view.dead = 0; gate = 0; title.on = false; document.querySelector('#home').hidden = true; acc = 0; ui.hide(); mood(); if (!from) saveRun(); if (!held) { document.body.classList.remove('off'); next(); } }
+function begin(run, from, was, held) { g.run = run; g.world = makeWorld(run, from); g.playing = true; g.hint = null; passed = was ?? null; ending = null; g.carry = g.using = null; document.body.classList.remove('lost'); view.reset(); view.shown = undefined; view.dead = 0; gate = 0; title.on = false; document.querySelector('#home').hidden = true; acc = 0; ui.hide(); mood(); if (!from) saveRun(); if (!held) { document.body.classList.remove('off'); next(); } }
 app.dive = () => { if (title.go) return; title.go = .001; document.body.classList.add('off'); au.play('dive'); app.buzz(18); title.then = () => { const r = save.run; if (r) { try { const old = r.run.v < 5 && r.world.gen.zone >= HOLE, run = migrate(r.run, offer(r.run.gun), tools(save)); if (old) { run.in = HOLE; begin(run, null, r.passed == null ? null : HOLE); } else begin(run, r.world, r.passed); return; } catch (e) { console.error(e); save.run = null; store(); } } fresh(); }; };
 const offer = gun => [...pool(), ...ownOf(save, gun)], dice = () => Math.random() * 4294967296 >>> 0, fresh = (far, held) => begin(newRun({ far, ...fate({ zone: save.bestZone, met: save.met, ground: save.ground, seed: dice() }), gun: save.gun, shop: save.shop, tree: treeOf(save.gun), xp0: save.xp[save.gun] || 0, pool: offer(save.gun), kit: tools(save), seed: dice(), heat: save.heat, alloys: save.bestZone >= 2, first: save.stats.runs === 0 }), null, null, held);
 app.again = far => { au.play('dive'); if (far) app.far(); else fresh(); };
@@ -45,11 +45,19 @@ function next() {
   if (run.fits > 0) { outfit(); return; }
   if (passed !== null) { ledge(); return; }
   if (run.owed > 0) { const ids = run.hand?.length ? run.hand : run.hand = draft(run); if (!ids.length) { w.mend(run.owed); run.owed = 0; run.hand = null; } else { if (view.lvlDue || view.full) full(); au.slow(true); deal(ids); return; } }
-  if (ui.open()) ui.hide(); saveRun(); hint();
+  if (ui.open()) ui.hide(); turn();
+}
+let later = false;                                                     // turned on in the pause menu: it begins when that closes
+// It is your turn. What Auto wants to use goes off before you can take aim, and what is said waits until it is done
+function turn() { saveRun(); if (!auto()) hint(); }
+// Auto: true if something is going on now. Its button lights up, and it goes off where there is most to hit, at once
+function auto() {
+  const w = g.world; if (!save.set.auto || !g.playing || ui.open() || ending || gate || passage) return false; let q, n = 0;
+  while (w.state === 'aim' && (q = w.wish()) && w.use(q.id, q.x, q.y)) { n++; ui.pop(q.id); } if (n) for (const e of w.drain()) feel(e); if (n && w.state === 'aim') saveRun(); return w.state === 'use';
 }
 // you begin at the black hole: the active abilities first, one for every place on your belt
 function outfit() { const run = g.run, l = run.offer ||= fittings(run), end = () => { run.fits = 0; run.offer = null; next(); }; if (!l.length) { end(); return; } saveRun(); au.slow(true); ui.kit(l, { none: end, done: id => { run.fits--; run.offer = null; arm(run, id); g.world.refit(stats(run)); next(); } }); }
-const go = () => { g.world.refit(stats(g.run)); if (g.run.owed) { next(); return; } ui.hide(); saveRun(); hint(); };
+const go = () => { g.world.refit(stats(g.run)); if (g.run.owed) { next(); return; } ui.hide(); turn(); };
 // What a guardian leaves: three active abilities, shields or gems, and one of them is yours. With two hands there is another to take, if anything is left; what the first
 // one was is kept with the run. What you are shown stays the same if you go away and come back
 function ledge(again) {
@@ -62,8 +70,8 @@ function ledge(again) {
 // a line in the game's own log on the server it came from, so balance can be judged by real runs. Nothing about you, only the run
 const born = Date.now(); function report(what, by) { try { const run = g.run, w = g.world, S = save.stats; note({ v: 2, what, by, at: new Date().toISOString(), mins: Math.round((Date.now() - born) / 6e3) / 10, run: run && { id: run.seed, far: run.far, out: run.out, gun: run.gun, tree: run.tree.join(''), xp: Math.round(run.xp0 + run.gx), heat: run.heat, level: run.level, turns: run.n.turns, rocks: run.n.rocks, ore: Math.floor(run.ore), secs: Math.round(run.secs || 0), picks: run.picks, offers: run.offers, foes: run.foes, seams: run.seams, abil: run.abil, alloys: run.alloys, parts: run.parts, acts: run.acts, won: run.won }, world: w && { zone: w.gen.zone, boss: w.boss?.id, hp: w.boss && Math.round(w.boss.hp / w.boss.max * 100), hull: w.hull, deep: Math.round(w.deep), log: w.log, dmg: Object.fromEntries(Object.entries(w.by).map(([k, v]) => [k, Math.round(v)])) }, save: { shop: save.shop, tree: save.tree, got: save.got.length, own: save.own, runs: S.runs, wins: S.wins, turns: S.turns, best: Math.round(save.best), ore: save.ore } }); } catch {} }
 function deal(ids) {
-  const run = g.run; saveRun(); ui.draft(ids, { title: 'Choose one', pass: () => { run.owed--; run.hand = null; run.picks.push([run.n.turns, '-']); if (run.owed) { next(); return; } ui.hide(); saveRun(); hint(); }, drop: id => { run.owed--; run.hand = null; run.picks.push([run.n.turns, '-' + id]); drop(run, id); g.world.refit(stats(run)); if (run.owed) { next(); return; } ui.hide(); saveRun(); hint(); }, done: id => {
-    run.offers.push(ids.join(' ')); run.hand = null; if (id === null) { deal(run.hand = draft(run)); return; } run.owed--; run.picks.push([run.n.turns, id]); const made = take(run, id); g.world.refit(stats(run)); const on = () => { if (run.owed) { next(); return; } ui.hide(); saveRun(); hint(); }; made ? ui.alloyed(made, on) : on();
+  const run = g.run; saveRun(); ui.draft(ids, { title: 'Choose one', pass: () => { run.owed--; run.hand = null; run.picks.push([run.n.turns, '-']); if (run.owed) { next(); return; } ui.hide(); turn(); }, drop: id => { run.owed--; run.hand = null; run.picks.push([run.n.turns, '-' + id]); drop(run, id); g.world.refit(stats(run)); if (run.owed) { next(); return; } ui.hide(); turn(); }, done: id => {
+    run.offers.push(ids.join(' ')); run.hand = null; if (id === null) { deal(run.hand = draft(run)); return; } run.owed--; run.picks.push([run.n.turns, id]); const made = take(run, id); g.world.refit(stats(run)); const on = () => { if (run.owed) { next(); return; } ui.hide(); turn(); }; made ? ui.alloyed(made, on) : on();
   } });
 }
 // what is worth saying, said once, when it is true
@@ -76,7 +84,8 @@ function hint() {
   const near = !w.boss && [...w.rocks.values()].some(r => r.cells.some(c => c[1] <= w.top + 1)); if (run.n.turns >= 1 && once('rise', 'The ground rises one row every turn, and farther when there is no rock near the line.')) return; if (near && told('rise') && once('line', 'Rock that reaches the line breaks a shield.', { line: 1 })) return;
   if (run.n.turns >= 2 && !w.boss) { const d = [...w.rocks.values()].filter(r => r.deep && r.cells.every(c => c[1] < w.top + 8)).map(r => [r, w.hung(r).length]).sort((a, b) => b[1] - a[1])[0]; if (d && d[1] > 1 && !told('deep')) { save.told.push('deep'); store(); view.point = d[0]; say('Dark rock holds up the rock around it. Break it to drop the rest.', { r: d[0] }); return; } }
   if (run.xp > 22 && run.level === 1 && !run.picks.length && once('bar', 'Break rock to earn your next ability.', { bar: 1 })) return;
-  for (const id in run.acts) { const h = ACTS[id].how; if (!w.boss && w.ready4(id) && !told('act-' + h) && once('acth-' + h, { spot: 'Drag it onto the rock you want to hit.', column: 'Drag it over the column you want to hit.', now: 'Drag it into the shaft to set it off.', turn: 'Tap it, then fire. It works for that turn.' }[h], { act: id, pull: h !== 'turn' })) return; }
+  if (save.set.auto) told('auto') || save.told.push('auto'); else if (Object.keys(run.acts).some(id => told('act-' + ACTS[id].how)) && once('auto', 'Tap Auto to have your active abilities used for you.', { on: '.as .auto' })) return;
+  if (!save.set.auto) for (const id in run.acts) { const h = ACTS[id].how; if (!w.boss && w.ready4(id) && !told('act-' + h) && once('acth-' + h, { spot: 'Drag it onto the rock you want to hit.', column: 'Drag it over the column you want to hit.', now: 'Drag it into the shaft to set it off.', turn: 'Tap it, then fire. It works for that turn.' }[h], { act: id, on: `[data-act="${id}"]`, pull: h !== 'turn' })) return; }
   const X = !run.n.turns && seamAt(w.gen.zone, run.seams); if (X && !told('seam-' + X.name)) { save.told.push('seam-' + X.name); store(); say(`${X.name}. ${X.line}`); return; }
   if (w.boss) { const k = 'boss-' + w.boss.id, p = k + (w.boss.phase ? '-' + w.boss.phase : ''); if (!save.kinds.includes(p)) { save.kinds.push(p); if (!save.kinds.includes(k)) save.kinds.push(k); say(about(w.boss), { foe: 1 }); } return; }
   for (const r of w.rocks.values()) if (r.kind !== 'rock' && !r.veil && KINDS[r.kind] && !save.kinds.includes(r.kind) && r.cells.every(c => c[1] < w.top + 8)) { save.kinds.push(r.kind); say(`${KINDS[r.kind].name}. ${KINDS[r.kind].text}`, { r }); return; }
@@ -98,7 +107,7 @@ function feel(e) {
     case 'crossed': w.refit(stats(run)); save.bestZone = Math.max(save.bestZone, HOLE); mood(); break; case 'bare': bared = e.r.id; saw('veil'); break;
     case 'ouch': au.play('ouch'); app.buzz([40, 30, 40]); run.by = e.how === 'boss' ? `${(w.boss?.name || 'A guardian').replace(/^Taproot/, 'The Taproot')} reached the line.` : WHY[e.how]; break; case 'wind': au.play('wind'); app.buzz([60, 260, 120]); break;
     case 'dead': au.play('dead'); view.dead = .001; ending = { t: 0 }; app.buzz([40, 30, 40, 110, 160]); document.body.classList.add('lost'); g.hint = null; view.says.hidden = true; document.querySelector('#pause').hidden = true; break;
-    case 'pace': case 'mended': case 'paid': case 'armed': ui.due(); break; case 'use': ui.due(); if (e.id === 'winch') au.play('rise'); if (e.id === 'dyn') au.play('fizz'); if (e.id === 'drill') au.play('bore'); app.buzz(12); g.aim.on = false; break; case 'used': saveRun(); ui.due(); break; case 'guarded': app.buzz(20); break; case 'ready': ui.due(); for (const r of w.rocks.values()) if (r.kind !== 'rock' && w.seen(r)) saw(r.kind); next(); break;
+    case 'pace': case 'mended': case 'paid': case 'armed': ui.due(); break; case 'use': g.using = e.id; ui.due(); if (e.id === 'winch') au.play('rise'); if (e.id === 'dyn') au.play('fizz'); if (e.id === 'drill') au.play('bore'); app.buzz(12); g.aim.on = false; break; case 'used': g.using = null; saveRun(); ui.due(); if (save.set.auto) { if (!auto()) hint(); } break; case 'guarded': app.buzz(20); break; case 'ready': g.using = null; ui.due(); for (const r of w.rocks.values()) if (r.kind !== 'rock' && w.seen(r)) saw(r.kind); next(); break;
   } if (SND[e.type]) au.play(SND[e.type]);
 }
 // The Centre is broken: that is the win, whatever you do next. It is counted once; the question can be put again if you come back to it later
@@ -111,7 +120,7 @@ function arrived() {
 }
 
 // ------------------------------------------------------------ one finger. Most guns: drag, let go. The light burns while you hold; the comet turns where you tap
-let from = null, tick = 0, downAt = 0, press = null;                  // press: a finger that came down on the hint, and where
+let from = null, tick = 0, downAt = 0, press = null, early = null;    // press: a finger that came down on the hint, and where. early: one that came down while an ability was still at work; it takes aim once that is done
 const point = e => { const [x, y] = view.at(e.clientX, e.clientY), A = g.aim; let dx, dy, q; if (g.world?.gun.lodge) { Object.assign(A, World.draw(from, [Math.max(X0, Math.min(X1, x)), y])); A.ok = y > 16; const n = Math.round(A.a * 24) + Math.round(A.h / 14) * 100; if (n !== tick && A.ok) { tick = n; au.play('aim'); } return; } if (save.set.point) { dx = x - RIG.x; dy = y - RIG.y; q = Math.hypot(dx, dy); A.ok = dy > 16; A.f = draws(q, RIG.x, dx / (q || 1), 95, 330); if (g.world?.gun.heavy) { const a = World.lob(x, y, g.world.gun, g.world.gun.r * g.world.s.size); dx = Math.cos(a); dy = Math.sin(a); } } else { dx = from[0] - x; dy = from[1] - y; q = Math.hypot(dx, dy); dy = Math.abs(dy) < 1e-3 ? 1e-3 : dy; if (dy < 0) { dx = -dx; dy = -dy; } A.ok = q > 14; A.f = draws(q, from[0], (x - from[0]) / (q || 1), 40, 170); } const a = Math.min(Math.PI - .13, Math.max(.13, Math.atan2(dy, dx))), n = Math.round(a * 24); if (n !== tick && A.ok) { tick = n; if (!g.world.ray) au.play('aim'); } A.a = a; };
 // An active ability on its way to where it will be used: g.carry = { id, how, at }. It comes off its slot under the finger, or with a tap, and then waits for a touch in the shaft.
 // Those for the coming shot need no place: a tap turns them on, another off again
@@ -125,12 +134,14 @@ app.act = id => ({
   // false: it is not its time, so the tap asks what it is
   tap: () => { const w = g.world; if (!g.playing || ending || gate || w.state !== 'aim' || !w.ready4(id)) return false; if (ACTS[id].how === 'turn') { w.use(id); for (const e of w.drain()) feel(e); if (!told('act-turn')) save.told.push('act-turn'); saveRun(); } else if (g.carry?.id === id) { away(); au.play('ui'); } else { g.carry = { id, how: ACTS[id].how }; au.play('ui'); ui.due(); } return true; },
 });
+// All of them or none. Turned on, it begins at once if it is your turn; turned off, what it had turned on for the coming shot is yours to decide again
+app.auto = () => { const w = g.world, on = save.set.auto = !save.set.auto; if (!told('auto')) save.told.push('auto'); store(); if (g.hint?.act || g.hint?.on) g.hint = null; away(); later = on && ui.open(); if (!w || w.state !== 'aim' || w.left) return on; if (!on) { for (const id in w.armed) w.use(id); w.drain(); saveRun(); } else auto(); ui.due(); return on; };
 cv.addEventListener('pointerdown', e => {
-  au.wake(); if (ending && ending.t > .8) { ending.t = 9; return; } if (!g.playing || ui.open() || !e.isPrimary || ending || gate || passage) return; try { cv.setPointerCapture(e.pointerId); } catch {} const w = g.world; if (w.state === 'aim' && e.clientY > view.dock) return; from = view.at(e.clientX, e.clientY); downAt = performance.now(); press = view.onHint(e.clientX, e.clientY) ? [e.clientX, e.clientY] : null;
+  au.wake(); if (ending && ending.t > .8) { ending.t = 9; return; } if (!g.playing || ui.open() || !e.isPrimary || ending || gate || passage) return; try { cv.setPointerCapture(e.pointerId); } catch {} const w = g.world; if (w.state === 'aim' && e.clientY > view.dock) return; from = view.at(e.clientX, e.clientY); downAt = performance.now(); press = view.onHint(e.clientX, e.clientY) ? [e.clientX, e.clientY] : null; early = w.state === 'use' && !press ? [e.clientX, e.clientY] : null;
   if (w.state === 'aim' && g.carry) { g.carry.on = true; drag(e); return; } if (w.open()) { g.aim.on = true; point(e); } else if (w.ray) { g.aim.lit = true; point(e); w.steer(g.aim.a); w.burn(true); } else { if (!press && w.gun.turns && w.veer(from[0], from[1])) app.buzz(8); hold = downAt; }
 });
-cv.addEventListener('pointermove', e => { if (!e.isPrimary) return; if (g.carry?.on) { drag(e); return; } if (g.aim.on) point(e); else if (g.aim.lit && g.world?.ray) { point(e); g.world.steer(g.aim.a); } });
-const up = e => { hold = 0; if (!e.isPrimary) return; const A = g.aim, w = g.world; if (g.carry?.on) { g.carry.on = false; if (e.type === 'pointerup' && g.carry.at) set4(); else g.carry.at = null; return; } if (press && e.type === 'pointerup' && performance.now() - downAt < 400 && Math.hypot(e.clientX - press[0], e.clientY - press[1]) < 12) { g.hint = null; A.ok = false; app.buzz(8); } press = null;
+cv.addEventListener('pointermove', e => { if (!e.isPrimary) return; if (g.carry?.on) { drag(e); return; } if (early && g.world?.state === 'aim' && g.world.open() && Math.hypot(e.clientX - early[0], e.clientY - early[1]) > CARRY) { early = null; hold = 0; g.aim.on = true; } if (g.aim.on) point(e); else if (g.aim.lit && g.world?.ray) { point(e); g.world.steer(g.aim.a); } });
+const up = e => { hold = 0; if (!e.isPrimary) return; early = null; const A = g.aim, w = g.world; if (g.carry?.on) { g.carry.on = false; if (e.type === 'pointerup' && g.carry.at) set4(); else g.carry.at = null; return; } if (press && e.type === 'pointerup' && performance.now() - downAt < 400 && Math.hypot(e.clientX - press[0], e.clientY - press[1]) < 12) { g.hint = null; A.ok = false; app.buzz(8); } press = null;
   if (A.lit) { A.lit = false; w?.burn(false); return; } if (!A.on) return; A.on = false; if (e.type === 'pointerup' && A.ok && g.playing && !ui.open() && !w.gun.light && w.fire(A.a, A)) flyT = 0; }; cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
 for (const t of ['touchmove', 'gesturestart', 'dblclick', 'contextmenu']) document.addEventListener(t, e => { if (t !== 'touchmove' || !e.target.closest?.('.pane')) e.preventDefault(); }, { passive: false });
 document.addEventListener('visibilitychange', () => { if (document.hidden) { au.sleep(); hold = 0; g.aim.on = g.aim.lit = false; g.world?.burn(false); } else { last = 0; flush(); } });

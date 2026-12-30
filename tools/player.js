@@ -17,15 +17,9 @@ export function ledge(run, w, R) {
 }
 // how a turn went: less rock near the line is better, a hurt guardian is better still
 const worth = (w, was) => { let s = 0; for (const r of w.rocks.values()) { const y = Math.min(...r.cells.map(c => c[1])) - w.top; if (y < 9) s -= (r.deep ? 1.5 : 1) * r.cells.length * (y < 1 ? 14 : y < 3 ? 4 : 1) * (.5 + .5 * r.hp / r.max); } s -= (was.hull - w.hull) * 60; if (was.boss) s += w.boss ? (was.bhp - w.boss.hp) / was.boss.max * 260 - (w.boss.id === 'root' ? w.boss.roots.reduce((a, r) => a + r.hp.length ** 1.6, 0) * 1.5 : 0) : 300; return s; };
-// the active abilities, used as soon as there is something for them to do
+// the active abilities, as Auto uses them
 export function tool(w) {
-  for (const id in w.s.acts) {
-    if (w.state !== 'aim' || !w.ready4(id) || w.armed[id]) continue; const live = [...w.rocks.values()].filter(r => w.seen(r)), low = Math.min(9, ...live.map(r => Math.min(...r.cells.map(c => c[1])) - w.top)), B = w.boss?.hp > 0; let at = null, best = 0;
-    if (id === 'guard' ? low > 0 && !(B && w.hull === 1) : id === 'brace' ? low > 1 && !B : id === 'winch' ? low > 1 : id === 'freeze' ? live.length < 9 : id === 'bolt' ? !B && live.length < 3 : false) continue;
-    if (id === 'dyn' || id === 'hole') for (let x = X0 + 30; x < X0 + COLS * CELL; x += 40) for (let y = 40; y < 460; y += 40) { let n = 0; for (const r of live) { const [a, b] = w.closest(r, x, y); if (Math.hypot(a - x, b - y) < DYNR) n += (r.deep ? 2 : 1) * (y < 200 ? 1.5 : 1); } if (B && w.body.some(q => Math.hypot((q.x ?? 180) - x, (q.y ?? w.boss.y) - y) < DYNR)) n += 5; if (n > best) { best = n; at = [x, y]; } }
-    if (id === 'drill') for (let c = 0; c < COLS; c++) { let n = 0; for (const r of live) if (r.cells.some(q => q[0] === c)) n += r.deep ? 2 : 1; if (B && w.inBoss(c, w.top + Math.floor(w.boss.y / CELL))) n += 5; if (n > best) { best = n; at = [X0 + (c + .5) * CELL, 100]; } }
-    if (ACTS[id].how === 'spot' && best < 4 || ACTS[id].how === 'column' && best < 3) continue; w.use(id, ...(at || [])); let t = 0; while (w.state !== 'aim' && w.state !== 'hole' && w.state !== 'out' && w.state !== 'dead') { w.step(1 / 90); if ((t += 1 / 90) > 60) throw Error('stuck using ' + id + ' in ' + w.state); }
-  }
+  let q; while ((q = w.wish())) { w.use(q.id, q.x, q.y); let t = 0; while (!['aim', 'hole', 'out', 'dead'].includes(w.state)) { w.step(1 / 90); if ((t += 1 / 90) > 60) throw Error('stuck using ' + q.id + ' in ' + w.state); } }
 }
 // one shot from beginning to end, with whatever the gun asks for on the way
 export function act(w, m, dt = 1 / 120, each) {

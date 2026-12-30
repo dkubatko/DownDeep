@@ -1,7 +1,7 @@
 // The ground, the shots and the rules. Pure and deterministic: no drawing, no sound, no clock of its own.
 // One turn: aim -> fly (what flies depends on the gun) -> settle (acid, tremor) -> act (the ground's own turn) -> rise -> aim. The slug goes back to aim between its lobs.
 import { bodyOf, touchShape, wells, bend, nearest, heart, START, TURN, BREAK, feed, reached, stoneMid } from './bosses.js';
-import { COLS, CELL, ROWS, X0, X1, RIG, UNDER, GROUND, zoneAt, depthAt, GUNS, heft, foeAt, seamAt, FACTS, ROOM, HP, hpAt, heatHp, HOLE, LAST, FIRE, GUSH, SET, NEAR, FARTHEST, FLAMES, GOOD, PACES, DARK, SHOWER, STARS, PT, ACTS, FOE, DYNR, BOLTS, HAUL } from './data.js';
+import { COLS, CELL, ROWS, X0, X1, RIG, UNDER, GROUND, zoneAt, depthAt, GUNS, heft, foeAt, seamAt, FACTS, ROOM, HP, hpAt, heatHp, HOLE, LAST, FIRE, GUSH, SET, NEAR, FARTHEST, FLAMES, GOOD, PACES, DARK, SHOWER, STARS, PT, ACTS, FOE, DYNR, BOLTS, HAUL, HOLD } from './data.js';
 
 export class Rng {
   constructor(s) { this.s = s >>> 0; }
@@ -253,7 +253,7 @@ export class World {
   // can the next one go? Weight takes its time coming down, so a slug may follow another that is still falling
   open() { return this.state === 'aim' || this.state === 'fly' && !!this.gun.heavy && this.left > 1 && !this.mag.length && this.hull > 0 && !(this.boss && this.boss.hp <= 0) && (!!this.boss || [...this.rocks.values()].some(r => this.seen(r))); }
   fire(a, { f = .5, L = 300, h = 0 } = {}) {
-    if (!this.open()) return false; if (this.state === 'fly') this.left--; a = clamp(a, .12, Math.PI - .12); const g = this.gun, s = this.s, again = this.left > 0, m = s.m; for (const id in this.armed) { this.spend(id); if (id === 'refire') this.left += again ? 1 : 0; else this.live[id] = 1; } const more = !again && this.armed.refire ? 1 : 0; this.armed = {}; this.state = 'fly'; this.t = 0; this.hold = 0; if (!again) { this.begin(); this.left = s.lobs + more; this.shocks = []; this.touched.clear(); this.into = new Map(); this.q.ember = this.q.hot || 0; this.q.hot = 0; } this.fired = 0; this.aim = a; this.veers = s.turns; this.tight = g.fan && f >= .66;
+    if (!this.open()) return false; if (this.state === 'fly') this.left--; a = clamp(a, .12, Math.PI - .12); const g = this.gun, s = this.s, again = this.left > 0, m = s.m; for (const id in this.armed) { this.spend(id); if (id === 'refire') this.left += again ? 1 : 0; else this.live[id] = id === 'brace' || id === 'guard' ? HOLD : 1; } const more = !again && this.armed.refire ? 1 : 0; this.armed = {}; this.state = 'fly'; this.t = 0; this.hold = 0; if (!again) { this.begin(); this.left = s.lobs + more; this.shocks = []; this.touched.clear(); this.into = new Map(); this.q.ember = this.q.hot || 0; this.q.hot = 0; } this.fired = 0; this.aim = a; this.veers = s.turns; this.tight = g.fan && f >= .66;
     const list = []; let t = 0; if (g.light) { this.ray = { left: s.burn, all: s.burn, on: true, a, want: a, tick: 0, hot: 0, old: s.ghost ? this.past.map(q => q.a) : [] }; this.mag = list; this.ammo = 0; this.emit('fire', { a, again }); return true; }
     const n = this.rounds(), fan = this.spread(f), row = g.lodge ? this.row() : null, mul = this.choked(f), volley = (n, at, o) => { for (let i = 0; i < n; i++) list.push({ t: at + i * g.gap, a: fan ? a + (n > 1 ? (i / (n - 1) - .5) * fan : 0) : a, gun: true, i, path: row ? this.path(a, L, h, row[i]) : null, mul, ...o }); return at + n * g.gap; };
     const t1 = volley(n, t); if (m.boulder) Object.assign(list[list.length - 1], { giant: true, t: t1 + .1 }); if (m.twin) volley(1, t, { a: Math.PI - a, twin: true, mul: mul * m.twin });
@@ -564,7 +564,7 @@ export class World {
   // is there something this ability does on the turn now being aimed? For the chips at the foot
   due(id) { const s = this.s, n = this.now(); return id === 'under' ? n % s.under === 0 : id === 'geyser' || id === 'upheaval' ? n % GUSH === 0 : id === 'eclipse' ? n % DARK === 0 : id === 'meteor' ? n % SHOWER === 0 : id === 'time' ? this.waits < s.time && !this.still() && this.nigh(1) : id === 'last' ? this.hull === 1 : id === 'nothing' || id === 'light' ? this.bare() > 0 : id === 'full' ? n - this.setAt > s.full : id === 'soon' ? !!this.boss && n - this.metAt <= s.soon : id === 'pace' || id === 'perpetual' ? this.mo > 0 : false; }
   // ------------------------------------------------------------ active abilities
-  // Brace: the ground will not rise at the end of this turn
+  // Brace: the ground will not rise at the end of this turn. live says how many turns each still lasts, this one included
   still() { return !!(this.armed.brace || this.live.brace); }
   // how many turns until it can be used again. 0: ready
   wait4(id) { const q = this.s.acts[id]; return !q ? 1e9 : this.at0[id] === undefined ? 0 : Math.max(0, this.at0[id] + q.cd - this.now()); }
@@ -579,13 +579,27 @@ export class World {
     if (id === 'bolt') return { l: live.filter(r => !r.stay).sort((a, b) => b.hp - a.hp || a.id - b.id).slice(0, BOLTS), foe: !!B, part: B && nearest(this.body, ...heart(B))[0] };
     return { l: id === 'freeze' ? live : [], foe: false };
   }
+  // Auto: what is worth using now, and where. Those that happen at once come first, and each is asked for again when the one before is done, so it sees what that has left; then those for the coming shot.
+  // They go where there is most to hit: the fullest column, the thickest spot. Null when nothing is worth it, and then it is kept. The bots play by the same rule
+  wish() {
+    const A = this.s.acts; if (this.state !== 'aim' || this.left) return null;
+    const live = [...this.rocks.values()].filter(r => this.seen(r)), low = Math.min(9, ...live.map(r => Math.min(...r.cells.map(c => c[1])) - this.top)), B = this.boss?.hp > 0, can = id => this.ready4(id) && !this.armed[id];
+    // how much there is to hit from there: big, dark and near the line count for more, and what is nearly broken for less
+    const sum = (id, x, y) => { const T = this.targets(id, x, y), v = id === 'hole' ? 1 : A[id].v; let n = T.foe ? 5 : 0, far = 0; for (const r of T.l) { n += Math.sqrt(r.cells.length) * (r.deep ? 1.6 : 1) * (Math.min(...r.cells.map(c => c[1])) - this.top < 4 ? 1.4 : 1) * (.3 + .7 * Math.min(1, r.hp / (r.max * v))); if (id !== 'drill') { const [a, b] = this.mid(r); far += Math.hypot(a - x, b - y); } } return n - far * 4e-4; };
+    for (const id in A) if (ACTS[id].how !== 'turn' && can(id)) {
+      if (id === 'winch' && low <= 1 || id === 'freeze' && live.length >= 9 || id === 'bolt' && (B || live.length >= BOLTS)) return { id, x: (X0 + X1) / 2, y: ROWS * CELL / 2 };
+      let at = null, best = id === 'drill' ? 3 : 4; if (id === 'drill') { for (let c = 0; c < COLS; c++) { const x = X0 + (c + .5) * CELL, n = sum(id, x, 100); if (n >= best) { best = n; at = { id, x, y: 100 }; } } } else if (id === 'dyn' || id === 'hole') for (let x = X0 + CELL / 2; x < X1; x += CELL / 2) for (let y = CELL / 2; y < (ROWS - 1) * CELL; y += CELL / 2) { const n = sum(id, x, y); if (n >= best) { best = n; at = { id, x, y }; } }
+      if (at) return at;
+    }
+    for (const id in A) if (ACTS[id].how === 'turn' && can(id) && (id === 'brace' ? low <= 1 || B : id === 'guard' ? low <= 0 && !this.still() || B && this.hull <= 2 : B || live.length >= 6)) return { id }; return null;
+  }
   // Those for the shot about to be fired only wait here, and can be taken back. The others happen now: x, y is where they were dropped. False if it cannot be
   use(id, x, y) {
     const q = this.s.acts[id], A = ACTS[id]; if (!q || this.state !== 'aim' || !this.ready4(id)) return false; if (A.how === 'turn') { if (this.armed[id]) delete this.armed[id]; else this.armed[id] = 1; this.emit('armed', { id, on: !!this.armed[id] }); return true; }
     this.spend(id); this.begin(); this.state = 'use'; this.t = 0; this.emit('use', { id, x, y }); const B = this.boss?.hp > 0 ? this.boss : null;
     if (id === 'dyn') this.queue.push({ t: .5, f: () => { this.emit('boom', { x, y, R: DYNR }); const T = this.targets(id, x, y); for (const r of T.l) this.hurt(r, r.max * q.v, { how: 'dyn' }); if (T.foe) this.costs('dyn', x, y, T.part); } });
     if (id === 'drill') this.shots.push({ x: X0 + (clamp(Math.floor((x - X0) / CELL), 0, COLS - 1) + .5) * CELL, y: -12, vx: 0, vy: 1, sp: 760, r: 10, share: q.v, dmg: 0, age: 0, drill: true, hits: 0, bank: 0, pierce: 0, met: new Set() });
-    if (id === 'bolt') { const { l } = this.targets(id), to = B ? [B, ...l] : l; to.forEach((r, i) => this.queue.push({ t: .12 + i * .16, f: () => { if (r === B ? this.boss !== B || B.hp <= 0 : !this.rocks.has(r.id)) return; const [a, b] = r === B ? heart(B) : this.mid(r); this.emit('bolt', { x: a, y: b }); if (r === B) this.costs('bolt', a, b, nearest(this.body, a, b)[0]); else this.hurt(r, r.max * q.v, { how: 'bolt', x: a, y: b }); } })); }
+    if (id === 'bolt') { const { l } = this.targets(id), to = B ? [B, ...l] : l; to.forEach((r, i) => this.queue.push({ t: .1 + i * .1, f: () => { if (r === B ? this.boss !== B || B.hp <= 0 : !this.rocks.has(r.id)) return; const [a, b] = r === B ? heart(B) : this.mid(r); this.emit('bolt', { x: a, y: b }); if (r === B) this.costs('bolt', a, b, nearest(this.body, a, b)[0]); else this.hurt(r, r.max * q.v, { how: 'bolt', x: a, y: b }); } })); }
     if (id === 'freeze') { const { l } = this.targets(id); for (const r of l) { r.ice = 1; r.cold = Math.max(r.cold || 0, q.v); } this.emit('frozen', { l: l.map(r => r.id) }); this.queue.push({ t: .45, f() {} }); }
     if (id === 'hole') this.queue.push({ t: .05, f: () => this.pitfall(q.v, x, y) });
     if (id === 'winch') { this.top -= HAUL; this.dist = -HAUL * CELL; this.rise = this.dist; this.lasts = .7; this.haul = true; }
@@ -627,7 +641,7 @@ export class World {
     if (this.boss && this.boss.hp <= 0 && this.hull > 0) { this.pass(); return; }
     this.poles = [...this.rocks.values()].filter(r => r.kind === 'pole'); this.gates = this.gates.filter(q => Math.min(q.a[1], q.b[1]) >= this.top && !this.inBoss(...q.a) && !this.inBoss(...q.b)); this.seam(); this.hunt();
     { const q = this.diary(), low = Math.min(...[...this.rocks.values()].map(r => Math.min(...r.cells.map(c => c[1])) - this.top), 9); if (this.boss) q.b++; else { q.t++; if (low <= 1) q.close++; q.low += Math.min(low, 6); } }
-    this.begun = false; this.live = {}; const d = this.depth(); if (d > this.deep) this.deep = d; this.state = this.hull > 0 ? 'aim' : 'dead'; this.t = 0; this.emit(this.hull > 0 ? 'ready' : 'dead');
+    this.begun = false; this.live = Object.fromEntries(Object.entries(this.live).filter(q => q[1] > 1).map(([id, n]) => [id, n - 1])); const d = this.depth(); if (d > this.deep) this.deep = d; this.state = this.hull > 0 ? 'aim' : 'dead'; this.t = 0; this.emit(this.hull > 0 ? 'ready' : 'dead');
   }
   diary() { const z = this.gen.zone; let q = this.log[this.log.length - 1]; if (!q || q.z !== z) this.log.push(q = { z, t: 0, b: 0, close: 0, low: 0, hurt: [] }); return q; }
   // the layer the drill is in, as far as it has come: after a crossing that is the new one from the first shot on

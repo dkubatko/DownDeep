@@ -5,6 +5,20 @@ reads it, and only tagged releases go live (README, Releasing).
 
 ## Unreleased
 
+- **Active abilities rest much longer and do much more.** With a full belt one comes up about every four or five turns, not every second one.
+  - Dynamite: ready again after 12 turns (was 5), 60/80/100% of a rock's strength (was 40/60/80), a slightly wider blast.
+  - Drill: 10 turns (was 4), 60/80/100% (was 40/60/85).
+  - Thunderbolt: 12 turns (was 5), strikes six rocks (was three), 70/85/100% (was 60/80/100).
+  - Overcharge: 12 turns (was 5), three, three and a half and four times the damage (was two, two and a half and three).
+  - Cold snap: 14 turns (was 6), 50/70/90% (was 30/45/60).
+  - Singularity: 12 turns (was 6), swallows 6/8/10 rocks (was 4/6/8).
+  - Second go: 12/10/8 turns (was 7/6/5).
+  - Brace: 14/12/10 turns (was 7/6/5), holds for two turns (was one).
+  - Bulwark: 16/14/12 turns (was 8/7/6), lasts two turns (was one).
+  - Winch: 16/14/12 turns (was 8/7/6), pulls three rows (was two).
+  - Dynamite, Drill and Thunderbolt take about twice as much from a guardian.
+- **Auto.** A switch over your active abilities, and in the pause menu: turn it on and they are all used for you, where there is most to hit. You can still use one yourself.
+- Rock and guardians are weaker to make up for it: 4% where layer 2 begins, 9% in layer 3, 13% in layer 4 and 16 to 18% below that, 14% in the galaxy.
 - After you get out of the galaxy, the Telegram bot can tell you when there are new layers. It writes only to those who ask, on the last page or in Settings, where it can be turned off again.
 
 ## 1.14.3 (2026-12-29)
