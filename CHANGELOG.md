@@ -20,6 +20,7 @@ reads it, and only tagged releases go live (README, Releasing).
 - **Auto.** A button under your active abilities, and in the pause menu: turn it on and all of them are used for you on the turn they are ready, where there is most to hit. They fold into that button, which shows what is being used.
 - The buttons of active abilities are a little smaller.
 - Rock and guardians are weaker to make up for it: 4% where layer 2 begins, 11% in layer 3, 14% in layer 4, 18 to 20% below that and 14 to 16% in the galaxy.
+- The guns are closer to each other when fully upgraded. Steel shot: Harder steel gives 30/60/90% (was 25/50/75). Scatter: Harder pellets gives 25/50/75% (was 20/40/60). Light: the third level of Hotter gives 50% (was 45). Needles do 4% less damage.
 - After you get out of the galaxy, the Telegram bot can tell you when there are new layers. It writes only to those who ask, on the last page or in Settings, where it can be turned off again.
 
 ## 1.14.3 (2026-12-29)
