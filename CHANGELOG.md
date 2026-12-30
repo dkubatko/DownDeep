@@ -5,6 +5,8 @@ reads it, and only tagged releases go live (README, Releasing).
 
 ## Unreleased
 
+## 1.15.0 (2026-12-30)
+
 - **Active abilities rest much longer and do much more.** With a full belt one comes up about every four or five turns, not every second one.
   - Dynamite: ready again after 12 turns (was 5), 60/80/100% of a rock's strength (was 40/60/80), a slightly wider blast.
   - Drill: 10 turns (was 4), 60/80/100% (was 40/60/85).
