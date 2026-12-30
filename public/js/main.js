@@ -53,7 +53,7 @@ function turn() { saveRun(); if (!auto()) hint(); }
 // Auto: true if something is going on now. Its button lights up, and it goes off where there is most to hit, at once
 function auto() {
   const w = g.world; if (!save.set.auto || !g.playing || ui.open() || ending || gate || passage) return false; let q, n = 0;
-  while (w.state === 'aim' && (q = w.wish()) && w.use(q.id, q.x, q.y)) { n++; ui.pop(q.id); } if (n) for (const e of w.drain()) feel(e); if (n && w.state === 'aim') saveRun(); return w.state === 'use';
+  while (w.state === 'aim' && (q = w.wish()) && w.use(q.id, q.x, q.y)) { n++; ui.pop(); } if (n) for (const e of w.drain()) feel(e); if (n && w.state === 'aim') saveRun(); return w.state === 'use';
 }
 // you begin at the black hole: the active abilities first, one for every place on your belt
 function outfit() { const run = g.run, l = run.offer ||= fittings(run), end = () => { run.fits = 0; run.offer = null; next(); }; if (!l.length) { end(); return; } saveRun(); au.slow(true); ui.kit(l, { none: end, done: id => { run.fits--; run.offer = null; arm(run, id); g.world.refit(stats(run)); next(); } }); }
@@ -84,7 +84,7 @@ function hint() {
   const near = !w.boss && [...w.rocks.values()].some(r => r.cells.some(c => c[1] <= w.top + 1)); if (run.n.turns >= 1 && once('rise', 'The ground rises one row every turn, and farther when there is no rock near the line.')) return; if (near && told('rise') && once('line', 'Rock that reaches the line breaks a shield.', { line: 1 })) return;
   if (run.n.turns >= 2 && !w.boss) { const d = [...w.rocks.values()].filter(r => r.deep && r.cells.every(c => c[1] < w.top + 8)).map(r => [r, w.hung(r).length]).sort((a, b) => b[1] - a[1])[0]; if (d && d[1] > 1 && !told('deep')) { save.told.push('deep'); store(); view.point = d[0]; say('Dark rock holds up the rock around it. Break it to drop the rest.', { r: d[0] }); return; } }
   if (run.xp > 22 && run.level === 1 && !run.picks.length && once('bar', 'Break rock to earn your next ability.', { bar: 1 })) return;
-  if (save.set.auto) told('auto') || save.told.push('auto'); else if (Object.keys(run.acts).some(id => told('act-' + ACTS[id].how)) && once('auto', 'Tap Auto to have your active abilities used for you.', { on: '.as .auto' })) return;
+  if (save.set.auto) told('auto') || save.told.push('auto'); else if (Object.keys(run.acts).some(id => told('act-' + ACTS[id].how)) && once('auto', 'Tap Auto to have your active abilities used for you.', { on: '#strip .auto' })) return;
   if (!save.set.auto) for (const id in run.acts) { const h = ACTS[id].how; if (!w.boss && w.ready4(id) && !told('act-' + h) && once('acth-' + h, { spot: 'Drag it onto the rock you want to hit.', column: 'Drag it over the column you want to hit.', now: 'Drag it into the shaft to set it off.', turn: 'Tap it, then fire. It works for that turn.' }[h], { act: id, on: `[data-act="${id}"]`, pull: h !== 'turn' })) return; }
   const X = !run.n.turns && seamAt(w.gen.zone, run.seams); if (X && !told('seam-' + X.name)) { save.told.push('seam-' + X.name); store(); say(`${X.name}. ${X.line}`); return; }
   if (w.boss) { const k = 'boss-' + w.boss.id, p = k + (w.boss.phase ? '-' + w.boss.phase : ''); if (!save.kinds.includes(p)) { save.kinds.push(p); if (!save.kinds.includes(k)) save.kinds.push(k); say(about(w.boss), { foe: 1 }); } return; }

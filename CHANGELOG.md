@@ -17,7 +17,8 @@ reads it, and only tagged releases go live (README, Releasing).
   - Bulwark: 16/14/12 turns (was 8/7/6), lasts two turns (was one).
   - Winch: 16/14/12 turns (was 8/7/6), pulls three rows (was two).
   - Dynamite, Drill and Thunderbolt take about twice as much from a guardian.
-- **Auto.** A switch over your active abilities, and in the pause menu: turn it on and all of them are used for you on the turn they are ready, where there is most to hit. You can still use one yourself.
+- **Auto.** A button under your active abilities, and in the pause menu: turn it on and all of them are used for you on the turn they are ready, where there is most to hit. They fold into that button, which shows what is being used.
+- The buttons of active abilities are a little smaller.
 - Rock and guardians are weaker to make up for it: 4% where layer 2 begins, 9% in layer 3, 13% in layer 4 and 16 to 18% below that, 14% in the galaxy.
 - After you get out of the galaxy, the Telegram bot can tell you when there are new layers. It writes only to those who ask, on the last page or in Settings, where it can be turned off again.
 
