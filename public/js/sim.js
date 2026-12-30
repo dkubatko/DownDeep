@@ -580,18 +580,19 @@ export class World {
     return { l: id === 'freeze' ? live : [], foe: false };
   }
   // Auto: what is worth using now, and where. Those that happen at once come first, and each is asked for again when the one before is done, so it sees what that has left; then those for the coming shot.
-  // They go where there is most to hit: the fullest column, the thickest spot. Null when nothing is worth it, and then it is kept. The bots play by the same rule
-  wish() {
+  // They go where there is most to hit: the fullest column, the thickest spot. All of them, on the turn they are ready.
+  // wait: only what is worth it now, the rest is kept, as somebody would who plays by hand. That is how the bots play
+  wish(wait = false) {
     const A = this.s.acts; if (this.state !== 'aim' || this.left) return null;
     const live = [...this.rocks.values()].filter(r => this.seen(r)), low = Math.min(9, ...live.map(r => Math.min(...r.cells.map(c => c[1])) - this.top)), B = this.boss?.hp > 0, can = id => this.ready4(id) && !this.armed[id];
     // how much there is to hit from there: big, dark and near the line count for more, and what is nearly broken for less
     const sum = (id, x, y) => { const T = this.targets(id, x, y), v = id === 'hole' ? 1 : A[id].v; let n = T.foe ? 5 : 0, far = 0; for (const r of T.l) { n += Math.sqrt(r.cells.length) * (r.deep ? 1.6 : 1) * (Math.min(...r.cells.map(c => c[1])) - this.top < 4 ? 1.4 : 1) * (.3 + .7 * Math.min(1, r.hp / (r.max * v))); if (id !== 'drill') { const [a, b] = this.mid(r); far += Math.hypot(a - x, b - y); } } return n - far * 4e-4; };
     for (const id in A) if (ACTS[id].how !== 'turn' && can(id)) {
-      if (id === 'winch' && low <= 1 || id === 'freeze' && live.length >= 9 || id === 'bolt' && (B || live.length >= BOLTS)) return { id, x: (X0 + X1) / 2, y: ROWS * CELL / 2 };
-      let at = null, best = id === 'drill' ? 3 : 4; if (id === 'drill') { for (let c = 0; c < COLS; c++) { const x = X0 + (c + .5) * CELL, n = sum(id, x, 100); if (n >= best) { best = n; at = { id, x, y: 100 }; } } } else if (id === 'dyn' || id === 'hole') for (let x = X0 + CELL / 2; x < X1; x += CELL / 2) for (let y = CELL / 2; y < (ROWS - 1) * CELL; y += CELL / 2) { const n = sum(id, x, y); if (n >= best) { best = n; at = { id, x, y }; } }
+      if (ACTS[id].how === 'now') { if (wait && !(id === 'winch' ? low <= 1 : id === 'freeze' ? live.length >= 9 : B || live.length >= BOLTS)) continue; return { id, x: (X0 + X1) / 2, y: ROWS * CELL / 2 }; }
+      let at = null, best = !wait ? -1e9 : id === 'drill' ? 3 : 4; if (id === 'drill') { for (let c = 0; c < COLS; c++) { const x = X0 + (c + .5) * CELL, n = sum(id, x, 100); if (n >= best) { best = n; at = { id, x, y: 100 }; } } } else for (let x = X0 + CELL / 2; x < X1; x += CELL / 2) for (let y = CELL / 2; y < (ROWS - 1) * CELL; y += CELL / 2) { const n = sum(id, x, y); if (n >= best) { best = n; at = { id, x, y }; } }
       if (at) return at;
     }
-    for (const id in A) if (ACTS[id].how === 'turn' && can(id) && (id === 'brace' ? low <= 1 || B : id === 'guard' ? low <= 0 && !this.still() || B && this.hull <= 2 : B || live.length >= 6)) return { id }; return null;
+    for (const id in A) if (ACTS[id].how === 'turn' && can(id) && (!wait || (id === 'brace' ? low <= 1 || B : id === 'guard' ? low <= 0 && !this.still() || B && this.hull <= 2 : B || live.length >= 6))) return { id }; return null;
   }
   // Those for the shot about to be fired only wait here, and can be taken back. The others happen now: x, y is where they were dropped. False if it cannot be
   use(id, x, y) {

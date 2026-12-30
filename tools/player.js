@@ -17,9 +17,9 @@ export function ledge(run, w, R) {
 }
 // how a turn went: less rock near the line is better, a hurt guardian is better still
 const worth = (w, was) => { let s = 0; for (const r of w.rocks.values()) { const y = Math.min(...r.cells.map(c => c[1])) - w.top; if (y < 9) s -= (r.deep ? 1.5 : 1) * r.cells.length * (y < 1 ? 14 : y < 3 ? 4 : 1) * (.5 + .5 * r.hp / r.max); } s -= (was.hull - w.hull) * 60; if (was.boss) s += w.boss ? (was.bhp - w.boss.hp) / was.boss.max * 260 - (w.boss.id === 'root' ? w.boss.roots.reduce((a, r) => a + r.hp.length ** 1.6, 0) * 1.5 : 0) : 300; return s; };
-// the active abilities, as Auto uses them
+// the active abilities, by hand: kept until they are worth it. AUTO=1: as Auto uses them
 export function tool(w) {
-  let q; while ((q = w.wish())) { w.use(q.id, q.x, q.y); let t = 0; while (!['aim', 'hole', 'out', 'dead'].includes(w.state)) { w.step(1 / 90); if ((t += 1 / 90) > 60) throw Error('stuck using ' + q.id + ' in ' + w.state); } }
+  let q; while ((q = w.wish(!process.env.AUTO))) { w.use(q.id, q.x, q.y); let t = 0; while (!['aim', 'hole', 'out', 'dead'].includes(w.state)) { w.step(1 / 90); if ((t += 1 / 90) > 60) throw Error('stuck using ' + q.id + ' in ' + w.state); } }
 }
 // one shot from beginning to end, with whatever the gun asks for on the way
 export function act(w, m, dt = 1 / 120, each) {
