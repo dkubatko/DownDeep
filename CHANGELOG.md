@@ -5,6 +5,10 @@ reads it, and only tagged releases go live (README, Releasing).
 
 ## Unreleased
 
+## 1.15.1 (2026-12-31)
+
+- The bubble of an ability that belongs to one gun shows that gun's mark in its circle again, not large and beside it.
+
 ## 1.15.0 (2026-12-30)
 
 - **Active abilities rest much longer and do much more.** With a full belt one comes up about every four or five turns, not every second one.
